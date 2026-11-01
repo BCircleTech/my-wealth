@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>录入账户</title>
+    <link rel="icon" href="/favicon.ico" type="image/png">
+</head>
+<body>
+    <form method="post" action="{{ url_for('api_add_wealth_account') }}">
+        <table border="1">
+            <thead>
+                <tr>
+                    <th scope="col">账号名</th>
+                    <th scope="col">币种</th>
+                    <th scope="col">机构</th>
+                    <th scope="col">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><input type="text" name="account_name"></td>
+                    <td><input type="text" name="currency"></td>
+                    <td><input type="text" name="institution"></td>
+                    <td><button type="submit">提交</button></td>
+                </tr>
+            </tbody>
+        </table>
+    </form>
+</body>
+</html>

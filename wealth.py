@@ -1,0 +1,116 @@
+import json
+from pathlib import Path
+
+import pandas as pd
+
+
+DATA_DIRECTORY = Path("data")
+WEALTH_DIRECTORY = DATA_DIRECTORY / "wealth"
+ACCOUNTS_DIRECTORY = WEALTH_DIRECTORY / "accounts"
+TRANSACTION_OPTIONS_FILE = WEALTH_DIRECTORY / "transaction_options.json"
+TRANSACTIONS_FILE = WEALTH_DIRECTORY / "transactions.csv"
+ACCOUNTS_FILE = WEALTH_DIRECTORY / "accounts.csv"
+PAGE_SIZE = 20
+TRANSACTION_COLUMNS = ("id", "amount", "currency", "date", "category", "account")
+ACCOUNT_COLUMNS = ("id", "account_name", "currency", "institution")
+
+
+def initialize():
+    ACCOUNTS_DIRECTORY.mkdir(parents=True, exist_ok=True)
+    if not TRANSACTIONS_FILE.exists():
+        pd.DataFrame(columns=TRANSACTION_COLUMNS).to_csv(
+            TRANSACTIONS_FILE, index=False
+        )
+    if not ACCOUNTS_FILE.exists():
+        pd.DataFrame(columns=ACCOUNT_COLUMNS).to_csv(ACCOUNTS_FILE, index=False)
+
+
+def get_currencies():
+    return _get_transaction_options("currencies")
+
+
+def get_categories():
+    return _get_transaction_options("categories")
+
+
+def get_transaction_accounts():
+    return ["现金", "储蓄卡", "信用卡"]
+
+
+def _get_transaction_options(option_type):
+    with TRANSACTION_OPTIONS_FILE.open(encoding="utf-8") as options_file:
+        return json.load(options_file)[option_type]
+
+
+def get_transactions(page):
+    transactions = pd.read_csv(TRANSACTIONS_FILE)
+    total_pages = (len(transactions) + PAGE_SIZE - 1) // PAGE_SIZE
+    current_page = min(max(page, 1), max(total_pages, 1))
+    start = (current_page - 1) * PAGE_SIZE
+
+    return {
+        "transactions": transactions.iloc[start : start + PAGE_SIZE].to_dict(
+            orient="records"
+        ),
+        "current_page": current_page,
+        "total_pages": total_pages,
+    }
+
+
+def get_accounts(page):
+    accounts = pd.read_csv(ACCOUNTS_FILE)
+    total_pages = (len(accounts) + PAGE_SIZE - 1) // PAGE_SIZE
+    current_page = min(max(page, 1), max(total_pages, 1))
+    start = (current_page - 1) * PAGE_SIZE
+
+    return {
+        "accounts": accounts.iloc[start : start + PAGE_SIZE].to_dict(
+            orient="records"
+        ),
+        "current_page": current_page,
+        "total_pages": total_pages,
+    }
+
+
+def add_transaction(amount, currency, transaction_date, category, account):
+    transactions = pd.read_csv(TRANSACTIONS_FILE)
+    next_id = int(transactions["id"].max()) + 1 if not transactions.empty else 1
+    new_transaction = pd.DataFrame(
+        [
+            {
+                "id": next_id,
+                "amount": amount,
+                "currency": currency,
+                "date": transaction_date,
+                "category": category,
+                "account": account,
+            }
+        ],
+        columns=TRANSACTION_COLUMNS,
+    )
+    pd.concat([transactions, new_transaction], ignore_index=True).to_csv(
+        TRANSACTIONS_FILE, index=False
+    )
+
+    return next_id
+
+
+def add_wealth_account(account_name, currency, institution):
+    accounts = pd.read_csv(ACCOUNTS_FILE)
+    next_id = int(accounts["id"].max()) + 1 if not accounts.empty else 1
+    new_account = pd.DataFrame(
+        [
+            {
+                "id": next_id,
+                "account_name": account_name,
+                "currency": currency,
+                "institution": institution,
+            }
+        ],
+        columns=ACCOUNT_COLUMNS,
+    )
+    pd.concat([accounts, new_account], ignore_index=True).to_csv(
+        ACCOUNTS_FILE, index=False
+    )
+
+    return next_id

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>财富管理</title>
+    <link rel="icon" href="/favicon.ico" type="image/png">
+</head>
+<body>
+    <button type="button" onclick="window.location.href='{{ url_for('wealth_transactions_page') }}'">
+        查看交易明细
+    </button>
+    <button type="button" onclick="window.location.href='{{ url_for('wealth_transaction_new_page') }}'">
+        录入交易明细
+    </button>
+    <button type="button" onclick="window.location.href='{{ url_for('wealth_accounts_page') }}'">
+        查看账户
+    </button>
+    <button type="button" onclick="window.location.href='{{ url_for('wealth_account_new_page') }}'">
+        录入账户
+    </button>
+</body>
+</html>

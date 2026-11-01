@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>交易明细</title>
+    <link rel="icon" href="/favicon.ico" type="image/png">
+</head>
+<body>
+    <table border="1">
+        <thead>
+            <tr>
+                <th scope="col">ID</th>
+                <th scope="col">金额</th>
+                <th scope="col">币种</th>
+                <th scope="col">日期</th>
+                <th scope="col">类别</th>
+                <th scope="col">账户</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for transaction in transactions %}
+            <tr>
+                <td>{{ transaction.id }}</td>
+                <td>{{ "%.2f"|format(transaction.amount) }}</td>
+                <td>{{ transaction.currency }}</td>
+                <td>{{ transaction.date }}</td>
+                <td>{{ transaction.category }}</td>
+                <td>{{ transaction.account }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6">暂无交易记录</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <button type="button" aria-label="上一页"
+        onclick="window.location.href='{{ url_for('wealth_transactions_page', page=current_page - 1) }}'"
+        {% if current_page <= 1 %}disabled{% endif %}>&lt;</button>
+    <span>{{ current_page }}/{{ total_pages }}</span>
+    <button type="button" aria-label="下一页"
+        onclick="window.location.href='{{ url_for('wealth_transactions_page', page=current_page + 1) }}'"
+        {% if current_page >= total_pages %}disabled{% endif %}>&gt;</button>
+</body>
+</html>
