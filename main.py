@@ -35,7 +35,6 @@ def wealth_accounts_page():
 def wealth_transaction_new_page():
     return render_template(
         "wealth_transaction_new.html",
-        currencies=wealth.get_currencies(),
         categories=wealth.get_categories(),
         accounts=wealth.get_transaction_accounts(),
     )
@@ -43,14 +42,16 @@ def wealth_transaction_new_page():
 
 @app.get("/wealth/accounts/new")
 def wealth_account_new_page():
-    return render_template("wealth_account_new.html")
+    return render_template(
+        "wealth_account_new.html",
+        currencies=wealth.get_currencies(),
+    )
 
 
 @app.post("/api/wealth/transactions")
 def api_add_wealth_transaction():
     transaction_id = wealth.add_transaction(
         amount=request.form.get("amount"),
-        currency=request.form.get("currency"),
         transaction_date=request.form.get("date"),
         category=request.form.get("category"),
         account=request.form.get("account"),

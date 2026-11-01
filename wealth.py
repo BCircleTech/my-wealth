@@ -34,7 +34,7 @@ def get_categories():
 
 
 def get_transaction_accounts():
-    return ["现金", "储蓄卡", "信用卡"]
+    return pd.read_csv(ACCOUNTS_FILE)["account_name"].tolist()
 
 
 def _get_transaction_options(option_type):
