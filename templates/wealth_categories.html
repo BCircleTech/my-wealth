@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>类别</title>
+    <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}" type="image/png">
+    <script src="{{ url_for('static', filename='form_submission.js') }}" defer></script>
+</head>
+<body>
+    <nav aria-label="面包屑导航">
+        <ol style="display: flex; align-items: center; gap: 0.5rem; list-style: none; margin: 0 0 1rem; padding: 0;">
+            <li><a href="{{ url_for('index') }}">个人中心</a></li>
+            <li aria-hidden="true">/</li>
+            <li><a href="{{ url_for('wealth_page') }}">财富管理</a></li>
+            <li aria-hidden="true">/</li>
+            <li aria-current="page">类别</li>
+        </ol>
+    </nav>
+    <form method="post" action="{{ url_for('api_add_wealth_category') }}">
+        <table border="1">
+            <thead>
+                <tr>
+                    <th scope="col">名称</th>
+                    <th scope="col">收支</th>
+                    <th scope="col">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><input type="text" name="name" required></td>
+                    <td>
+                        <select name="type" required>
+                            {% for category_type in category_types %}
+                            <option value="{{ category_type }}">{{ category_type }}</option>
+                            {% endfor %}
+                        </select>
+                    </td>
+                    <td><button type="submit">提交</button></td>
+                </tr>
+            </tbody>
+        </table>
+    </form>
+    <table border="1">
+        <thead>
+            <tr>
+                <th scope="col">ID</th>
+                <th scope="col">名称</th>
+                <th scope="col">收支</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for category in categories %}
+            <tr>
+                <td>{{ category.id }}</td>
+                <td>{{ category.name }}</td>
+                <td>{{ category.type }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="3">暂无类别</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% if total_pages > 0 %}
+    <button type="button" aria-label="上一页"
+        onclick="window.location.href='{{ url_for('wealth_categories_page', page=current_page - 1) }}'"
+        {% if current_page <= 1 %}disabled{% endif %}>&lt;</button>
+    <span>{{ current_page }}/{{ total_pages }}</span>
+    <button type="button" aria-label="下一页"
+        onclick="window.location.href='{{ url_for('wealth_categories_page', page=current_page + 1) }}'"
+        {% if current_page >= total_pages %}disabled{% endif %}>&gt;</button>
+    {% endif %}
+</body>
+</html>

@@ -34,7 +34,7 @@
                 <td>{{ transaction.id }}</td>
                 <td>{% if transaction.amount != "" %}{{ "%.2f"|format(transaction.amount) }}{% endif %}</td>
                 <td>{{ transaction.date }}</td>
-                <td>{{ transaction.category }}</td>
+                <td>{{ transaction.category_display }}</td>
                 <td>{{ "%.2f"|format(transaction.balance) }}</td>
             </tr>
             {% else %}

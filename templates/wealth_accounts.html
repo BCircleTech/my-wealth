@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>账户</title>
     <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}" type="image/png">
+    <script src="{{ url_for('static', filename='form_submission.js') }}" defer></script>
 </head>
 <body>
     <nav aria-label="面包屑导航">
@@ -16,6 +17,36 @@
             <li aria-current="page">账户</li>
         </ol>
     </nav>
+    <form method="post" action="{{ url_for('api_add_wealth_account') }}">
+        <table border="1">
+            <thead>
+                <tr>
+                    <th scope="col">账户名称</th>
+                    <th scope="col">币种</th>
+                    <th scope="col">机构</th>
+                    <th scope="col">日期</th>
+                    <th scope="col">余额</th>
+                    <th scope="col">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><input type="text" name="account_name" pattern="[^\-]*" title="不能包含 '-'" required></td>
+                    <td>
+                        <select name="currency" required>
+                            {% for currency in currencies %}
+                            <option value="{{ currency }}">{{ currency }}</option>
+                            {% endfor %}
+                        </select>
+                    </td>
+                    <td><input type="text" name="institution" pattern="[^\-]*" title="不能包含 '-'" required></td>
+                    <td><input type="date" name="date" required></td>
+                    <td><input type="number" name="balance" step="0.01" required></td>
+                    <td><button type="submit">提交</button></td>
+                </tr>
+            </tbody>
+        </table>
+    </form>
     <table border="1">
         <thead>
             <tr>

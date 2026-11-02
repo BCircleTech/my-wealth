@@ -2,9 +2,10 @@ from flask import Flask, abort, jsonify, render_template, request, url_for
 import wealth
 
 app = Flask(__name__)
-wealth.initialize()
+wealth.initialize_wealth_data()
 
 
+# Page routes.
 @app.get("/")
 def index():
     return render_template("index.html")
@@ -15,43 +16,77 @@ def wealth_page():
     return render_template("wealth.html")
 
 
-@app.get("/wealth/transactions")
-def wealth_transactions_page():
-    page = request.args.get("page", default=1, type=int)
-    page_data = wealth.get_transactions(page)
-    return render_template("wealth_transactions.html", **page_data)
-
-
 @app.get("/wealth/accounts")
 def wealth_accounts_page():
     page = request.args.get("page", default=1, type=int)
-    page_data = wealth.get_accounts(page)
-    return render_template("wealth_accounts.html", **page_data)
+    page_data = wealth.get_accounts_page(page)
+    return render_template(
+        "wealth_accounts.html",
+        **page_data,
+        currencies=wealth.get_currency_options(),
+    )
 
 
 @app.get("/wealth/accounts/<int:account_id>")
 def wealth_account_transactions_page(account_id):
     page = request.args.get("page", default=1, type=int)
-    page_data = wealth.get_account_transactions(account_id, page)
+    page_data = wealth.get_account_transactions_page(account_id, page)
     if page_data is None:
         abort(404)
     return render_template("wealth_account_transactions.html", **page_data)
 
 
-@app.get("/wealth/transactions/new")
-def wealth_transaction_new_page():
+@app.get("/wealth/categories")
+def wealth_categories_page():
+    page = request.args.get("page", default=1, type=int)
+    page_data = wealth.get_categories_page(page)
     return render_template(
-        "wealth_transaction_new.html",
-        categories=wealth.get_categories(),
-        accounts=wealth.get_transaction_accounts(),
+        "wealth_categories.html",
+        **page_data,
+        category_types=wealth.get_category_type_options(),
     )
 
 
-@app.get("/wealth/accounts/new")
-def wealth_account_new_page():
+@app.get("/wealth/transactions")
+def wealth_transactions_page():
+    page = request.args.get("page", default=1, type=int)
+    page_data = wealth.get_transactions_page(page)
     return render_template(
-        "wealth_account_new.html",
-        currencies=wealth.get_currencies(),
+        "wealth_transactions.html",
+        **page_data,
+        categories=wealth.get_category_options(),
+    )
+
+
+# API routes.
+@app.post("/api/wealth/accounts")
+def api_add_wealth_account():
+    account_id = wealth.add_account(
+        account_name=request.form.get("account_name"),
+        currency=request.form.get("currency"),
+        institution=request.form.get("institution"),
+        transaction_date=request.form.get("date"),
+        balance=request.form.get("balance"),
+    )
+    last_page = (account_id - 1) // wealth.PAGE_SIZE + 1
+    return jsonify(
+        success=True,
+        message="账户录入成功。",
+        redirect_url=url_for("wealth_accounts_page", page=last_page),
+    )
+
+
+@app.post("/api/wealth/categories")
+def api_add_wealth_category():
+    category_id = wealth.add_category(
+        name=request.form.get("name"),
+        category_type=request.form.get("type"),
+    )
+    last_page = (category_id - 1) // wealth.PAGE_SIZE + 1
+    return jsonify(
+        success=True,
+        message="类别录入成功。",
+        redirect_url=url_for("wealth_categories_page", page=last_page),
     )
 
 
@@ -72,23 +107,6 @@ def api_add_wealth_transaction():
         success=True,
         message="交易录入成功。",
         redirect_url=url_for("wealth_transactions_page", page=last_page),
-    )
-
-
-@app.post("/api/wealth/accounts")
-def api_add_wealth_account():
-    account_id = wealth.add_wealth_account(
-        account_name=request.form.get("account_name"),
-        currency=request.form.get("currency"),
-        institution=request.form.get("institution"),
-        transaction_date=request.form.get("date"),
-        balance=request.form.get("balance"),
-    )
-    last_page = (account_id - 1) // wealth.PAGE_SIZE + 1
-    return jsonify(
-        success=True,
-        message="账户录入成功。",
-        redirect_url=url_for("wealth_accounts_page", page=last_page),
     )
 
 
