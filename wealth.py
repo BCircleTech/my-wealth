@@ -34,7 +34,7 @@ def _check_date_order(new_date, records):
     new_date = pd.to_datetime(new_date, format="%Y-%m-%d")
     if new_date < last_record_date:
         raise ValueError(
-            f"新录入日期不能早于最后一条记录日期"
+            f"新录入日期不能早于最后一条记录日期。"
         )
 
 
