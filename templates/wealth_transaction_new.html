@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>录入交易明细</title>
     <link rel="icon" href="/favicon.ico" type="image/png">
+    <script src="{{ url_for('static', filename='wealth_form.js') }}" defer></script>
 </head>
 <body>
     <form method="post" action="{{ url_for('api_add_wealth_transaction') }}">
@@ -20,17 +21,17 @@
             </thead>
             <tbody>
                 <tr>
-                    <td><input type="number" name="amount" step="0.01"></td>
-                    <td><input type="date" name="date"></td>
+                    <td><input type="number" name="amount" step="0.01" required></td>
+                    <td><input type="date" name="date" required></td>
                     <td>
-                        <select name="category">
+                        <select name="category" required>
                             {% for category in categories %}
                             <option value="{{ category }}">{{ category }}</option>
                             {% endfor %}
                         </select>
                     </td>
                     <td>
-                        <select name="account">
+                        <select name="account" required>
                             {% for account in accounts %}
                             <option value="{{ account.id }}">
                                 {{ account.id }}-{{ account.institution }}-{{ account.account_name }}

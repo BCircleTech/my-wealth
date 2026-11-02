@@ -1,5 +1,5 @@
 from pathlib import Path
-from flask import Flask, redirect, render_template, request, send_file, url_for
+from flask import Flask, jsonify, render_template, request, send_file, url_for
 import wealth
 
 app = Flask(__name__)
@@ -56,7 +56,11 @@ def api_add_wealth_transaction():
         account=request.form.get("account"),
     )
     last_page = (transaction_id - 1) // wealth.PAGE_SIZE + 1
-    return redirect(url_for("wealth_transactions_page", page=last_page))
+    return jsonify(
+        success=True,
+        message="交易录入成功。",
+        redirect_url=url_for("wealth_transactions_page", page=last_page),
+    )
 
 
 @app.post("/api/wealth/accounts")
@@ -69,7 +73,11 @@ def api_add_wealth_account():
         balance=request.form.get("balance"),
     )
     last_page = (account_id - 1) // wealth.PAGE_SIZE + 1
-    return redirect(url_for("wealth_accounts_page", page=last_page))
+    return jsonify(
+        success=True,
+        message="账户录入成功。",
+        redirect_url=url_for("wealth_accounts_page", page=last_page),
+    )
 
 
 @app.get("/favicon.ico")

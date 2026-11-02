@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>录入账户</title>
     <link rel="icon" href="/favicon.ico" type="image/png">
+    <script src="{{ url_for('static', filename='wealth_form.js') }}" defer></script>
 </head>
 <body>
     <form method="post" action="{{ url_for('api_add_wealth_account') }}">
@@ -21,15 +22,15 @@
             </thead>
             <tbody>
                 <tr>
-                    <td><input type="text" name="account_name"></td>
+                    <td><input type="text" name="account_name" pattern="[^\-]*" title="不能包含 '-'" required></td>
                     <td>
-                        <select name="currency">
+                        <select name="currency" required>
                             {% for currency in currencies %}
                             <option value="{{ currency }}">{{ currency }}</option>
                             {% endfor %}
                         </select>
                     </td>
-                    <td><input type="text" name="institution"></td>
+                    <td><input type="text" name="institution" pattern="[^\-]*" title="不能包含 '-'" required></td>
                     <td><input type="date" name="date" required></td>
                     <td><input type="number" name="balance" step="0.01" required></td>
                     <td><button type="submit">提交</button></td>

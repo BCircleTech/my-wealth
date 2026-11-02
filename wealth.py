@@ -1,4 +1,5 @@
 import json
+from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 import pandas as pd
 
@@ -13,6 +14,14 @@ PAGE_SIZE = 20
 TRANSACTION_COLUMNS = ("id", "amount", "date", "category", "account")
 ACCOUNT_COLUMNS = ("id", "account_name", "currency", "institution")
 ACCOUNT_TRANSACTION_COLUMNS = ("id", "amount", "date", "category", "balance")
+MONEY_PRECISION = Decimal("0.01")
+
+
+def _format_money(value):
+    rounded_value = Decimal(str(value)).quantize(
+        MONEY_PRECISION, rounding=ROUND_HALF_UP
+    )
+    return f"{rounded_value:.2f}"
 
 
 def initialize():
@@ -78,13 +87,23 @@ def get_accounts(page):
 
 
 def add_transaction(amount, transaction_date, category, account):
-    transactions = pd.read_csv(TRANSACTIONS_FILE)
+    transactions = pd.read_csv(TRANSACTIONS_FILE, dtype={"amount": str})
     next_id = int(transactions["id"].max()) + 1 if not transactions.empty else 1
+    account_file = ACCOUNTS_DIRECTORY / f"{account}.csv"
+    account_transactions = pd.read_csv(
+        account_file, dtype={"amount": str, "balance": str}
+    )
+    account_transaction_id = int(account_transactions["id"].max()) + 1
+    formatted_amount = _format_money(amount)
+    new_balance = _format_money(
+        Decimal(account_transactions.iloc[-1]["balance"])
+        + Decimal(formatted_amount)
+    )
     new_transaction = pd.DataFrame(
         [
             {
                 "id": next_id,
-                "amount": amount,
+                "amount": formatted_amount,
                 "date": transaction_date,
                 "category": category,
                 "account": account,
@@ -92,9 +111,24 @@ def add_transaction(amount, transaction_date, category, account):
         ],
         columns=TRANSACTION_COLUMNS,
     )
+    new_account_transaction = pd.DataFrame(
+        [
+            {
+                "id": account_transaction_id,
+                "amount": formatted_amount,
+                "date": transaction_date,
+                "category": category,
+                "balance": new_balance,
+            }
+        ],
+        columns=ACCOUNT_TRANSACTION_COLUMNS,
+    )
     pd.concat([transactions, new_transaction], ignore_index=True).to_csv(
         TRANSACTIONS_FILE, index=False
     )
+    pd.concat(
+        [account_transactions, new_account_transaction], ignore_index=True
+    ).to_csv(account_file, index=False)
 
     return next_id
 
@@ -123,7 +157,7 @@ def add_wealth_account(account_name, currency, institution, transaction_date, ba
                 "amount": "",
                 "date": transaction_date,
                 "category": "",
-                "balance": balance,
+                "balance": _format_money(balance),
             }
         ],
         columns=ACCOUNT_TRANSACTION_COLUMNS,
