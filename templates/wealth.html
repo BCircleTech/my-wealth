@@ -7,6 +7,13 @@
     <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}" type="image/png">
 </head>
 <body>
+    <nav aria-label="面包屑导航">
+        <ol style="display: flex; align-items: center; gap: 0.5rem; list-style: none; margin: 0 0 1rem; padding: 0;">
+            <li><a href="{{ url_for('index') }}">个人中心</a></li>
+            <li aria-hidden="true">/</li>
+            <li aria-current="page">财富管理</li>
+        </ol>
+    </nav>
     <button type="button" onclick="window.location.href='{{ url_for('wealth_transactions_page') }}'">
         查看交易明细
     </button>

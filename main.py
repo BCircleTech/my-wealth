@@ -1,4 +1,4 @@
-from flask import Flask, jsonify, render_template, request, url_for
+from flask import Flask, abort, jsonify, render_template, request, url_for
 import wealth
 
 app = Flask(__name__)
@@ -27,6 +27,15 @@ def wealth_accounts_page():
     page = request.args.get("page", default=1, type=int)
     page_data = wealth.get_accounts(page)
     return render_template("wealth_accounts.html", **page_data)
+
+
+@app.get("/wealth/accounts/<int:account_id>")
+def wealth_account_transactions_page(account_id):
+    page = request.args.get("page", default=1, type=int)
+    page_data = wealth.get_account_transactions(account_id, page)
+    if page_data is None:
+        abort(404)
+    return render_template("wealth_account_transactions.html", **page_data)
 
 
 @app.get("/wealth/transactions/new")

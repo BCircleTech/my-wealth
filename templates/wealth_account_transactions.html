@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>账户明细</title>
+    <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}" type="image/png">
+</head>
+<body>
+    <nav aria-label="面包屑导航">
+        <ol style="display: flex; align-items: center; gap: 0.5rem; list-style: none; margin: 0 0 1rem; padding: 0;">
+            <li><a href="{{ url_for('index') }}">个人中心</a></li>
+            <li aria-hidden="true">/</li>
+            <li><a href="{{ url_for('wealth_page') }}">财富管理</a></li>
+            <li aria-hidden="true">/</li>
+            <li><a href="{{ url_for('wealth_accounts_page') }}">账户</a></li>
+            <li aria-hidden="true">/</li>
+            <li aria-current="page">账户明细</li>
+        </ol>
+    </nav>
+    <table border="1">
+        <thead>
+            <tr>
+                <th scope="col">ID</th>
+                <th scope="col">金额</th>
+                <th scope="col">日期</th>
+                <th scope="col">类别</th>
+                <th scope="col">余额</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for transaction in transactions %}
+            <tr>
+                <td>{{ transaction.id }}</td>
+                <td>{% if transaction.amount != "" %}{{ "%.2f"|format(transaction.amount) }}{% endif %}</td>
+                <td>{{ transaction.date }}</td>
+                <td>{{ transaction.category }}</td>
+                <td>{{ "%.2f"|format(transaction.balance) }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="5">暂无账户明细</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% if total_pages > 0 %}
+    <button type="button" aria-label="上一页"
+        onclick="window.location.href='{{ url_for('wealth_account_transactions_page', account_id=account_id, page=current_page - 1) }}'"
+        {% if current_page <= 1 %}disabled{% endif %}>&lt;</button>
+    <span>{{ current_page }}/{{ total_pages }}</span>
+    <button type="button" aria-label="下一页"
+        onclick="window.location.href='{{ url_for('wealth_account_transactions_page', account_id=account_id, page=current_page + 1) }}'"
+        {% if current_page >= total_pages %}disabled{% endif %}>&gt;</button>
+    {% endif %}
+</body>
+</html>

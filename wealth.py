@@ -100,6 +100,28 @@ def get_accounts(page):
     }
 
 
+def get_account_transactions(account_id, page):
+    try:
+        account_transactions = pd.read_csv(
+            ACCOUNTS_DIRECTORY / f"{account_id}.csv"
+        ).fillna("")
+    except FileNotFoundError:
+        return None
+
+    total_pages = (len(account_transactions) + PAGE_SIZE - 1) // PAGE_SIZE
+    current_page = min(max(page, 1), max(total_pages, 1))
+    start = (current_page - 1) * PAGE_SIZE
+
+    return {
+        "account_id": account_id,
+        "transactions": account_transactions.iloc[
+            start : start + PAGE_SIZE
+        ].to_dict(orient="records"),
+        "current_page": current_page,
+        "total_pages": total_pages,
+    }
+
+
 def add_transaction(amount, transaction_date, category, account):
     transactions = pd.read_csv(TRANSACTIONS_FILE, dtype={"amount": str})
     next_id = int(transactions["id"].max()) + 1 if not transactions.empty else 1

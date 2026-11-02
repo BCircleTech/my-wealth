@@ -8,6 +8,15 @@
     <script src="{{ url_for('static', filename='form_submission.js') }}" defer></script>
 </head>
 <body>
+    <nav aria-label="面包屑导航">
+        <ol style="display: flex; align-items: center; gap: 0.5rem; list-style: none; margin: 0 0 1rem; padding: 0;">
+            <li><a href="{{ url_for('index') }}">个人中心</a></li>
+            <li aria-hidden="true">/</li>
+            <li><a href="{{ url_for('wealth_page') }}">财富管理</a></li>
+            <li aria-hidden="true">/</li>
+            <li aria-current="page">录入交易明细</li>
+        </ol>
+    </nav>
     <form method="post" action="{{ url_for('api_add_wealth_transaction') }}">
         <table border="1">
             <thead>
