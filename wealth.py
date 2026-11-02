@@ -61,11 +61,17 @@ def get_accounts(page):
     total_pages = (len(accounts) + PAGE_SIZE - 1) // PAGE_SIZE
     current_page = min(max(page, 1), max(total_pages, 1))
     start = (current_page - 1) * PAGE_SIZE
+    account_records = accounts.iloc[start : start + PAGE_SIZE].to_dict(
+        orient="records"
+    )
+    for account in account_records:
+        account_transactions = pd.read_csv(
+            ACCOUNTS_DIRECTORY / f"{account['id']}.csv"
+        )
+        account["balance"] = account_transactions.iloc[-1]["balance"]
 
     return {
-        "accounts": accounts.iloc[start : start + PAGE_SIZE].to_dict(
-            orient="records"
-        ),
+        "accounts": account_records,
         "current_page": current_page,
         "total_pages": total_pages,
     }

@@ -12,8 +12,9 @@
             <tr>
                 <th scope="col">ID</th>
                 <th scope="col">账户名称</th>
-                <th scope="col">币种</th>
                 <th scope="col">机构</th>
+                <th scope="col">币种</th>
+                <th scope="col">余额</th>
             </tr>
         </thead>
         <tbody>
@@ -21,12 +22,13 @@
             <tr>
                 <td>{{ account.id }}</td>
                 <td>{{ account.account_name }}</td>
-                <td>{{ account.currency }}</td>
                 <td>{{ account.institution }}</td>
+                <td>{{ account.currency }}</td>
+                <td>{{ "%.2f"|format(account.balance) }}</td>
             </tr>
             {% else %}
             <tr>
-                <td colspan="4">暂无账户</td>
+                <td colspan="5">暂无账户</td>
             </tr>
             {% endfor %}
         </tbody>
