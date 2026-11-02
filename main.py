@@ -1,5 +1,4 @@
-from pathlib import Path
-from flask import Flask, jsonify, render_template, request, send_file, url_for
+from flask import Flask, jsonify, render_template, request, url_for
 import wealth
 
 app = Flask(__name__)
@@ -49,12 +48,16 @@ def wealth_account_new_page():
 
 @app.post("/api/wealth/transactions")
 def api_add_wealth_transaction():
-    transaction_id = wealth.add_transaction(
-        amount=request.form.get("amount"),
-        transaction_date=request.form.get("date"),
-        category=request.form.get("category"),
-        account=request.form.get("account"),
-    )
+    try:
+        transaction_id = wealth.add_transaction(
+            amount=request.form.get("amount"),
+            transaction_date=request.form.get("date"),
+            category=request.form.get("category"),
+            account=request.form.get("account"),
+        )
+    except ValueError as error:
+        return jsonify(success=False, message=str(error)), 400
+
     last_page = (transaction_id - 1) // wealth.PAGE_SIZE + 1
     return jsonify(
         success=True,
@@ -77,14 +80,6 @@ def api_add_wealth_account():
         success=True,
         message="账户录入成功。",
         redirect_url=url_for("wealth_accounts_page", page=last_page),
-    )
-
-
-@app.get("/favicon.ico")
-def favicon():
-    return send_file(
-        Path(app.root_path) / "data" / "favicon.png",
-        mimetype="image/png",
     )
 
 

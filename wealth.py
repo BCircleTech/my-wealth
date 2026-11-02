@@ -24,6 +24,20 @@ def _format_money(value):
     return f"{rounded_value:.2f}"
 
 
+def _check_date_order(new_date, records):
+    if records.empty:
+        return
+
+    last_record_date = pd.to_datetime(
+        records.iloc[-1]["date"], format="%Y-%m-%d"
+    )
+    new_date = pd.to_datetime(new_date, format="%Y-%m-%d")
+    if new_date < last_record_date:
+        raise ValueError(
+            f"新录入日期不能早于最后一条记录日期"
+        )
+
+
 def initialize():
     ACCOUNTS_DIRECTORY.mkdir(parents=True, exist_ok=True)
     if not TRANSACTIONS_FILE.exists():
@@ -93,6 +107,8 @@ def add_transaction(amount, transaction_date, category, account):
     account_transactions = pd.read_csv(
         account_file, dtype={"amount": str, "balance": str}
     )
+    _check_date_order(transaction_date, transactions)
+    _check_date_order(transaction_date, account_transactions)
     account_transaction_id = int(account_transactions["id"].max()) + 1
     formatted_amount = _format_money(amount)
     new_balance = _format_money(
