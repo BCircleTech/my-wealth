@@ -65,6 +65,8 @@ def api_add_wealth_account():
         account_name=request.form.get("account_name"),
         currency=request.form.get("currency"),
         institution=request.form.get("institution"),
+        transaction_date=request.form.get("date"),
+        balance=request.form.get("balance"),
     )
     last_page = (account_id - 1) // wealth.PAGE_SIZE + 1
     return redirect(url_for("wealth_accounts_page", page=last_page))

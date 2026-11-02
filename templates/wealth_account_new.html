@@ -14,6 +14,8 @@
                     <th scope="col">账户名称</th>
                     <th scope="col">币种</th>
                     <th scope="col">机构</th>
+                    <th scope="col">日期</th>
+                    <th scope="col">余额</th>
                     <th scope="col">操作</th>
                 </tr>
             </thead>
@@ -28,6 +30,8 @@
                         </select>
                     </td>
                     <td><input type="text" name="institution"></td>
+                    <td><input type="date" name="date" required></td>
+                    <td><input type="number" name="balance" step="0.01" required></td>
                     <td><button type="submit">提交</button></td>
                 </tr>
             </tbody>

@@ -12,6 +12,7 @@ ACCOUNTS_FILE = WEALTH_DIRECTORY / "accounts.csv"
 PAGE_SIZE = 20
 TRANSACTION_COLUMNS = ("id", "amount", "date", "category", "account")
 ACCOUNT_COLUMNS = ("id", "account_name", "currency", "institution")
+ACCOUNT_TRANSACTION_COLUMNS = ("id", "amount", "date", "category", "balance")
 
 
 def initialize():
@@ -92,7 +93,7 @@ def add_transaction(amount, transaction_date, category, account):
     return next_id
 
 
-def add_wealth_account(account_name, currency, institution):
+def add_wealth_account(account_name, currency, institution, transaction_date, balance):
     accounts = pd.read_csv(ACCOUNTS_FILE)
     next_id = int(accounts["id"].max()) + 1 if not accounts.empty else 1
     new_account = pd.DataFrame(
@@ -108,6 +109,21 @@ def add_wealth_account(account_name, currency, institution):
     )
     pd.concat([accounts, new_account], ignore_index=True).to_csv(
         ACCOUNTS_FILE, index=False
+    )
+    initial_transaction = pd.DataFrame(
+        [
+            {
+                "id": 1,
+                "amount": "",
+                "date": transaction_date,
+                "category": "",
+                "balance": balance,
+            }
+        ],
+        columns=ACCOUNT_TRANSACTION_COLUMNS,
+    )
+    initial_transaction.to_csv(
+        ACCOUNTS_DIRECTORY / f"{next_id}.csv", index=False
     )
 
     return next_id
