@@ -1,6 +1,5 @@
 import json
 from pathlib import Path
-
 import pandas as pd
 
 
@@ -11,16 +10,14 @@ TRANSACTION_OPTIONS_FILE = WEALTH_DIRECTORY / "transaction_options.json"
 TRANSACTIONS_FILE = WEALTH_DIRECTORY / "transactions.csv"
 ACCOUNTS_FILE = WEALTH_DIRECTORY / "accounts.csv"
 PAGE_SIZE = 20
-TRANSACTION_COLUMNS = ("id", "amount", "currency", "date", "category", "account")
+TRANSACTION_COLUMNS = ("id", "amount", "date", "category", "account")
 ACCOUNT_COLUMNS = ("id", "account_name", "currency", "institution")
 
 
 def initialize():
     ACCOUNTS_DIRECTORY.mkdir(parents=True, exist_ok=True)
     if not TRANSACTIONS_FILE.exists():
-        pd.DataFrame(columns=TRANSACTION_COLUMNS).to_csv(
-            TRANSACTIONS_FILE, index=False
-        )
+        pd.DataFrame(columns=TRANSACTION_COLUMNS).to_csv(TRANSACTIONS_FILE, index=False)
     if not ACCOUNTS_FILE.exists():
         pd.DataFrame(columns=ACCOUNT_COLUMNS).to_csv(ACCOUNTS_FILE, index=False)
 
@@ -34,7 +31,7 @@ def get_categories():
 
 
 def get_transaction_accounts():
-    return pd.read_csv(ACCOUNTS_FILE)["account_name"].tolist()
+    return pd.read_csv(ACCOUNTS_FILE).to_dict(orient="records")
 
 
 def _get_transaction_options(option_type):
@@ -52,6 +49,7 @@ def get_transactions(page):
         "transactions": transactions.iloc[start : start + PAGE_SIZE].to_dict(
             orient="records"
         ),
+        "accounts": get_transaction_accounts(),
         "current_page": current_page,
         "total_pages": total_pages,
     }
@@ -72,7 +70,7 @@ def get_accounts(page):
     }
 
 
-def add_transaction(amount, currency, transaction_date, category, account):
+def add_transaction(amount, transaction_date, category, account):
     transactions = pd.read_csv(TRANSACTIONS_FILE)
     next_id = int(transactions["id"].max()) + 1 if not transactions.empty else 1
     new_transaction = pd.DataFrame(
@@ -80,7 +78,6 @@ def add_transaction(amount, currency, transaction_date, category, account):
             {
                 "id": next_id,
                 "amount": amount,
-                "currency": currency,
                 "date": transaction_date,
                 "category": category,
                 "account": account,

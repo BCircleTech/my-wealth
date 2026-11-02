@@ -1,5 +1,4 @@
 from pathlib import Path
-
 from flask import Flask, redirect, render_template, request, send_file, url_for
 import wealth
 

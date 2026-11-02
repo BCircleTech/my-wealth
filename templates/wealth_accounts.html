@@ -11,7 +11,7 @@
         <thead>
             <tr>
                 <th scope="col">ID</th>
-                <th scope="col">账户名称名</th>
+                <th scope="col">账户名称</th>
                 <th scope="col">币种</th>
                 <th scope="col">机构</th>
             </tr>
@@ -31,6 +31,7 @@
             {% endfor %}
         </tbody>
     </table>
+    {% if total_pages > 0 %}
     <button type="button" aria-label="上一页"
         onclick="window.location.href='{{ url_for('wealth_accounts_page', page=current_page - 1) }}'"
         {% if current_page <= 1 %}disabled{% endif %}>&lt;</button>
@@ -38,5 +39,6 @@
     <button type="button" aria-label="下一页"
         onclick="window.location.href='{{ url_for('wealth_accounts_page', page=current_page + 1) }}'"
         {% if current_page >= total_pages %}disabled{% endif %}>&gt;</button>
+    {% endif %}
 </body>
 </html>

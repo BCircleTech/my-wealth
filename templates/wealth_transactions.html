@@ -23,10 +23,20 @@
             <tr>
                 <td>{{ transaction.id }}</td>
                 <td>{{ "%.2f"|format(transaction.amount) }}</td>
-                <td>{{ transaction.currency }}</td>
+                <td>
+                    {% set currency = namespace(value="") %}
+                    {% set account_display = namespace(value=transaction.account) %}
+                    {% for account in accounts %}
+                    {% if account.id|string == transaction.account|string %}
+                    {% set currency.value = account.currency %}
+                    {% set account_display.value = account.id|string ~ "-" ~ account.institution ~ "-" ~ account.account_name %}
+                    {% endif %}
+                    {% endfor %}
+                    {{ currency.value }}
+                </td>
                 <td>{{ transaction.date }}</td>
                 <td>{{ transaction.category }}</td>
-                <td>{{ transaction.account }}</td>
+                <td>{{ account_display.value }}</td>
             </tr>
             {% else %}
             <tr>
@@ -35,6 +45,7 @@
             {% endfor %}
         </tbody>
     </table>
+    {% if total_pages > 0 %}
     <button type="button" aria-label="上一页"
         onclick="window.location.href='{{ url_for('wealth_transactions_page', page=current_page - 1) }}'"
         {% if current_page <= 1 %}disabled{% endif %}>&lt;</button>
@@ -42,5 +53,6 @@
     <button type="button" aria-label="下一页"
         onclick="window.location.href='{{ url_for('wealth_transactions_page', page=current_page + 1) }}'"
         {% if current_page >= total_pages %}disabled{% endif %}>&gt;</button>
+    {% endif %}
 </body>
 </html>
