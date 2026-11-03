@@ -32,20 +32,6 @@ def _next_id(records):
     return max((int(record_id) for record_id in records["id"]), default=0) + 1
 
 
-def _check_date_order(new_date, records):
-    if records.empty:
-        return
-
-    last_record_date = pd.to_datetime(
-        records.iloc[-1]["date"], format="%Y-%m-%d"
-    )
-    new_date = pd.to_datetime(new_date, format="%Y-%m-%d")
-    if new_date < last_record_date:
-        raise ValueError(
-            f"新录入日期不能早于最后一条记录日期。"
-        )
-
-
 def _get_option_values(option_type):
     with TRANSACTION_OPTIONS_FILE.open(encoding="utf-8") as options_file:
         return json.load(options_file)[option_type]
@@ -216,6 +202,7 @@ def add_category(name, category_type):
 
 
 def add_transaction(amount, transaction_date, category, account):
+    new_date = pd.to_datetime(transaction_date, format="%Y-%m-%d")
     category_id = str(category)
     category_types = {
         str(category_option["id"]): category_option["type"]
@@ -228,7 +215,6 @@ def add_transaction(amount, transaction_date, category, account):
         TRANSACTIONS_FILE,
         dtype={"id": str, "amount": str, "category": str, "account": str},
     )
-    next_id = _next_id(transactions)
     account_id = str(account)
     account_file = ACCOUNTS_DIRECTORY / f"{account_id}.csv"
     account_transactions = pd.read_csv(
@@ -240,18 +226,17 @@ def add_transaction(amount, transaction_date, category, account):
             "balance": str,
         },
     )
-    _check_date_order(transaction_date, transactions)
-    _check_date_order(transaction_date, account_transactions)
-    account_transaction_id = _next_id(account_transactions)
-    formatted_amount = _format_money(amount)
-    new_balance = _format_money(
-        Decimal(account_transactions.iloc[-1]["balance"])
-        + Decimal(formatted_amount)
+    first_account_date = pd.to_datetime(
+        account_transactions.iloc[0]["date"], format="%Y-%m-%d"
     )
+    if new_date < first_account_date:
+        raise ValueError("新录入日期不能早于该账户的第一条记录日期。")
+
+    formatted_amount = _format_money(amount)
     new_transaction = pd.DataFrame(
         [
             {
-                "id": str(next_id),
+                "id": "",
                 "amount": formatted_amount,
                 "date": transaction_date,
                 "category": category_id,
@@ -263,20 +248,56 @@ def add_transaction(amount, transaction_date, category, account):
     new_account_transaction = pd.DataFrame(
         [
             {
-                "id": str(account_transaction_id),
+                "id": "",
                 "amount": formatted_amount,
                 "date": transaction_date,
                 "category": category_id,
-                "balance": new_balance,
+                "balance": "",
             }
         ],
         columns=ACCOUNT_TRANSACTION_COLUMNS,
     )
-    pd.concat([transactions, new_transaction], ignore_index=True).to_csv(
-        TRANSACTIONS_FILE, index=False
-    )
-    pd.concat(
-        [account_transactions, new_account_transaction], ignore_index=True
-    ).to_csv(account_file, index=False)
 
-    return next_id
+    transactions["_is_new"] = False
+    new_transaction["_is_new"] = True
+    transactions = pd.concat(
+        [transactions, new_transaction], ignore_index=True
+    )
+    transactions["_sort_date"] = pd.to_datetime(
+        transactions["date"], format="%Y-%m-%d"
+    )
+    transactions = transactions.sort_values(
+        "_sort_date", kind="stable"
+    ).reset_index(drop=True)
+    transaction_id = int(transactions.index[transactions["_is_new"]][0]) + 1
+    transactions["id"] = [
+        str(index) for index in range(1, len(transactions) + 1)
+    ]
+    transactions = transactions.loc[:, TRANSACTION_COLUMNS]
+
+    account_transactions["_is_new"] = False
+    new_account_transaction["_is_new"] = True
+    account_transactions = pd.concat(
+        [account_transactions, new_account_transaction], ignore_index=True
+    )
+    account_transactions["_sort_date"] = pd.to_datetime(
+        account_transactions["date"], format="%Y-%m-%d"
+    )
+    account_transactions = account_transactions.sort_values(
+        "_sort_date", kind="stable"
+    ).reset_index(drop=True)
+    account_transactions["id"] = [
+        str(index) for index in range(1, len(account_transactions) + 1)
+    ]
+    balance = Decimal(account_transactions.iloc[0]["balance"])
+    for index in range(1, len(account_transactions)):
+        balance += Decimal(account_transactions.iloc[index]["amount"])
+        account_transactions.at[index, "balance"] = _format_money(balance)
+    account_transactions = account_transactions.loc[
+        :, ACCOUNT_TRANSACTION_COLUMNS
+    ]
+
+    transactions.to_csv(TRANSACTIONS_FILE, index=False)
+    account_transactions.to_csv(account_file, index=False)
+
+    return transaction_id
