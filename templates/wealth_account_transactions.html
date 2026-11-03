@@ -33,7 +33,7 @@
             {% for transaction in transactions %}
             <tr>
                 <td>{{ transaction.id }}</td>
-                <td>{% if transaction.amount != "" %}{{ "%.2f"|format(transaction.amount) }}{% endif %}</td>
+                <td>{% if transaction.amount != "" %}{{ "{:,.2f}".format(transaction.amount) }}{% endif %}</td>
                 <td>{{ transaction.date }}</td>
                 {% set category_display = namespace(value=transaction.category) %}
                 {% for category in categories %}
@@ -42,7 +42,7 @@
                 {% endif %}
                 {% endfor %}
                 <td>{{ category_display.value }}</td>
-                <td>{{ "%.2f"|format(transaction.balance) }}</td>
+                <td>{{ "{:,.2f}".format(transaction.balance) }}</td>
             </tr>
             {% else %}
             <tr>

@@ -69,7 +69,7 @@
             {% for transaction in transactions %}
             <tr>
                 <td>{{ transaction.id }}</td>
-                <td>{{ "%.2f"|format(transaction.amount) }}</td>
+                <td>{{ "{:,.2f}".format(transaction.amount) }}</td>
                 {% set category_display = namespace(value=transaction.category) %}
                 {% for category in categories %}
                 {% if category.id|string == transaction.category|string %}

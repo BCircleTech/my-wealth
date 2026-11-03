@@ -65,7 +65,7 @@
                 <td>{{ account.account_name }}</td>
                 <td>{{ account.institution }}</td>
                 <td>{{ account.currency }}</td>
-                <td>{{ "%.2f"|format(account.balance) }}</td>
+                <td>{{ "{:,.2f}".format(account.balance) }}</td>
                 <td>
                     <button type="button"
                         onclick="window.location.href='{{ url_for('wealth_account_transactions_page', account_id=account.id) }}'">
