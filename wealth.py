@@ -4,7 +4,7 @@ from pathlib import Path
 import pandas as pd
 
 
-DATA_DIRECTORY = Path("data")
+DATA_DIRECTORY = Path(__file__).resolve().parent / "data"
 WEALTH_DIRECTORY = DATA_DIRECTORY / "wealth"
 ACCOUNTS_DIRECTORY = WEALTH_DIRECTORY / "accounts"
 TRANSACTION_OPTIONS_FILE = WEALTH_DIRECTORY / "transaction_options.json"
