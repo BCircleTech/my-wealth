@@ -7,6 +7,7 @@
     <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}" type="image/png">
 </head>
 <body>
+    {% set category_type_names = {"-": "支出", "+": "收入"} %}
     <nav aria-label="面包屑导航">
         <ol style="display: flex; align-items: center; gap: 0.5rem; list-style: none; margin: 0 0 1rem; padding: 0;">
             <li><a href="{{ url_for('index') }}">个人中心</a></li>
@@ -34,7 +35,13 @@
                 <td>{{ transaction.id }}</td>
                 <td>{% if transaction.amount != "" %}{{ "%.2f"|format(transaction.amount) }}{% endif %}</td>
                 <td>{{ transaction.date }}</td>
-                <td>{{ transaction.category_display }}</td>
+                {% set category_display = namespace(value=transaction.category) %}
+                {% for category in categories %}
+                {% if category.id|string == transaction.category|string %}
+                {% set category_display.value = category_type_names.get(category.type, category.type) ~ "-" ~ category.name %}
+                {% endif %}
+                {% endfor %}
+                <td>{{ category_display.value }}</td>
                 <td>{{ "%.2f"|format(transaction.balance) }}</td>
             </tr>
             {% else %}

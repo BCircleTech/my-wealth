@@ -81,20 +81,6 @@ def get_category_options():
     )
 
 
-def _add_category_displays(transactions):
-    categories = get_category_options()
-    category_displays = {
-        str(category["id"]): f'{category["type"]}-{category["name"]}'
-        for category in categories
-    }
-    for transaction in transactions:
-        category_id = str(transaction["category"])
-        transaction["category_display"] = category_displays.get(
-            category_id, category_id
-        )
-    return transactions
-
-
 # Functions for rendering web pages.
 def get_accounts_page(page):
     accounts = pd.read_csv(ACCOUNTS_FILE, dtype={"id": str})
@@ -137,7 +123,7 @@ def get_account_transactions_page(account_id, page):
 
     return {
         "account_id": account_id,
-        "transactions": _add_category_displays(transactions),
+        "transactions": transactions,
         "current_page": current_page,
         "total_pages": total_pages,
     }
@@ -172,7 +158,7 @@ def get_transactions_page(page):
     )
 
     return {
-        "transactions": _add_category_displays(transactions),
+        "transactions": transactions,
         "accounts": get_transaction_account_options(),
         "current_page": current_page,
         "total_pages": total_pages,
@@ -230,12 +216,19 @@ def add_category(name, category_type):
 
 
 def add_transaction(amount, transaction_date, category, account):
+    category_id = str(category)
+    category_types = {
+        str(category_option["id"]): category_option["type"]
+        for category_option in get_category_options()
+    }
+    if category_types[category_id] == "-":
+        amount = -Decimal(str(amount))
+
     transactions = pd.read_csv(
         TRANSACTIONS_FILE,
         dtype={"id": str, "amount": str, "category": str, "account": str},
     )
     next_id = _next_id(transactions)
-    category_id = str(category)
     account_id = str(account)
     account_file = ACCOUNTS_DIRECTORY / f"{account_id}.csv"
     account_transactions = pd.read_csv(

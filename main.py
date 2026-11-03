@@ -33,7 +33,11 @@ def wealth_account_transactions_page(account_id):
     page_data = wealth.get_account_transactions_page(account_id, page)
     if page_data is None:
         abort(404)
-    return render_template("wealth_account_transactions.html", **page_data)
+    return render_template(
+        "wealth_account_transactions.html",
+        **page_data,
+        categories=wealth.get_category_options(),
+    )
 
 
 @app.get("/wealth/categories")

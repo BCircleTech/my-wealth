@@ -8,6 +8,7 @@
     <script src="{{ url_for('static', filename='form_submission.js') }}" defer></script>
 </head>
 <body>
+    {% set category_type_names = {"-": "支出", "+": "收入"} %}
     <nav aria-label="面包屑导航">
         <ol style="display: flex; align-items: center; gap: 0.5rem; list-style: none; margin: 0 0 1rem; padding: 0;">
             <li><a href="{{ url_for('index') }}">个人中心</a></li>
@@ -30,12 +31,12 @@
             </thead>
             <tbody>
                 <tr>
-                    <td><input type="number" name="amount" step="0.01" required></td>
+                    <td><input type="number" name="amount" min="0" step="0.01" required></td>
                     <td><input type="date" name="date" required></td>
                     <td>
                         <select name="category" required>
                             {% for category in categories %}
-                            <option value="{{ category.id }}">{{ category.type }}-{{ category.name }}</option>
+                            <option value="{{ category.id }}">{{ category_type_names.get(category.type, category.type) }}-{{ category.name }}</option>
                             {% endfor %}
                         </select>
                     </td>
@@ -69,6 +70,12 @@
             <tr>
                 <td>{{ transaction.id }}</td>
                 <td>{{ "%.2f"|format(transaction.amount) }}</td>
+                {% set category_display = namespace(value=transaction.category) %}
+                {% for category in categories %}
+                {% if category.id|string == transaction.category|string %}
+                {% set category_display.value = category_type_names.get(category.type, category.type) ~ "-" ~ category.name %}
+                {% endif %}
+                {% endfor %}
                 <td>
                     {% set currency = namespace(value="") %}
                     {% set account_display = namespace(value=transaction.account) %}
@@ -81,7 +88,7 @@
                     {{ currency.value }}
                 </td>
                 <td>{{ transaction.date }}</td>
-                <td>{{ transaction.category_display }}</td>
+                <td>{{ category_display.value }}</td>
                 <td>{{ account_display.value }}</td>
             </tr>
             {% else %}
