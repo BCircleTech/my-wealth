@@ -216,5 +216,11 @@ marimo/_static/
 marimo/_lsp/
 __marimo__/
 
+# Initialized wealth data
+/data/wealth/accounts.csv
+/data/wealth/categories.csv
+/data/wealth/transactions.csv
+/data/wealth/accounts/**/*.csv
+
 # Streamlit
 .streamlit/secrets.toml
