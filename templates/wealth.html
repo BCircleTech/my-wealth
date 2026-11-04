@@ -15,15 +15,17 @@
             <li aria-current="page">财富管理</li>
         </ol>
     </nav>
-    <button type="button" onclick="window.location.href='{{ url_for('wealth_transactions_page') }}'">
-        交易明细
-    </button>
-    <button type="button" onclick="window.location.href='{{ url_for('wealth_accounts_page') }}'">
-        账户
-    </button>
-    <button type="button" onclick="window.location.href='{{ url_for('wealth_categories_page') }}'">
-        类别
-    </button>
+    <div class="button-group">
+        <button type="button" onclick="window.location.href='{{ url_for('wealth_transactions_page') }}'">
+            交易明细
+        </button>
+        <button type="button" onclick="window.location.href='{{ url_for('wealth_accounts_page') }}'">
+            账户
+        </button>
+        <button type="button" onclick="window.location.href='{{ url_for('wealth_categories_page') }}'">
+            类别
+        </button>
+    </div>
     <table border="1">
         <thead>
             <tr>

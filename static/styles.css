@@ -11,6 +11,12 @@ form {
     margin-bottom: 1rem;
 }
 
+.button-group {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
 table {
     margin-bottom: 1rem;
 }
