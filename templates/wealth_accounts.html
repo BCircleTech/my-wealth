@@ -42,7 +42,7 @@
                     </td>
                     <td><input type="text" name="institution" pattern="[^\-]*" title="不能包含 '-'" required></td>
                     <td><input type="date" name="date" required></td>
-                    <td><input type="number" name="balance" step="0.01" required></td>
+                    <td><input class="money" type="number" name="balance" step="0.01" required></td>
                     <td><button type="submit">提交</button></td>
                 </tr>
             </tbody>
@@ -66,7 +66,7 @@
                 <td>{{ account.account_name }}</td>
                 <td>{{ account.institution }}</td>
                 <td>{{ account.currency }}</td>
-                <td>{{ "{:,.2f}".format(account.balance) }}</td>
+                <td class="money">{{ "{:,.2f}".format(account.balance) }}</td>
                 <td>
                     <button type="button"
                         onclick="window.location.href='{{ url_for('wealth_account_transactions_page', account_id=account.id) }}'">

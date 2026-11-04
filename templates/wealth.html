@@ -37,7 +37,7 @@
             {% for item in asset_totals %}
             <tr>
                 <td>{{ item.currency }}</td>
-                <td>{{ "{:,.2f}".format(item.total) }}</td>
+                <td class="money">{{ "{:,.2f}".format(item.total) }}</td>
             </tr>
             {% endfor %}
         </tbody>

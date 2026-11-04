@@ -20,3 +20,7 @@ form {
 table {
     margin-bottom: 1rem;
 }
+
+.money {
+    text-align: right;
+}

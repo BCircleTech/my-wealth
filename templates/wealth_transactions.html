@@ -32,7 +32,7 @@
             </thead>
             <tbody>
                 <tr>
-                    <td><input type="number" name="amount" min="0" step="0.01" required></td>
+                    <td><input class="money" type="number" name="amount" min="0" step="0.01" required></td>
                     <td><input type="date" name="date" required></td>
                     <td>
                         <select name="category" required>
@@ -70,7 +70,7 @@
             {% for transaction in transactions %}
             <tr>
                 <td>{{ transaction.id }}</td>
-                <td>{{ "{:,.2f}".format(transaction.amount) }}</td>
+                <td class="money">{{ "{:,.2f}".format(transaction.amount) }}</td>
                 {% set category_display = namespace(value=transaction.category) %}
                 {% for category in categories %}
                 {% if category.id|string == transaction.category|string %}
