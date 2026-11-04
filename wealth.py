@@ -151,6 +151,25 @@ def get_transactions_page(page):
     }
 
 
+def get_asset_totals():
+    accounts = pd.read_csv(ACCOUNTS_FILE, dtype={"id": str})
+    totals = {currency: Decimal("0.00") for currency in get_currency_options()}
+
+    for account in accounts.to_dict(orient="records"):
+        currency = account["currency"]
+        account_transactions = pd.read_csv(
+            ACCOUNTS_DIRECTORY / f"{account['id']}.csv",
+            dtype={"id": str, "category": str},
+        )
+        balance = Decimal(str(account_transactions.iloc[-1]["balance"]))
+        totals[currency] += balance
+
+    return [
+        {"currency": currency, "total": total}
+        for currency, total in totals.items()
+    ]
+
+
 # Functions called by API routes.
 def add_account(account_name, currency, institution, transaction_date, balance):
     accounts = pd.read_csv(ACCOUNTS_FILE, dtype={"id": str})

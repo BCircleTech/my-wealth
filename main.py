@@ -13,7 +13,10 @@ def index():
 
 @app.get("/wealth")
 def wealth_page():
-    return render_template("wealth.html")
+    return render_template(
+        "wealth.html",
+        asset_totals=wealth.get_asset_totals(),
+    )
 
 
 @app.get("/wealth/accounts")
