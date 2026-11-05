@@ -1,7 +1,9 @@
 {
   "transaction_supported_currencies": [
     "CNY",
-    "AUD"
+    "AUD",
+    "JPY",
+    "KRW"
   ],
   "statistics_supported_currencies": [
     "USD",
