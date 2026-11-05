@@ -129,5 +129,19 @@ def api_add_wealth_transaction():
     )
 
 
+@app.post("/api/wealth/transactions/delete")
+def api_delete_wealth_transaction():
+    transaction_id = request.form.get("transaction_id")
+    wealth.delete_transaction(transaction_id)
+    return jsonify(
+        success=True,
+        message="交易删除成功。",
+        redirect_url=url_for(
+            "wealth_transactions_page",
+            page=request.form.get("page", type=int),
+        ),
+    )
+
+
 if __name__ == "__main__":
     app.run(debug=True)

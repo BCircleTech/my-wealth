@@ -349,3 +349,53 @@ def add_transaction(amount, transaction_date, category, account):
     account_transactions.to_csv(account_file, index=False)
 
     return transaction_id
+
+
+def delete_transaction(transaction_id):
+    transactions = pd.read_csv(
+        TRANSACTIONS_FILE,
+        dtype={
+            "id": str,
+            "amount": str,
+            "date": str,
+            "category": str,
+            "account": str,
+        },
+    )
+    transaction = transactions.loc[transactions["id"] == str(transaction_id)].iloc[0]
+    account_file = ACCOUNTS_DIRECTORY / f"{transaction['account']}.csv"
+    account_transactions = pd.read_csv(
+        account_file,
+        dtype={
+            "id": str,
+            "amount": str,
+            "date": str,
+            "category": str,
+            "balance": str,
+        },
+    )
+
+    account_transaction_index = account_transactions.index[
+        (account_transactions["amount"] == transaction["amount"])
+        & (account_transactions["date"] == transaction["date"])
+        & (account_transactions["category"] == transaction["category"])
+    ][0]
+    account_transactions = account_transactions.drop(
+        account_transaction_index
+    ).reset_index(drop=True)
+    account_transactions["id"] = [
+        str(index) for index in range(1, len(account_transactions) + 1)
+    ]
+    balance = Decimal(account_transactions.iloc[0]["balance"])
+    for index in range(1, len(account_transactions)):
+        balance += Decimal(account_transactions.iloc[index]["amount"])
+        account_transactions.at[index, "balance"] = _format_money(balance)
+
+    transactions = transactions.loc[
+        transactions["id"] != str(transaction_id)
+    ].reset_index(drop=True)
+    transactions["id"] = [
+        str(index) for index in range(1, len(transactions) + 1)
+    ]
+    transactions.to_csv(TRANSACTIONS_FILE, index=False)
+    account_transactions.to_csv(account_file, index=False)

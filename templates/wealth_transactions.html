@@ -64,6 +64,7 @@
                 <th scope="col">日期</th>
                 <th scope="col">类别</th>
                 <th scope="col">账户</th>
+                <th scope="col">操作</th>
             </tr>
         </thead>
         <tbody>
@@ -91,10 +92,17 @@
                 <td>{{ transaction.date }}</td>
                 <td>{{ category_display.value }}</td>
                 <td>{{ account_display.value }}</td>
+                <td>
+                    <form method="post" action="{{ url_for('api_delete_wealth_transaction') }}">
+                        <input type="hidden" name="transaction_id" value="{{ transaction.id }}">
+                        <input type="hidden" name="page" value="{{ current_page }}">
+                        <button type="submit">删除</button>
+                    </form>
+                </td>
             </tr>
             {% else %}
             <tr>
-                <td colspan="6">暂无交易记录</td>
+                <td colspan="7">暂无交易记录</td>
             </tr>
             {% endfor %}
         </tbody>
