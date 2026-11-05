@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>财富管理</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
     <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}" type="image/png">
 </head>
 <body>
@@ -49,7 +50,7 @@
                     {% set totals.converted = totals.converted + item.converted_total %}
                 {% endfor %}
                 <tr>
-                    <td>{{ "{:,.2f}".format(totals.converted) }}</td>
+                    <td class="money">{{ "{:,.2f}".format(totals.converted) }}</td>
                 </tr>
             </tbody>
         </table>
@@ -68,8 +69,8 @@
                 {% for item in asset_totals %}
                 <tr>
                     <td>{{ item.currency }}</td>
-                    <td>{{ "{:,.2f}".format(item.total) }}</td>
-                    <td>
+                    <td class="money">{{ "{:,.2f}".format(item.total) }}</td>
+                    <td class="money">
                         {% if item.converted_total is not none %}
                         {{ "{:,.2f}".format(item.converted_total) }}
                         {% else %}

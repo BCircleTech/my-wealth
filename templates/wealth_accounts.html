@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>账户</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
     <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}" type="image/png">
     <script src="{{ url_for('static', filename='form_submission.js') }}" defer></script>
 </head>
@@ -66,7 +67,7 @@
                     <td>{{ account.account_name }}</td>
                     <td>{{ account.institution }}</td>
                     <td>{{ account.currency }}</td>
-                    <td>{{ "{:,.2f}".format(account.balance) }}</td>
+                    <td class="money">{{ "{:,.2f}".format(account.balance) }}</td>
                     <td>
                         <button type="button"
                             onclick="window.location.href='{{ url_for('wealth_account_transactions_page', account_id=account.id) }}'">

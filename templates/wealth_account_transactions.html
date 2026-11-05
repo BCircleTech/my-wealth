@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>账户明细</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
     <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}" type="image/png">
 </head>
 <body>
@@ -34,7 +35,7 @@
                 {% for transaction in transactions %}
                 <tr>
                     <td>{{ transaction.id }}</td>
-                    <td>{% if transaction.amount != "" %}{{ "{:,.2f}".format(transaction.amount) }}{% endif %}</td>
+                    <td class="money">{% if transaction.amount != "" %}{{ "{:,.2f}".format(transaction.amount) }}{% endif %}</td>
                     <td>{{ transaction.date }}</td>
                     {% set category_display = namespace(value=transaction.category) %}
                     {% for category in categories %}
@@ -43,7 +44,7 @@
                     {% endif %}
                     {% endfor %}
                     <td>{{ category_display.value }}</td>
-                    <td>{{ "{:,.2f}".format(transaction.balance) }}</td>
+                    <td class="money">{{ "{:,.2f}".format(transaction.balance) }}</td>
                 </tr>
                 {% else %}
                 <tr>
