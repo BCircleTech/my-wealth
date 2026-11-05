@@ -221,6 +221,7 @@ __marimo__/
 /data/wealth/categories.csv
 /data/wealth/transactions.csv
 /data/wealth/accounts/**/*.csv
+/data/wealth/latest_exchange_rates.json
 
 # Streamlit
 .streamlit/secrets.toml

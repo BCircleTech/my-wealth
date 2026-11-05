@@ -1,4 +1,5 @@
 import json
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 from urllib.request import urlopen
@@ -12,6 +13,7 @@ WEALTH_CONFIG_FILE = WEALTH_DIRECTORY / "wealth_config.json"
 TRANSACTIONS_FILE = WEALTH_DIRECTORY / "transactions.csv"
 ACCOUNTS_FILE = WEALTH_DIRECTORY / "accounts.csv"
 CATEGORIES_FILE = WEALTH_DIRECTORY / "categories.csv"
+EXCHANGE_RATES_CACHE_FILE = WEALTH_DIRECTORY / "latest_exchange_rates.json"
 PAGE_SIZE = 20
 TRANSACTION_COLUMNS = ("id", "amount", "date", "category", "account")
 ACCOUNT_COLUMNS = ("id", "account_name", "currency", "institution")
@@ -20,6 +22,7 @@ CATEGORY_COLUMNS = ("id", "name", "type")
 CATEGORY_TYPES = ("-", "+")
 MONEY_PRECISION = Decimal("0.01")
 EXCHANGE_RATE_TIMEOUT = 5
+EXCHANGE_RATES_CACHE_MAX_AGE = timedelta(minutes=10)
 
 
 # Internal functions.
@@ -40,9 +43,26 @@ def _get_config_values(config_key):
 
 
 def _get_latest_exchange_rates():
+    if EXCHANGE_RATES_CACHE_FILE.exists():
+        with EXCHANGE_RATES_CACHE_FILE.open(encoding="utf-8") as cache_file:
+            data = json.load(cache_file)
+        fetched_at = datetime.fromisoformat(data["ts"].replace("Z", "+00:00"))
+        cache_age = datetime.now(timezone.utc) - fetched_at.astimezone(timezone.utc)
+        if timedelta(0) <= cache_age < EXCHANGE_RATES_CACHE_MAX_AGE:
+            return
+
     url = "https://cdn.moneyconvert.net/api/latest.json"
     with urlopen(url, timeout=EXCHANGE_RATE_TIMEOUT) as response:
         data = json.load(response)
+    EXCHANGE_RATES_CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    with EXCHANGE_RATES_CACHE_FILE.open("w", encoding="utf-8") as cache_file:
+        json.dump(data, cache_file)
+
+
+def _read_latest_exchange_rates():
+    _get_latest_exchange_rates()
+    with EXCHANGE_RATES_CACHE_FILE.open(encoding="utf-8") as cache_file:
+        data = json.load(cache_file)
     return data["base"], {
         currency: Decimal(str(rate))
         for currency, rate in data["rates"].items()
@@ -209,7 +229,7 @@ def _get_asset_totals():
 
 def get_converted_asset_totals(equivalent_currency):
     asset_totals = _get_asset_totals()
-    latest_rates = _get_latest_exchange_rates()
+    latest_rates = _read_latest_exchange_rates()
     converted_asset_totals = []
     for item in asset_totals:
         currency = item["currency"]
