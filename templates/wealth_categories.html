@@ -10,6 +10,7 @@
 </head>
 <body>
     {% set category_type_names = {"-": "支出", "+": "收入"} %}
+    {% set statistics_flag_names = {"true": "是", "false": "否"} %}
     <nav aria-label="面包屑导航">
         <ol>
             <li><a href="{{ url_for('index') }}">个人中心</a></li>
@@ -25,6 +26,7 @@
                 <tr>
                     <th scope="col">名称</th>
                     <th scope="col">收支</th>
+                    <th scope="col">计入收支统计</th>
                     <th scope="col">操作</th>
                 </tr>
             </thead>
@@ -36,6 +38,12 @@
                             {% for category_type in category_types %}
                             <option value="{{ category_type }}">{{ category_type_names.get(category_type, category_type) }}</option>
                             {% endfor %}
+                        </select>
+                    </td>
+                    <td>
+                        <select id="new-category-include-in-statistics" required>
+                            <option value="true">是</option>
+                            <option value="false">否</option>
                         </select>
                     </td>
                     <td><button type="button" onclick="submitNewCategory()">提交</button></td>
@@ -50,6 +58,7 @@
                     <th scope="col">ID</th>
                     <th scope="col">名称</th>
                     <th scope="col">收支</th>
+                    <th scope="col">计入收支统计</th>
                     <th scope="col">操作</th>
                 </tr>
             </thead>
@@ -60,6 +69,9 @@
                     <td>{{ category.name }}</td>
                     <td>{{ category_type_names.get(category.type, category.type) }}</td>
                     <td>
+                        {{ statistics_flag_names.get(category.include_in_statistics, category.include_in_statistics) }}
+                    </td>
+                    <td>
                         {% if category.id|string != "1" %}
                         <button type="button" onclick="moveWealthCategory({{ category.id }})">上移</button>
                         {% endif %}
@@ -67,7 +79,7 @@
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="4">暂无类别</td>
+                    <td colspan="5">暂无类别</td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -89,10 +101,15 @@
             const fields = [
                 document.getElementById("new-category-name"),
                 document.getElementById("new-category-type"),
+                document.getElementById("new-category-include-in-statistics"),
             ];
             await submitRequest(
                 "{{ url_for('api_add_wealth_category') }}",
-                { name: fields[0].value, type: fields[1].value },
+                {
+                    name: fields[0].value,
+                    type: fields[1].value,
+                    include_in_statistics: fields[2].value,
+                },
                 fields,
             );
         }

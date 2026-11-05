@@ -18,7 +18,7 @@ PAGE_SIZE = 20
 TRANSACTION_COLUMNS = ("id", "amount", "date", "category", "account")
 ACCOUNT_COLUMNS = ("id", "account_name", "currency", "institution")
 ACCOUNT_TRANSACTION_COLUMNS = ("id", "amount", "date", "category", "balance")
-CATEGORY_COLUMNS = ("id", "name", "type")
+CATEGORY_COLUMNS = ("id", "name", "type", "include_in_statistics")
 CATEGORY_TYPES = ("-", "+")
 MONEY_PRECISION = Decimal("0.01")
 EXCHANGE_RATE_TIMEOUT = 5
@@ -168,7 +168,9 @@ def get_account_transactions_page(account_id, page):
 
 
 def get_categories_page(page):
-    categories = pd.read_csv(CATEGORIES_FILE, dtype={"id": str})
+    categories = pd.read_csv(
+        CATEGORIES_FILE, dtype={"id": str, "include_in_statistics": str}
+    )
     total_pages = (len(categories) + PAGE_SIZE - 1) // PAGE_SIZE
     current_page = min(max(page, 1), max(total_pages, 1))
     start = (current_page - 1) * PAGE_SIZE
@@ -285,11 +287,20 @@ def add_account(account_name, currency, institution, transaction_date, balance):
     return next_id
 
 
-def add_category(name, category_type):
-    categories = pd.read_csv(CATEGORIES_FILE, dtype={"id": str})
+def add_category(name, category_type, include_in_statistics):
+    categories = pd.read_csv(
+        CATEGORIES_FILE, dtype={"id": str, "include_in_statistics": str}
+    )
     next_id = _next_id(categories)
     new_category = pd.DataFrame(
-        [{"id": str(next_id), "name": name, "type": category_type}],
+        [
+            {
+                "id": str(next_id),
+                "name": name,
+                "type": category_type,
+                "include_in_statistics": include_in_statistics,
+            }
+        ],
         columns=CATEGORY_COLUMNS,
     )
     pd.concat([categories, new_category], ignore_index=True).to_csv(
@@ -299,7 +310,9 @@ def add_category(name, category_type):
 
 
 def move_category(category_id):
-    categories = pd.read_csv(CATEGORIES_FILE, dtype={"id": str})
+    categories = pd.read_csv(
+        CATEGORIES_FILE, dtype={"id": str, "include_in_statistics": str}
+    )
     category_id = str(category_id)
     adjacent_category_id = str(int(category_id) - 1)
     category_id_swap = {
