@@ -327,6 +327,34 @@ def move_category(category_id):
     return int(adjacent_category_id)
 
 
+def move_account(account_id):
+    accounts = pd.read_csv(ACCOUNTS_FILE, dtype={"id": str})
+    account_id = str(account_id)
+    adjacent_account_id = str(int(account_id) - 1)
+    account_id_swap = {
+        account_id: adjacent_account_id,
+        adjacent_account_id: account_id,
+    }
+    accounts["id"] = accounts["id"].replace(account_id_swap)
+    accounts = accounts.sort_values("id", key=lambda ids: ids.astype(int))
+
+    transactions = pd.read_csv(
+        TRANSACTIONS_FILE, dtype={"id": str, "category": str, "account": str}
+    )
+    transactions["account"] = transactions["account"].replace(account_id_swap)
+
+    account_file = ACCOUNTS_DIRECTORY / f"{account_id}.csv"
+    adjacent_account_file = ACCOUNTS_DIRECTORY / f"{adjacent_account_id}.csv"
+    temporary_file = ACCOUNTS_DIRECTORY / "temp.csv"
+    account_file.replace(temporary_file)
+    adjacent_account_file.replace(account_file)
+    temporary_file.replace(adjacent_account_file)
+
+    accounts.to_csv(ACCOUNTS_FILE, index=False)
+    transactions.to_csv(TRANSACTIONS_FILE, index=False)
+    return int(adjacent_account_id)
+
+
 def add_transaction(amount, transaction_date, category, account):
     new_date = pd.to_datetime(transaction_date, format="%Y-%m-%d")
     category_id = str(category)

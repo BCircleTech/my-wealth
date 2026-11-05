@@ -116,6 +116,18 @@ def api_move_wealth_category():
     )
 
 
+@app.post("/api/wealth/accounts/move")
+def api_move_wealth_account():
+    account_id = request.form.get("account_id")
+    moved_account_id = wealth.move_account(account_id=account_id)
+    page = (moved_account_id - 1) // wealth.PAGE_SIZE + 1
+    return jsonify(
+        success=True,
+        message="账户排序已更新。",
+        redirect_url=url_for("wealth_accounts_page", page=page),
+    )
+
+
 @app.post("/api/wealth/transactions")
 def api_add_wealth_transaction():
     try:

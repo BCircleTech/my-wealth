@@ -21,6 +21,10 @@ nav ol {
     margin-bottom: 1rem;
 }
 
+.wealth-account-actions form {
+    display: inline;
+}
+
 table {
     margin-bottom: 1rem;
 }

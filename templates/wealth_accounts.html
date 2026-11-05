@@ -69,11 +69,17 @@
                 <td>{{ account.institution }}</td>
                 <td>{{ account.currency }}</td>
                 <td class="money">{{ "{:,.2f}".format(account.balance) }}</td>
-                <td>
+                <td class="wealth-account-actions">
                     <button type="button"
                         onclick="window.location.href='{{ url_for('wealth_account_transactions_page', account_id=account.id) }}'">
                         查看
                     </button>
+                    {% if account.id|string != "1" %}
+                    <form method="post" action="{{ url_for('api_move_wealth_account') }}">
+                        <input type="hidden" name="account_id" value="{{ account.id }}">
+                        <button type="submit">上移</button>
+                    </form>
+                    {% endif %}
                 </td>
             </tr>
             {% else %}
