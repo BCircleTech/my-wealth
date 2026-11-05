@@ -1,13 +1,14 @@
 import json
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
+from urllib.request import urlopen
 import pandas as pd
 
 
 DATA_DIRECTORY = Path(__file__).resolve().parent / "data"
 WEALTH_DIRECTORY = DATA_DIRECTORY / "wealth"
 ACCOUNTS_DIRECTORY = WEALTH_DIRECTORY / "accounts"
-TRANSACTION_OPTIONS_FILE = WEALTH_DIRECTORY / "transaction_options.json"
+WEALTH_CONFIG_FILE = WEALTH_DIRECTORY / "wealth_config.json"
 TRANSACTIONS_FILE = WEALTH_DIRECTORY / "transactions.csv"
 ACCOUNTS_FILE = WEALTH_DIRECTORY / "accounts.csv"
 CATEGORIES_FILE = WEALTH_DIRECTORY / "categories.csv"
@@ -18,6 +19,7 @@ ACCOUNT_TRANSACTION_COLUMNS = ("id", "amount", "date", "category", "balance")
 CATEGORY_COLUMNS = ("id", "name", "type")
 CATEGORY_TYPES = ("-", "+")
 MONEY_PRECISION = Decimal("0.01")
+EXCHANGE_RATE_TIMEOUT = 5
 
 
 # Internal functions.
@@ -32,9 +34,32 @@ def _next_id(records):
     return max((int(record_id) for record_id in records["id"]), default=0) + 1
 
 
-def _get_option_values(option_type):
-    with TRANSACTION_OPTIONS_FILE.open(encoding="utf-8") as options_file:
-        return json.load(options_file)[option_type]
+def _get_config_values(config_key):
+    with WEALTH_CONFIG_FILE.open(encoding="utf-8") as config_file:
+        return json.load(config_file)[config_key]
+
+
+def _get_latest_exchange_rates():
+    url = "https://cdn.moneyconvert.net/api/latest.json"
+    with urlopen(url, timeout=EXCHANGE_RATE_TIMEOUT) as response:
+        data = json.load(response)
+    return data["base"], {
+        currency: Decimal(str(rate))
+        for currency, rate in data["rates"].items()
+    }
+
+
+def _get_exchange_rate(source_currency, target_currency, base_currency, rates):
+    if source_currency == target_currency:
+        return Decimal("1")
+
+    source_rate = (
+        Decimal("1") if source_currency == base_currency else rates[source_currency]
+    )
+    target_rate = (
+        Decimal("1") if target_currency == base_currency else rates[target_currency]
+    )
+    return target_rate / source_rate
 
 
 def initialize_wealth_data():
@@ -47,8 +72,12 @@ def initialize_wealth_data():
         pd.DataFrame(columns=CATEGORY_COLUMNS).to_csv(CATEGORIES_FILE, index=False)
 
 
-def get_currency_options():
-    return _get_option_values("currencies")
+def get_transaction_supported_currencies():
+    return _get_config_values("transaction_supported_currencies")
+
+
+def get_statistics_supported_currencies():
+    return _get_config_values("statistics_supported_currencies")
 
 
 def get_category_type_options():
@@ -156,9 +185,12 @@ def get_transactions_page(page):
     }
 
 
-def get_asset_totals():
+def _get_asset_totals():
     accounts = pd.read_csv(ACCOUNTS_FILE, dtype={"id": str})
-    totals = {currency: Decimal("0.00") for currency in get_currency_options()}
+    totals = {
+        currency: Decimal("0.00")
+        for currency in get_transaction_supported_currencies()
+    }
 
     for account in accounts.to_dict(orient="records"):
         currency = account["currency"]
@@ -173,6 +205,27 @@ def get_asset_totals():
         {"currency": currency, "total": total}
         for currency, total in totals.items()
     ]
+
+
+def get_converted_asset_totals(equivalent_currency):
+    asset_totals = _get_asset_totals()
+    latest_rates = _get_latest_exchange_rates()
+    converted_asset_totals = []
+    for item in asset_totals:
+        currency = item["currency"]
+        total = item["total"]
+        rate = _get_exchange_rate(currency, equivalent_currency, *latest_rates)
+        converted_total = (total * rate).quantize(
+            MONEY_PRECISION, rounding=ROUND_HALF_UP
+        )
+        converted_asset_totals.append(
+            {
+                **item,
+                "converted_total": converted_total,
+                "rate": rate,
+            }
+        )
+    return converted_asset_totals
 
 
 # Functions called by API routes.

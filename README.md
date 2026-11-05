@@ -11,12 +11,17 @@ py deploy.py
 The script copies the application files to `C:\Program Files\PersonalCentre`.
 Run PowerShell as an administrator if Windows requests permission. It preserves
 existing account and transaction data while updating the application files and
-transaction options. Run the app from the deployment folder with `py main.py`.
+wealth configuration. Run the app from the deployment folder with `py main.py`.
 Install the runtime dependencies in the Python environment used to run it:
 
 ```powershell
 py -m pip install Flask pandas waitress
 ```
+
+The wealth overview retrieves the latest exchange rates from
+`cdn.moneyconvert.net`. Internet access is required for converted totals; if a
+rate lookup fails, the affected converted total and rate are shown as
+unavailable.
 
 ## Start automatically with Windows Task Scheduler
 

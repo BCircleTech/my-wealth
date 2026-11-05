@@ -19,10 +19,10 @@ def deploy():
             dirs_exist_ok=True,
         )
 
-    options_relative_path = Path("data/wealth/transaction_options.json")
-    options_destination = DESTINATION / options_relative_path
-    options_destination.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(SOURCE_DIRECTORY / options_relative_path, options_destination)
+    config_relative_path = Path("data/wealth/wealth_config.json")
+    config_destination = DESTINATION / config_relative_path
+    config_destination.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(SOURCE_DIRECTORY / config_relative_path, config_destination)
 
     print(f"Deployment files copied to: {DESTINATION}")
 

@@ -31,6 +31,19 @@
             <tr>
                 <th scope="col">货币</th>
                 <th scope="col">总计</th>
+                <th scope="col">
+                    等值为
+                    <select aria-label="选择货币"
+                            onchange="window.location.href='{{ url_for('wealth_page') }}?currency=' + encodeURIComponent(this.value)">
+                        {% for currency in statistics_currencies %}
+                        <option value="{{ currency }}"
+                                {% if currency == selected_currency %}selected{% endif %}>
+                            {{ currency }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </th>
+                <th scope="col">汇率</th>
             </tr>
         </thead>
         <tbody>
@@ -38,6 +51,20 @@
             <tr>
                 <td>{{ item.currency }}</td>
                 <td class="money">{{ "{:,.2f}".format(item.total) }}</td>
+                <td class="money">
+                    {% if item.converted_total is not none %}
+                    {{ "{:,.2f}".format(item.converted_total) }}
+                    {% else %}
+                    不可用
+                    {% endif %}
+                </td>
+                <td>
+                    {% if item.rate is not none %}
+                    {{ "{:.4f}".format(item.rate) }}
+                    {% else %}
+                    不可用
+                    {% endif %}
+                </td>
             </tr>
             {% endfor %}
         </tbody>

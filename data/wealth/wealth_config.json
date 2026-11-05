@@ -1,0 +1,11 @@
+{
+  "transaction_supported_currencies": [
+    "CNY",
+    "AUD"
+  ],
+  "statistics_supported_currencies": [
+    "USD",
+    "AUD",
+    "CNY"
+  ]
+}

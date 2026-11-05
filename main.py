@@ -13,9 +13,16 @@ def index():
 
 @app.get("/wealth")
 def wealth_page():
+    statistics_currencies = wealth.get_statistics_supported_currencies()
+    selected_currency = request.args.get(
+        "currency", default=statistics_currencies[0]
+    )
+
     return render_template(
         "wealth.html",
-        asset_totals=wealth.get_asset_totals(),
+        asset_totals=wealth.get_converted_asset_totals(selected_currency),
+        statistics_currencies=statistics_currencies,
+        selected_currency=selected_currency,
     )
 
 
@@ -26,7 +33,7 @@ def wealth_accounts_page():
     return render_template(
         "wealth_accounts.html",
         **page_data,
-        currencies=wealth.get_currency_options(),
+        currencies=wealth.get_transaction_supported_currencies(),
     )
 
 
