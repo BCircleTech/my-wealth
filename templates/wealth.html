@@ -69,5 +69,18 @@
             {% endfor %}
         </tbody>
     </table>
+    <table border="1">
+        <tbody>
+            {% set totals = namespace(converted=0) %}
+            {% for item in asset_totals %}
+                {% set totals.converted = totals.converted + item.converted_total %}
+            {% endfor %}
+            <tr>
+                <td>资产总计</td>
+                <td>{{ selected_currency }}</td>
+                <td class="money">{{ "{:,.2f}".format(totals.converted) }}</td>
+            </tr>
+        </tbody>
+    </table>
 </body>
 </html>
