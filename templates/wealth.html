@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>财富管理</title>
     <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}" type="image/png">
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
 </head>
 <body>
     <nav aria-label="面包屑导航">
@@ -15,7 +14,7 @@
             <li aria-current="page">财富管理</li>
         </ol>
     </nav>
-    <div class="button-group">
+    <div>
         <button type="button" onclick="window.location.href='{{ url_for('wealth_transactions_page') }}'">
             交易明细
         </button>
@@ -26,64 +25,68 @@
             类别
         </button>
     </div>
-    <table border="1">
-        <thead>
-            <tr>
-                <th scope="col">
-                    总资产
-                    <select aria-label="选择币种"
-                            onchange="window.location.href='{{ url_for('wealth_page') }}?currency=' + encodeURIComponent(this.value)">
-                        {% for currency in statistics_currencies %}
-                        <option value="{{ currency }}"
-                                {% if currency == selected_currency %}selected{% endif %}>
-                            {{ currency }}
-                        </option>
-                        {% endfor %}
-                    </select>
-                </th>
-            </tr>
-        </thead>
-        <tbody>
-            {% set totals = namespace(converted=0) %}
-            {% for item in asset_totals %}
-                {% set totals.converted = totals.converted + item.converted_total %}
-            {% endfor %}
-            <tr>
-                <td class="money">{{ "{:,.2f}".format(totals.converted) }}</td>
-            </tr>
-        </tbody>
-    </table>
-    <table border="1">
-        <thead>
-            <tr>
-                <th scope="col">资产</th>
-                <th scope="col">总计</th>
-                <th scope="col">等值{{ selected_currency }}</th>
-                <th scope="col">汇率</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for item in asset_totals %}
-            <tr>
-                <td>{{ item.currency }}</td>
-                <td class="money">{{ "{:,.2f}".format(item.total) }}</td>
-                <td class="money">
-                    {% if item.converted_total is not none %}
-                    {{ "{:,.2f}".format(item.converted_total) }}
-                    {% else %}
-                    不可用
-                    {% endif %}
-                </td>
-                <td>
-                    {% if item.rate is not none %}
-                    {{ "{:.4f}".format(item.rate) }}
-                    {% else %}
-                    不可用
-                    {% endif %}
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+    <div>
+        <table border="1">
+            <thead>
+                <tr>
+                    <th scope="col">
+                        总资产
+                        <select aria-label="选择币种"
+                                onchange="window.location.href='{{ url_for('wealth_page') }}?currency=' + encodeURIComponent(this.value)">
+                            {% for currency in statistics_currencies %}
+                            <option value="{{ currency }}"
+                                    {% if currency == selected_currency %}selected{% endif %}>
+                                {{ currency }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                {% set totals = namespace(converted=0) %}
+                {% for item in asset_totals %}
+                    {% set totals.converted = totals.converted + item.converted_total %}
+                {% endfor %}
+                <tr>
+                    <td>{{ "{:,.2f}".format(totals.converted) }}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <div>
+        <table border="1">
+            <thead>
+                <tr>
+                    <th scope="col">资产</th>
+                    <th scope="col">总计</th>
+                    <th scope="col">等值{{ selected_currency }}</th>
+                    <th scope="col">汇率</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in asset_totals %}
+                <tr>
+                    <td>{{ item.currency }}</td>
+                    <td>{{ "{:,.2f}".format(item.total) }}</td>
+                    <td>
+                        {% if item.converted_total is not none %}
+                        {{ "{:,.2f}".format(item.converted_total) }}
+                        {% else %}
+                        不可用
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if item.rate is not none %}
+                        {{ "{:.4f}".format(item.rate) }}
+                        {% else %}
+                        不可用
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 </body>
 </html>

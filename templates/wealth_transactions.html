@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>交易明细</title>
     <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}" type="image/png">
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
     <script src="{{ url_for('static', filename='form_submission.js') }}" defer></script>
 </head>
 <body>
@@ -19,104 +18,132 @@
             <li aria-current="page">交易明细</li>
         </ol>
     </nav>
-    <div class="form-section">
-        <form method="post" action="{{ url_for('api_add_wealth_transaction') }}">
-            <table border="1">
-                <thead>
-                    <tr>
-                        <th scope="col">金额</th>
-                        <th scope="col">日期</th>
-                        <th scope="col">类别</th>
-                        <th scope="col">账户</th>
-                        <th scope="col">操作</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td><input class="money" type="number" name="amount" min="0" step="0.01" required></td>
-                        <td><input type="date" name="date" required></td>
-                        <td>
-                            <select name="category" required>
-                                {% for category in categories %}
-                                <option value="{{ category.id }}">{{ category_type_names.get(category.type, category.type) }}-{{ category.name }}</option>
-                                {% endfor %}
-                            </select>
-                        </td>
-                        <td>
-                            <select name="account" required>
-                                {% for account in accounts %}
-                                <option value="{{ account.id }}">
-                                    {{ account.id }}-{{ account.institution }}-{{ account.account_name }}
-                                </option>
-                                {% endfor %}
-                            </select>
-                        </td>
-                        <td><button type="submit">提交</button></td>
-                    </tr>
-                </tbody>
-            </table>
-        </form>
+    <div>
+        <table border="1">
+            <thead>
+                <tr>
+                    <th scope="col">金额</th>
+                    <th scope="col">日期</th>
+                    <th scope="col">类别</th>
+                    <th scope="col">账户</th>
+                    <th scope="col">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><input id="new-transaction-amount" type="number" min="0" step="0.01" required></td>
+                    <td><input id="new-transaction-date" type="date" required></td>
+                    <td>
+                        <select id="new-transaction-category" required>
+                            {% for category in categories %}
+                            <option value="{{ category.id }}">{{ category_type_names.get(category.type, category.type) }}-{{ category.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </td>
+                    <td>
+                        <select id="new-transaction-account" required>
+                            {% for account in accounts %}
+                            <option value="{{ account.id }}">
+                                {{ account.id }}-{{ account.institution }}-{{ account.account_name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </td>
+                    <td><button type="button" onclick="submitNewTransaction()">提交</button></td>
+                </tr>
+            </tbody>
+        </table>
     </div>
-    <table border="1">
-        <thead>
-            <tr>
-                <th scope="col">ID</th>
-                <th scope="col">金额</th>
-                <th scope="col">币种</th>
-                <th scope="col">日期</th>
-                <th scope="col">类别</th>
-                <th scope="col">账户</th>
-                <th scope="col">操作</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for transaction in transactions %}
-            <tr>
-                <td>{{ transaction.id }}</td>
-                <td class="money">{{ "{:,.2f}".format(transaction.amount) }}</td>
-                {% set category_display = namespace(value=transaction.category) %}
-                {% for category in categories %}
-                {% if category.id|string == transaction.category|string %}
-                {% set category_display.value = category_type_names.get(category.type, category.type) ~ "-" ~ category.name %}
-                {% endif %}
-                {% endfor %}
-                <td>
-                    {% set currency = namespace(value="") %}
-                    {% set account_display = namespace(value=transaction.account) %}
-                    {% for account in accounts %}
-                    {% if account.id|string == transaction.account|string %}
-                    {% set currency.value = account.currency %}
-                    {% set account_display.value = account.id|string ~ "-" ~ account.institution ~ "-" ~ account.account_name %}
+    <div>
+        <table border="1">
+            <thead>
+                <tr>
+                    <th scope="col">ID</th>
+                    <th scope="col">金额</th>
+                    <th scope="col">币种</th>
+                    <th scope="col">日期</th>
+                    <th scope="col">类别</th>
+                    <th scope="col">账户</th>
+                    <th scope="col">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for transaction in transactions %}
+                <tr>
+                    <td>{{ transaction.id }}</td>
+                    <td>{{ "{:,.2f}".format(transaction.amount) }}</td>
+                    {% set category_display = namespace(value=transaction.category) %}
+                    {% for category in categories %}
+                    {% if category.id|string == transaction.category|string %}
+                    {% set category_display.value = category_type_names.get(category.type, category.type) ~ "-" ~ category.name %}
                     {% endif %}
                     {% endfor %}
-                    {{ currency.value }}
-                </td>
-                <td>{{ transaction.date }}</td>
-                <td>{{ category_display.value }}</td>
-                <td>{{ account_display.value }}</td>
-                <td>
-                    <form method="post" action="{{ url_for('api_delete_wealth_transaction') }}">
-                        <input type="hidden" name="transaction_id" value="{{ transaction.id }}">
-                        <input type="hidden" name="page" value="{{ current_page }}">
-                        <button type="submit">删除</button>
-                    </form>
-                </td>
-            </tr>
-            {% else %}
-            <tr>
-                <td colspan="7">暂无交易记录</td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+                    <td>
+                        {% set currency = namespace(value="") %}
+                        {% set account_display = namespace(value=transaction.account) %}
+                        {% for account in accounts %}
+                        {% if account.id|string == transaction.account|string %}
+                        {% set currency.value = account.currency %}
+                        {% set account_display.value = account.id|string ~ "-" ~ account.institution ~ "-" ~ account.account_name %}
+                        {% endif %}
+                        {% endfor %}
+                        {{ currency.value }}
+                    </td>
+                    <td>{{ transaction.date }}</td>
+                    <td>{{ category_display.value }}</td>
+                    <td>{{ account_display.value }}</td>
+                    <td>
+                        <button type="button" onclick="deleteWealthTransaction({{ transaction.id }})">删除</button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7">暂无交易记录</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
     {% if total_pages > 0 %}
-    <button type="button" aria-label="上一页"
-        onclick="window.location.href='{{ url_for('wealth_transactions_page', page=current_page - 1) }}'"
-        {% if current_page <= 1 %}disabled{% endif %}>&lt;</button>
-    <span>{{ current_page }}/{{ total_pages }}</span>
-    <button type="button" aria-label="下一页"
-        onclick="window.location.href='{{ url_for('wealth_transactions_page', page=current_page + 1) }}'"
-        {% if current_page >= total_pages %}disabled{% endif %}>&gt;</button>
+    <div>
+        <button type="button" aria-label="上一页"
+            onclick="window.location.href='{{ url_for('wealth_transactions_page', page=current_page - 1) }}'"
+            {% if current_page <= 1 %}disabled{% endif %}>&lt;</button>
+        <span>{{ current_page }}/{{ total_pages }}</span>
+        <button type="button" aria-label="下一页"
+            onclick="window.location.href='{{ url_for('wealth_transactions_page', page=current_page + 1) }}'"
+            {% if current_page >= total_pages %}disabled{% endif %}>&gt;</button>
+    </div>
     {% endif %}
+    <script>
+        async function submitNewTransaction() {
+            const fields = [
+                document.getElementById("new-transaction-amount"),
+                document.getElementById("new-transaction-date"),
+                document.getElementById("new-transaction-category"),
+                document.getElementById("new-transaction-account"),
+            ];
+            await submitRequest(
+                "{{ url_for('api_add_wealth_transaction') }}",
+                {
+                    amount: fields[0].value,
+                    date: fields[1].value,
+                    category: fields[2].value,
+                    account: fields[3].value,
+                },
+                fields,
+            );
+        }
+
+        async function deleteWealthTransaction(transactionId) {
+            await submitRequest(
+                "{{ url_for('api_delete_wealth_transaction') }}",
+                {
+                    transaction_id: transactionId,
+                    page: {{ current_page }},
+                },
+            );
+        }
+    </script>
 </body>
 </html>

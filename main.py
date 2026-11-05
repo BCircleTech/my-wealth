@@ -75,12 +75,13 @@ def wealth_transactions_page():
 # API routes.
 @app.post("/api/wealth/accounts")
 def api_add_wealth_account():
+    data = request.get_json()
     account_id = wealth.add_account(
-        account_name=request.form.get("account_name"),
-        currency=request.form.get("currency"),
-        institution=request.form.get("institution"),
-        transaction_date=request.form.get("date"),
-        balance=request.form.get("balance"),
+        account_name=data.get("account_name"),
+        currency=data.get("currency"),
+        institution=data.get("institution"),
+        transaction_date=data.get("date"),
+        balance=data.get("balance"),
     )
     last_page = (account_id - 1) // wealth.PAGE_SIZE + 1
     return jsonify(
@@ -92,9 +93,10 @@ def api_add_wealth_account():
 
 @app.post("/api/wealth/categories")
 def api_add_wealth_category():
+    data = request.get_json()
     category_id = wealth.add_category(
-        name=request.form.get("name"),
-        category_type=request.form.get("type"),
+        name=data.get("name"),
+        category_type=data.get("type"),
     )
     last_page = (category_id - 1) // wealth.PAGE_SIZE + 1
     return jsonify(
@@ -106,7 +108,8 @@ def api_add_wealth_category():
 
 @app.post("/api/wealth/categories/move")
 def api_move_wealth_category():
-    category_id = request.form.get("category_id")
+    data = request.get_json()
+    category_id = data.get("category_id")
     moved_category_id = wealth.move_category(category_id=category_id)
     page = (moved_category_id - 1) // wealth.PAGE_SIZE + 1
     return jsonify(
@@ -118,7 +121,8 @@ def api_move_wealth_category():
 
 @app.post("/api/wealth/accounts/move")
 def api_move_wealth_account():
-    account_id = request.form.get("account_id")
+    data = request.get_json()
+    account_id = data.get("account_id")
     moved_account_id = wealth.move_account(account_id=account_id)
     page = (moved_account_id - 1) // wealth.PAGE_SIZE + 1
     return jsonify(
@@ -130,12 +134,13 @@ def api_move_wealth_account():
 
 @app.post("/api/wealth/transactions")
 def api_add_wealth_transaction():
+    data = request.get_json()
     try:
         transaction_id = wealth.add_transaction(
-            amount=request.form.get("amount"),
-            transaction_date=request.form.get("date"),
-            category=request.form.get("category"),
-            account=request.form.get("account"),
+            amount=data.get("amount"),
+            transaction_date=data.get("date"),
+            category=data.get("category"),
+            account=data.get("account"),
         )
     except ValueError as error:
         return jsonify(success=False, message=str(error)), 400
@@ -150,14 +155,15 @@ def api_add_wealth_transaction():
 
 @app.post("/api/wealth/transactions/delete")
 def api_delete_wealth_transaction():
-    transaction_id = request.form.get("transaction_id")
+    data = request.get_json()
+    transaction_id = data.get("transaction_id")
     wealth.delete_transaction(transaction_id)
     return jsonify(
         success=True,
         message="交易删除成功。",
         redirect_url=url_for(
             "wealth_transactions_page",
-            page=request.form.get("page", type=int),
+            page=data.get("page"),
         ),
     )
 
