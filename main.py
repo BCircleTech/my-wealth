@@ -97,6 +97,18 @@ def api_add_wealth_category():
     )
 
 
+@app.post("/api/wealth/categories/move")
+def api_move_wealth_category():
+    category_id = request.form.get("category_id")
+    moved_category_id = wealth.move_category(category_id=category_id)
+    page = (moved_category_id - 1) // wealth.PAGE_SIZE + 1
+    return jsonify(
+        success=True,
+        message="类别排序已更新。",
+        redirect_url=url_for("wealth_categories_page", page=page),
+    )
+
+
 @app.post("/api/wealth/transactions")
 def api_add_wealth_transaction():
     try:

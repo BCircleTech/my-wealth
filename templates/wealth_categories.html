@@ -49,6 +49,7 @@
                 <th scope="col">ID</th>
                 <th scope="col">名称</th>
                 <th scope="col">收支</th>
+                <th scope="col">操作</th>
             </tr>
         </thead>
         <tbody>
@@ -57,10 +58,18 @@
                 <td>{{ category.id }}</td>
                 <td>{{ category.name }}</td>
                 <td>{{ category_type_names.get(category.type, category.type) }}</td>
+                <td>
+                    {% if category.id|string != "1" %}
+                    <form method="post" action="{{ url_for('api_move_wealth_category') }}" style="margin: 0">
+                        <input type="hidden" name="category_id" value="{{ category.id }}">
+                        <button type="submit">上移</button>
+                    </form>
+                    {% endif %}
+                </td>
             </tr>
             {% else %}
             <tr>
-                <td colspan="3">暂无类别</td>
+                <td colspan="4">暂无类别</td>
             </tr>
             {% endfor %}
         </tbody>

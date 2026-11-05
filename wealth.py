@@ -220,6 +220,35 @@ def add_category(name, category_type):
     return next_id
 
 
+def move_category(category_id):
+    categories = pd.read_csv(CATEGORIES_FILE, dtype={"id": str})
+    category_id = str(category_id)
+    adjacent_category_id = str(int(category_id) - 1)
+    category_id_swap = {
+        category_id: adjacent_category_id,
+        adjacent_category_id: category_id,
+    }
+    categories["id"] = categories["id"].replace(category_id_swap)
+    categories = categories.sort_values(
+        "id", key=lambda ids: ids.astype(int)
+    )
+
+    reference_files = [TRANSACTIONS_FILE]
+    account_ids = pd.read_csv(ACCOUNTS_FILE, dtype={"id": str})["id"]
+    reference_files.extend(
+        ACCOUNTS_DIRECTORY / f"{account_id}.csv" for account_id in account_ids
+    )
+    for csv_file in reference_files:
+        references = pd.read_csv(csv_file, dtype={"category": str})
+        references["category"] = references["category"].replace(
+            category_id_swap
+        )
+        references.to_csv(csv_file, index=False)
+
+    categories.to_csv(CATEGORIES_FILE, index=False)
+    return int(adjacent_category_id)
+
+
 def add_transaction(amount, transaction_date, category, account):
     new_date = pd.to_datetime(transaction_date, format="%Y-%m-%d")
     category_id = str(category)
