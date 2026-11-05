@@ -85,12 +85,14 @@
     {% endif %}
     <script>
         async function submitNewCategory() {
-            const name = document.getElementById("new-category-name");
-            const type = document.getElementById("new-category-type");
+            const fields = [
+                document.getElementById("new-category-name"),
+                document.getElementById("new-category-type"),
+            ];
             await submitRequest(
                 "{{ url_for('api_add_wealth_category') }}",
-                { name: name.value, type: type.value },
-                [name, type],
+                { name: fields[0].value, type: fields[1].value },
+                fields,
             );
         }
 
