@@ -19,42 +19,44 @@
             <li aria-current="page">交易明细</li>
         </ol>
     </nav>
-    <form method="post" action="{{ url_for('api_add_wealth_transaction') }}">
-        <table border="1">
-            <thead>
-                <tr>
-                    <th scope="col">金额</th>
-                    <th scope="col">日期</th>
-                    <th scope="col">类别</th>
-                    <th scope="col">账户</th>
-                    <th scope="col">操作</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><input class="money" type="number" name="amount" min="0" step="0.01" required></td>
-                    <td><input type="date" name="date" required></td>
-                    <td>
-                        <select name="category" required>
-                            {% for category in categories %}
-                            <option value="{{ category.id }}">{{ category_type_names.get(category.type, category.type) }}-{{ category.name }}</option>
-                            {% endfor %}
-                        </select>
-                    </td>
-                    <td>
-                        <select name="account" required>
-                            {% for account in accounts %}
-                            <option value="{{ account.id }}">
-                                {{ account.id }}-{{ account.institution }}-{{ account.account_name }}
-                            </option>
-                            {% endfor %}
-                        </select>
-                    </td>
-                    <td><button type="submit">提交</button></td>
-                </tr>
-            </tbody>
-        </table>
-    </form>
+    <div class="form-section">
+        <form method="post" action="{{ url_for('api_add_wealth_transaction') }}">
+            <table border="1">
+                <thead>
+                    <tr>
+                        <th scope="col">金额</th>
+                        <th scope="col">日期</th>
+                        <th scope="col">类别</th>
+                        <th scope="col">账户</th>
+                        <th scope="col">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><input class="money" type="number" name="amount" min="0" step="0.01" required></td>
+                        <td><input type="date" name="date" required></td>
+                        <td>
+                            <select name="category" required>
+                                {% for category in categories %}
+                                <option value="{{ category.id }}">{{ category_type_names.get(category.type, category.type) }}-{{ category.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </td>
+                        <td>
+                            <select name="account" required>
+                                {% for account in accounts %}
+                                <option value="{{ account.id }}">
+                                    {{ account.id }}-{{ account.institution }}-{{ account.account_name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </td>
+                        <td><button type="submit">提交</button></td>
+                    </tr>
+                </tbody>
+            </table>
+        </form>
+    </div>
     <table border="1">
         <thead>
             <tr>

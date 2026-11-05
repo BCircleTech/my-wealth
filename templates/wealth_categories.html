@@ -19,30 +19,32 @@
             <li aria-current="page">类别</li>
         </ol>
     </nav>
-    <form method="post" action="{{ url_for('api_add_wealth_category') }}">
-        <table border="1">
-            <thead>
-                <tr>
-                    <th scope="col">名称</th>
-                    <th scope="col">收支</th>
-                    <th scope="col">操作</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><input type="text" name="name" required></td>
-                    <td>
-                        <select name="type" required>
-                            {% for category_type in category_types %}
-                            <option value="{{ category_type }}">{{ category_type_names.get(category_type, category_type) }}</option>
-                            {% endfor %}
-                        </select>
-                    </td>
-                    <td><button type="submit">提交</button></td>
-                </tr>
-            </tbody>
-        </table>
-    </form>
+    <div class="form-section">
+        <form method="post" action="{{ url_for('api_add_wealth_category') }}">
+            <table border="1">
+                <thead>
+                    <tr>
+                        <th scope="col">名称</th>
+                        <th scope="col">收支</th>
+                        <th scope="col">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><input type="text" name="name" required></td>
+                        <td>
+                            <select name="type" required>
+                                {% for category_type in category_types %}
+                                <option value="{{ category_type }}">{{ category_type_names.get(category_type, category_type) }}</option>
+                                {% endfor %}
+                            </select>
+                        </td>
+                        <td><button type="submit">提交</button></td>
+                    </tr>
+                </tbody>
+            </table>
+        </form>
+    </div>
     <table border="1">
         <thead>
             <tr>
@@ -60,7 +62,7 @@
                 <td>{{ category_type_names.get(category.type, category.type) }}</td>
                 <td>
                     {% if category.id|string != "1" %}
-                    <form method="post" action="{{ url_for('api_move_wealth_category') }}" style="margin: 0">
+                    <form method="post" action="{{ url_for('api_move_wealth_category') }}">
                         <input type="hidden" name="category_id" value="{{ category.id }}">
                         <button type="submit">上移</button>
                     </form>

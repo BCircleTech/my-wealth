@@ -7,8 +7,12 @@ nav ol {
     padding: 0;
 }
 
-form {
+.form-section {
     margin-bottom: 1rem;
+}
+
+.form-section table {
+    margin-bottom: 0;
 }
 
 .button-group {
