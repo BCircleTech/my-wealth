@@ -99,6 +99,9 @@ def get_account_transactions_page(account_id, page):
     except FileNotFoundError:
         return None
 
+    account_transactions = account_transactions.sort_values(
+        "id", ascending=False, kind="stable", key=pd.to_numeric
+    ).reset_index(drop=True)
     total_pages = (len(account_transactions) + PAGE_SIZE - 1) // PAGE_SIZE
     current_page = min(max(page, 1), max(total_pages, 1))
     start = (current_page - 1) * PAGE_SIZE
@@ -134,7 +137,9 @@ def get_transactions_page(page):
     transactions = pd.read_csv(
         TRANSACTIONS_FILE,
         dtype={"id": str, "category": str, "account": str},
-    )
+    ).sort_values(
+        "id", ascending=False, kind="stable", key=pd.to_numeric
+    ).reset_index(drop=True)
     total_pages = (len(transactions) + PAGE_SIZE - 1) // PAGE_SIZE
     current_page = min(max(page, 1), max(total_pages, 1))
     start = (current_page - 1) * PAGE_SIZE
