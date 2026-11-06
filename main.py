@@ -47,6 +47,7 @@ def wealth_account_transactions_page(account_id):
         "wealth_account_transactions.html",
         **page_data,
         categories=wealth.get_category_options(),
+        accounts=wealth.get_transaction_account_options(),
     )
 
 

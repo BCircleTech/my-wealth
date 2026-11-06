@@ -21,6 +21,15 @@
         </ol>
     </nav>
     <div>
+        {% set account_display = namespace(value=account_id) %}
+        {% for account in accounts %}
+        {% if account.id|string == account_id|string %}
+        {% set account_display.value = account.id|string ~ "-" ~ account.institution ~ "-" ~ account.account_name %}
+        {% endif %}
+        {% endfor %}
+        {{ account_display.value }}
+    </div>
+    <div>
         <table border="1">
             <thead>
                 <tr>
