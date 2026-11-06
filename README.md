@@ -11,7 +11,15 @@ py deploy.py
 The script copies the application files to `C:\Program Files\PersonalCentre`.
 Run PowerShell as an administrator if Windows requests permission. It preserves
 existing account and transaction data while updating the application files and
-wealth configuration. Run the app from the deployment folder with `py main.py`.
+wealth configuration. After copying the application files, `deploy.py` calls
+the migration function in `migration.py` directly. It applies each required
+adjacent-version migration to the deployment data and updates the deployment
+folder's `VERSION` file. `deploy.py` and `migration.py` are not copied to the
+deployment folder. Installations without a version file are treated as
+v1.0.6. When migrating v1.0.6 category data, deployment asks whether each
+category should be included in income and expense statistics; pressing Enter
+or answering `Y` includes it, while `N` excludes it. Starting the app with
+`py main.py` does not run migrations.
 Install the runtime dependencies in the Python environment used to run it:
 
 ```powershell
