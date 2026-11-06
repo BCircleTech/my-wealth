@@ -10,7 +10,7 @@
 </head>
 <body>
     {% set category_type_names = {"-": "支出", "+": "收入"} %}
-    {% set statistics_flag_names = {"true": "是", "false": "否"} %}
+    {% set statistics_inclusion_labels = {"true": "是", "false": "否"} %}
     <nav aria-label="面包屑导航">
         <ol>
             <li><a href="{{ url_for('index') }}">个人中心</a></li>
@@ -69,7 +69,7 @@
                     <td>{{ category.name }}</td>
                     <td>{{ category_type_names.get(category.type, category.type) }}</td>
                     <td>
-                        {{ statistics_flag_names.get(category.include_in_statistics, category.include_in_statistics) }}
+                        {{ statistics_inclusion_labels.get(category.include_in_statistics, category.include_in_statistics) }}
                     </td>
                     <td>
                         {% if category.id|string != "1" %}
@@ -98,7 +98,7 @@
     {% endif %}
     <script>
         async function submitNewCategory() {
-            const fields = [
+            const form_fields = [
                 document.getElementById("new-category-name"),
                 document.getElementById("new-category-type"),
                 document.getElementById("new-category-include-in-statistics"),
@@ -106,11 +106,11 @@
             await submitRequest(
                 "{{ url_for('api_add_wealth_category') }}",
                 {
-                    name: fields[0].value,
-                    type: fields[1].value,
-                    include_in_statistics: fields[2].value,
+                    name: form_fields[0].value,
+                    type: form_fields[1].value,
+                    include_in_statistics: form_fields[2].value,
                 },
-                fields,
+                form_fields,
             );
         }
 

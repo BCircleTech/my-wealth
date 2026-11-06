@@ -99,7 +99,7 @@
     {% endif %}
     <script>
         async function submitNewAccount() {
-            const fields = [
+            const form_fields = [
                 document.getElementById("new-account-name"),
                 document.getElementById("new-account-currency"),
                 document.getElementById("new-account-institution"),
@@ -109,13 +109,13 @@
             await submitRequest(
                 "{{ url_for('api_add_wealth_account') }}",
                 {
-                    account_name: fields[0].value,
-                    currency: fields[1].value,
-                    institution: fields[2].value,
-                    date: fields[3].value,
-                    balance: fields[4].value,
+                    account_name: form_fields[0].value,
+                    currency: form_fields[1].value,
+                    institution: form_fields[2].value,
+                    date: form_fields[3].value,
+                    balance: form_fields[4].value,
                 },
-                fields,
+                form_fields,
             );
         }
 

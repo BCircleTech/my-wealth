@@ -32,29 +32,31 @@
                 <tr>
                     <th scope="col">币种</th>
                     <th scope="col">总资产</th>
-                    <th scope="col">本月总浮动</th>
-                    <th scope="col">本月总浮动百分比</th>
+                    <th scope="col">本月总收入</th>
+                    <th scope="col">本月总支出</th>
+                    <th scope="col">本月总盈亏</th>
+                    <th scope="col">本月总盈亏百分比</th>
                 </tr>
             </thead>
             <tbody>
-                {% set totals = namespace(converted=0, monthly_change=0) %}
-                {% for item in asset_totals %}
-                    {% if totals.converted is none or item.converted_total is none %}
-                        {% set totals.converted = none %}
+                {% set aggregate_totals = namespace(converted=0, monthly_change=0) %}
+                {% for currency_total in asset_totals %}
+                    {% if aggregate_totals.converted is none or currency_total.converted_total is none %}
+                        {% set aggregate_totals.converted = none %}
                     {% else %}
-                        {% set totals.converted = totals.converted + item.converted_total %}
+                        {% set aggregate_totals.converted = aggregate_totals.converted + currency_total.converted_total %}
                     {% endif %}
-                    {% if totals.monthly_change is none or item.converted_monthly_change is none %}
-                        {% set totals.monthly_change = none %}
+                    {% if aggregate_totals.monthly_change is none or currency_total.converted_monthly_change is none %}
+                        {% set aggregate_totals.monthly_change = none %}
                     {% else %}
-                        {% set totals.monthly_change = totals.monthly_change + item.converted_monthly_change %}
+                        {% set aggregate_totals.monthly_change = aggregate_totals.monthly_change + currency_total.converted_monthly_change %}
                     {% endif %}
                 {% endfor %}
                 <tr>
                     <td>
                         <select aria-label="选择币种"
                                 onchange="window.location.href='{{ url_for('wealth_page') }}?currency=' + encodeURIComponent(this.value)">
-                            {% for currency in statistics_currencies %}
+                            {% for currency in supported_statistics_currencies %}
                             <option value="{{ currency }}"
                                     {% if currency == selected_currency %}selected{% endif %}>
                                 {{ currency }}
@@ -62,23 +64,25 @@
                             {% endfor %}
                         </select>
                     </td>
-                    {% if totals.converted is not none %}
-                    <td class="money">{{ "{:,.2f}".format(totals.converted) }}</td>
+                    {% if aggregate_totals.converted is not none %}
+                    <td class="money">{{ "{:,.2f}".format(aggregate_totals.converted) }}</td>
                     {% else %}
                     <td>不可用</td>
                     {% endif %}
-                    {% if totals.monthly_change is not none %}
-                    <td class="money">{{ "{:,.2f}".format(totals.monthly_change) }}</td>
+                    <td></td>
+                    <td></td>
+                    {% if aggregate_totals.monthly_change is not none %}
+                    <td class="money">{{ "{:,.2f}".format(aggregate_totals.monthly_change) }}</td>
                     {% else %}
                     <td>不可用</td>
                     {% endif %}
-                    {% if totals.converted is not none
-                        and totals.monthly_change is not none %}
+                    {% if aggregate_totals.converted is not none
+                        and aggregate_totals.monthly_change is not none %}
                     <td class="money">
-                        {% if totals.monthly_change == 0 %}
+                        {% if aggregate_totals.monthly_change == 0 %}
                         0.00%
-                        {% elif totals.converted - totals.monthly_change != 0 %}
-                        {{ "{:,.2f}%".format(totals.monthly_change / (totals.converted - totals.monthly_change) * 100) }}
+                        {% elif aggregate_totals.converted - aggregate_totals.monthly_change != 0 %}
+                        {{ "{:,.2f}%".format(aggregate_totals.monthly_change / (aggregate_totals.converted - aggregate_totals.monthly_change) * 100) }}
                         {% else %}
                         &#8734;%
                         {% endif %}
@@ -96,35 +100,39 @@
                 <tr>
                     <th scope="col">资产</th>
                     <th scope="col">总计</th>
-                    <th scope="col">本月浮动</th>
+                    <th scope="col">本月收入</th>
+                    <th scope="col">本月支出</th>
+                    <th scope="col">本月盈亏</th>
                     <th scope="col">总计/{{ selected_currency }}</th>
-                    <th scope="col">本月浮动/{{ selected_currency }}</th>
+                    <th scope="col">本月盈亏/{{ selected_currency }}</th>
                     <th scope="col">汇率/{{ selected_currency }}</th>
                 </tr>
             </thead>
             <tbody>
-                {% for item in asset_totals %}
+                {% for currency_total in asset_totals %}
                 <tr>
-                    <td>{{ item.currency }}</td>
-                    <td class="money">{{ "{:,.2f}".format(item.total) }}</td>
-                    <td class="money">{{ "{:,.2f}".format(item.monthly_change) }}</td>
+                    <td>{{ currency_total.currency }}</td>
+                    <td class="money">{{ "{:,.2f}".format(currency_total.total) }}</td>
+                    <td class="money">{{ "{:,.2f}".format(currency_total.monthly_income) }}</td>
+                    <td class="money">{{ "{:,.2f}".format(currency_total.monthly_expense) }}</td>
+                    <td class="money">{{ "{:,.2f}".format(currency_total.monthly_change) }}</td>
                     <td class="money">
-                        {% if item.converted_total is not none %}
-                        {{ "{:,.2f}".format(item.converted_total) }}
+                        {% if currency_total.converted_total is not none %}
+                        {{ "{:,.2f}".format(currency_total.converted_total) }}
                         {% else %}
                         不可用
                         {% endif %}
                     </td>
                     <td class="money">
-                        {% if item.converted_monthly_change is not none %}
-                        {{ "{:,.2f}".format(item.converted_monthly_change) }}
+                        {% if currency_total.converted_monthly_change is not none %}
+                        {{ "{:,.2f}".format(currency_total.converted_monthly_change) }}
                         {% else %}
                         不可用
                         {% endif %}
                     </td>
                     <td>
-                        {% if item.rate is not none %}
-                        {{ "{:.4f}".format(item.rate) }}
+                        {% if currency_total.rate is not none %}
+                        {{ "{:.4f}".format(currency_total.rate) }}
                         {% else %}
                         不可用
                         {% endif %}

@@ -73,26 +73,26 @@
                 <tr>
                     <td>{{ transaction.id }}</td>
                     <td class="money">{{ "{:,.2f}".format(transaction.amount) }}</td>
-                    {% set category_display = namespace(value=transaction.category) %}
+                    {% set category_label = namespace(value=transaction.category) %}
                     {% for category in categories %}
                     {% if category.id|string == transaction.category|string %}
-                    {% set category_display.value = category_type_names.get(category.type, category.type) ~ "-" ~ category.name %}
+                    {% set category_label.value = category_type_names.get(category.type, category.type) ~ "-" ~ category.name %}
                     {% endif %}
                     {% endfor %}
                     <td>
-                        {% set currency = namespace(value="") %}
-                        {% set account_display = namespace(value=transaction.account) %}
+                        {% set currency_code = namespace(value="") %}
+                        {% set account_label = namespace(value=transaction.account) %}
                         {% for account in accounts %}
                         {% if account.id|string == transaction.account|string %}
-                        {% set currency.value = account.currency %}
-                        {% set account_display.value = account.id|string ~ "-" ~ account.institution ~ "-" ~ account.account_name %}
+                        {% set currency_code.value = account.currency %}
+                        {% set account_label.value = account.id|string ~ "-" ~ account.institution ~ "-" ~ account.account_name %}
                         {% endif %}
                         {% endfor %}
-                        {{ currency.value }}
+                        {{ currency_code.value }}
                     </td>
                     <td>{{ transaction.date }}</td>
-                    <td>{{ category_display.value }}</td>
-                    <td>{{ account_display.value }}</td>
+                    <td>{{ category_label.value }}</td>
+                    <td>{{ account_label.value }}</td>
                     <td>
                         <button type="button" onclick="deleteWealthTransaction({{ transaction.id }})">删除</button>
                     </td>
@@ -118,7 +118,7 @@
     {% endif %}
     <script>
         async function submitNewTransaction() {
-            const fields = [
+            const form_fields = [
                 document.getElementById("new-transaction-amount"),
                 document.getElementById("new-transaction-date"),
                 document.getElementById("new-transaction-category"),
@@ -127,12 +127,12 @@
             await submitRequest(
                 "{{ url_for('api_add_wealth_transaction') }}",
                 {
-                    amount: fields[0].value,
-                    date: fields[1].value,
-                    category: fields[2].value,
-                    account: fields[3].value,
+                    amount: form_fields[0].value,
+                    date: form_fields[1].value,
+                    category: form_fields[2].value,
+                    account: form_fields[3].value,
                 },
-                fields,
+                form_fields,
             );
         }
 

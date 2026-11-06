@@ -21,13 +21,13 @@
         </ol>
     </nav>
     <div>
-        {% set account_display = namespace(value=account_id) %}
+        {% set account_label = namespace(value=account_id) %}
         {% for account in accounts %}
         {% if account.id|string == account_id|string %}
-        {% set account_display.value = account.id|string ~ "-" ~ account.institution ~ "-" ~ account.account_name %}
+        {% set account_label.value = account.id|string ~ "-" ~ account.institution ~ "-" ~ account.account_name %}
         {% endif %}
         {% endfor %}
-        {{ account_display.value }}
+        {{ account_label.value }}
     </div>
     <div>
         <table border="1">
@@ -46,13 +46,13 @@
                     <td>{{ transaction.id }}</td>
                     <td class="money">{% if transaction.amount != "" %}{{ "{:,.2f}".format(transaction.amount) }}{% endif %}</td>
                     <td>{{ transaction.date }}</td>
-                    {% set category_display = namespace(value=transaction.category) %}
+                    {% set category_label = namespace(value=transaction.category) %}
                     {% for category in categories %}
                     {% if category.id|string == transaction.category|string %}
-                    {% set category_display.value = category_type_names.get(category.type, category.type) ~ "-" ~ category.name %}
+                    {% set category_label.value = category_type_names.get(category.type, category.type) ~ "-" ~ category.name %}
                     {% endif %}
                     {% endfor %}
-                    <td>{{ category_display.value }}</td>
+                    <td>{{ category_label.value }}</td>
                     <td class="money">{{ "{:,.2f}".format(transaction.balance) }}</td>
                 </tr>
                 {% else %}

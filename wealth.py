@@ -33,8 +33,8 @@ def _format_money(value):
     return f"{rounded_value:.2f}"
 
 
-def _next_id(records):
-    return max((int(record_id) for record_id in records["id"]), default=0) + 1
+def _next_id(data_frame):
+    return max((int(record_id) for record_id in data_frame["id"]), default=0) + 1
 
 
 def _get_config_values(config_key):
@@ -45,27 +45,29 @@ def _get_config_values(config_key):
 def _get_latest_exchange_rates():
     if EXCHANGE_RATES_CACHE_FILE.exists():
         with EXCHANGE_RATES_CACHE_FILE.open(encoding="utf-8") as cache_file:
-            data = json.load(cache_file)
-        fetched_at = datetime.fromisoformat(data["ts"].replace("Z", "+00:00"))
+            cached_rates = json.load(cache_file)
+        fetched_at = datetime.fromisoformat(
+            cached_rates["ts"].replace("Z", "+00:00")
+        )
         cache_age = datetime.now(timezone.utc) - fetched_at.astimezone(timezone.utc)
         if timedelta(0) <= cache_age < EXCHANGE_RATES_CACHE_MAX_AGE:
             return
 
     url = "https://cdn.moneyconvert.net/api/latest.json"
     with urlopen(url, timeout=EXCHANGE_RATE_TIMEOUT) as response:
-        data = json.load(response)
+        latest_rates = json.load(response)
     EXCHANGE_RATES_CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
     with EXCHANGE_RATES_CACHE_FILE.open("w", encoding="utf-8") as cache_file:
-        json.dump(data, cache_file)
+        json.dump(latest_rates, cache_file)
 
 
 def _read_latest_exchange_rates():
     _get_latest_exchange_rates()
     with EXCHANGE_RATES_CACHE_FILE.open(encoding="utf-8") as cache_file:
-        data = json.load(cache_file)
-    return data["base"], {
+        latest_rates = json.load(cache_file)
+    return latest_rates["base"], {
         currency: Decimal(str(rate))
-        for currency, rate in data["rates"].items()
+        for currency, rate in latest_rates["rates"].items()
     }
 
 
@@ -117,20 +119,22 @@ def get_category_options():
 
 
 # Functions for rendering web pages.
-def get_accounts_page(page):
-    accounts = pd.read_csv(ACCOUNTS_FILE, dtype={"id": str})
-    total_pages = (len(accounts) + PAGE_SIZE - 1) // PAGE_SIZE
-    current_page = min(max(page, 1), max(total_pages, 1))
-    start = (current_page - 1) * PAGE_SIZE
-    account_records = accounts.iloc[start : start + PAGE_SIZE].to_dict(
+def get_accounts_page(page_number):
+    account_table = pd.read_csv(ACCOUNTS_FILE, dtype={"id": str})
+    total_pages = (len(account_table) + PAGE_SIZE - 1) // PAGE_SIZE
+    current_page = min(max(page_number, 1), max(total_pages, 1))
+    start_index = (current_page - 1) * PAGE_SIZE
+    account_records = account_table.iloc[
+        start_index : start_index + PAGE_SIZE
+    ].to_dict(
         orient="records"
     )
-    for account in account_records:
-        account_transactions = pd.read_csv(
-            ACCOUNTS_DIRECTORY / f"{account['id']}.csv",
+    for account_record in account_records:
+        account_ledger = pd.read_csv(
+            ACCOUNTS_DIRECTORY / f"{account_record['id']}.csv",
             dtype={"id": str, "category": str},
         )
-        account["balance"] = account_transactions.iloc[-1]["balance"]
+        account_record["balance"] = account_ledger.iloc[-1]["balance"]
 
     return {
         "accounts": account_records,
@@ -139,24 +143,24 @@ def get_accounts_page(page):
     }
 
 
-def get_account_transactions_page(account_id, page):
+def get_account_transactions_page(account_id, page_number):
     try:
-        account_transactions = pd.read_csv(
+        account_ledger = pd.read_csv(
             ACCOUNTS_DIRECTORY / f"{account_id}.csv",
             dtype={"id": str, "category": str},
         ).fillna("")
     except FileNotFoundError:
         return None
 
-    account_transactions = account_transactions.sort_values(
+    account_ledger = account_ledger.sort_values(
         "id", ascending=False, kind="stable", key=pd.to_numeric
     ).reset_index(drop=True)
-    total_pages = (len(account_transactions) + PAGE_SIZE - 1) // PAGE_SIZE
-    current_page = min(max(page, 1), max(total_pages, 1))
-    start = (current_page - 1) * PAGE_SIZE
+    total_pages = (len(account_ledger) + PAGE_SIZE - 1) // PAGE_SIZE
+    current_page = min(max(page_number, 1), max(total_pages, 1))
+    start_index = (current_page - 1) * PAGE_SIZE
 
-    transactions = account_transactions.iloc[
-        start : start + PAGE_SIZE
+    transactions = account_ledger.iloc[
+        start_index : start_index + PAGE_SIZE
     ].to_dict(orient="records")
 
     return {
@@ -167,40 +171,42 @@ def get_account_transactions_page(account_id, page):
     }
 
 
-def get_categories_page(page):
-    categories = pd.read_csv(
+def get_categories_page(page_number):
+    category_table = pd.read_csv(
         CATEGORIES_FILE, dtype={"id": str, "include_in_statistics": str}
     )
-    total_pages = (len(categories) + PAGE_SIZE - 1) // PAGE_SIZE
-    current_page = min(max(page, 1), max(total_pages, 1))
-    start = (current_page - 1) * PAGE_SIZE
+    total_pages = (len(category_table) + PAGE_SIZE - 1) // PAGE_SIZE
+    current_page = min(max(page_number, 1), max(total_pages, 1))
+    start_index = (current_page - 1) * PAGE_SIZE
 
     return {
-        "categories": categories.iloc[start : start + PAGE_SIZE].to_dict(
-            orient="records"
-        ),
+        "categories": category_table.iloc[
+            start_index : start_index + PAGE_SIZE
+        ].to_dict(orient="records"),
         "current_page": current_page,
         "total_pages": total_pages,
     }
 
 
-def get_transactions_page(page):
-    transactions = pd.read_csv(
+def get_transactions_page(page_number):
+    transaction_table = pd.read_csv(
         TRANSACTIONS_FILE,
         dtype={"id": str, "category": str, "account": str},
     ).sort_values(
         "id", ascending=False, kind="stable", key=pd.to_numeric
     ).reset_index(drop=True)
-    total_pages = (len(transactions) + PAGE_SIZE - 1) // PAGE_SIZE
-    current_page = min(max(page, 1), max(total_pages, 1))
-    start = (current_page - 1) * PAGE_SIZE
+    total_pages = (len(transaction_table) + PAGE_SIZE - 1) // PAGE_SIZE
+    current_page = min(max(page_number, 1), max(total_pages, 1))
+    start_index = (current_page - 1) * PAGE_SIZE
 
-    transactions = transactions.iloc[start : start + PAGE_SIZE].to_dict(
+    transaction_records = transaction_table.iloc[
+        start_index : start_index + PAGE_SIZE
+    ].to_dict(
         orient="records"
     )
 
     return {
-        "transactions": transactions,
+        "transactions": transaction_records,
         "accounts": get_transaction_account_options(),
         "current_page": current_page,
         "total_pages": total_pages,
@@ -208,77 +214,117 @@ def get_transactions_page(page):
 
 
 def _get_asset_totals():
-    accounts = pd.read_csv(ACCOUNTS_FILE, dtype={"id": str})
-    totals = {
+    account_table = pd.read_csv(ACCOUNTS_FILE, dtype={"id": str})
+    currency_totals = {
         currency: {
             "total": Decimal("0.00"),
-            "month_start_total": Decimal("0.00"),
+            "opening_balance": Decimal("0.00"),
+            "monthly_income": Decimal("0.00"),
+            "monthly_expense": Decimal("0.00"),
         }
         for currency in get_transaction_supported_currencies()
     }
-    month_start = datetime.now().date().replace(day=1)
+    month_start_date = datetime.now().date().replace(day=1)
+    category_records = pd.read_csv(
+        CATEGORIES_FILE, dtype={"id": str, "include_in_statistics": str}
+    ).to_dict(orient="records")
+    included_categories_by_id = {
+        category_record["id"]: category_record
+        for category_record in category_records
+        if str(category_record["include_in_statistics"]).lower() == "true"
+    }
 
-    for account in accounts.to_dict(orient="records"):
-        currency = account["currency"]
-        account_transactions = pd.read_csv(
-            ACCOUNTS_DIRECTORY / f"{account['id']}.csv",
-            dtype={"id": str, "category": str},
+    for account_record in account_table.to_dict(orient="records"):
+        currency = account_record["currency"]
+        account_ledger = pd.read_csv(
+            ACCOUNTS_DIRECTORY / f"{account_record['id']}.csv",
+            dtype={
+                "id": str,
+                "amount": str,
+                "category": str,
+                "balance": str,
+            },
         )
-        balance = Decimal(str(account_transactions.iloc[-1]["balance"]))
-        transaction_dates = pd.to_datetime(account_transactions["date"])
-        prior_mask = transaction_dates < pd.Timestamp(month_start)
-        if prior_mask.any():
-            latest_prior_index = transaction_dates[prior_mask].iloc[::-1].idxmax()
-            month_start_balance = Decimal(
-                str(account_transactions.loc[latest_prior_index, "balance"])
+        latest_balance = Decimal(str(account_ledger.iloc[-1]["balance"]))
+        transaction_dates = pd.to_datetime(account_ledger["date"])
+        before_month_start = transaction_dates < pd.Timestamp(month_start_date)
+        if before_month_start.any():
+            latest_pre_month_index = (
+                transaction_dates[before_month_start].iloc[::-1].idxmax()
+            )
+            opening_balance = Decimal(
+                str(account_ledger.loc[latest_pre_month_index, "balance"])
             )
         else:
-            month_start_balance = Decimal(
-                str(account_transactions.iloc[0]["balance"])
+            opening_balance = Decimal(
+                str(account_ledger.iloc[0]["balance"])
             )
-        totals[currency]["total"] += balance
-        totals[currency]["month_start_total"] += month_start_balance
+        currency_totals[currency]["total"] += latest_balance
+        currency_totals[currency]["opening_balance"] += opening_balance
+        monthly_transactions = account_ledger.loc[
+            transaction_dates >= pd.Timestamp(month_start_date),
+            ["amount", "category"],
+        ]
+        for monthly_transaction in monthly_transactions.to_dict(orient="records"):
+            category_record = included_categories_by_id.get(
+                monthly_transaction["category"]
+            )
+            if category_record is None:
+                continue
+            transaction_amount = abs(Decimal(str(monthly_transaction["amount"])))
+            if category_record["type"] == "+":
+                currency_totals[currency]["monthly_income"] += transaction_amount
+            elif category_record["type"] == "-":
+                currency_totals[currency]["monthly_expense"] += transaction_amount
 
     return [
         {
             "currency": currency,
-            "total": values["total"],
-            "month_start_total": values["month_start_total"],
+            "total": totals_by_currency["total"],
+            "opening_balance": totals_by_currency["opening_balance"],
+            "monthly_income": totals_by_currency["monthly_income"],
+            "monthly_expense": totals_by_currency["monthly_expense"],
         }
-        for currency, values in totals.items()
+        for currency, totals_by_currency in currency_totals.items()
     ]
 
 
-def get_converted_asset_totals(equivalent_currency):
+def get_converted_asset_totals(target_currency):
     asset_totals = _get_asset_totals()
     latest_rates = _read_latest_exchange_rates()
     converted_asset_totals = []
-    for item in asset_totals:
-        currency = item["currency"]
-        total = item["total"]
-        monthly_change = total - item["month_start_total"]
-        rate = _get_exchange_rate(currency, equivalent_currency, *latest_rates)
-        converted_total = (total * rate).quantize(
+    for asset_total in asset_totals:
+        source_currency = asset_total["currency"]
+        total = asset_total["total"]
+        monthly_change = total - asset_total["opening_balance"]
+        exchange_rate = _get_exchange_rate(
+            source_currency, target_currency, *latest_rates
+        )
+        converted_total = (total * exchange_rate).quantize(
             MONEY_PRECISION, rounding=ROUND_HALF_UP
         )
-        converted_monthly_change = (monthly_change * rate).quantize(
+        converted_monthly_change = (monthly_change * exchange_rate).quantize(
             MONEY_PRECISION, rounding=ROUND_HALF_UP
         )
         converted_asset_totals.append(
             {
-                "currency": currency,
+                "currency": source_currency,
                 "total": total,
                 "monthly_change": monthly_change,
+                "monthly_income": asset_total["monthly_income"],
+                "monthly_expense": asset_total["monthly_expense"],
                 "converted_total": converted_total,
                 "converted_monthly_change": converted_monthly_change,
-                "rate": rate,
+                "rate": exchange_rate,
             }
         )
     return converted_asset_totals
 
 
 # Functions called by API routes.
-def add_account(account_name, currency, institution, transaction_date, balance):
+def add_account(
+    account_name, currency, institution, transaction_date, opening_balance
+):
     accounts = pd.read_csv(ACCOUNTS_FILE, dtype={"id": str})
     next_id = _next_id(accounts)
     new_account = pd.DataFrame(
@@ -302,7 +348,7 @@ def add_account(account_name, currency, institution, transaction_date, balance):
                 "amount": "",
                 "date": transaction_date,
                 "category": "",
-                "balance": _format_money(balance),
+                "balance": _format_money(opening_balance),
             }
         ],
         columns=ACCOUNT_TRANSACTION_COLUMNS,
@@ -337,82 +383,90 @@ def add_category(name, category_type, include_in_statistics):
 
 
 def move_category(category_id):
-    categories = pd.read_csv(
+    category_table = pd.read_csv(
         CATEGORIES_FILE, dtype={"id": str, "include_in_statistics": str}
     )
     category_id = str(category_id)
-    adjacent_category_id = str(int(category_id) - 1)
-    category_id_swap = {
-        category_id: adjacent_category_id,
-        adjacent_category_id: category_id,
+    previous_category_id = str(int(category_id) - 1)
+    category_id_mapping = {
+        category_id: previous_category_id,
+        previous_category_id: category_id,
     }
-    categories["id"] = categories["id"].replace(category_id_swap)
-    categories = categories.sort_values(
+    category_table["id"] = category_table["id"].replace(category_id_mapping)
+    category_table = category_table.sort_values(
         "id", key=lambda ids: ids.astype(int)
     )
 
-    reference_files = [TRANSACTIONS_FILE]
+    files_with_category_references = [TRANSACTIONS_FILE]
     account_ids = pd.read_csv(ACCOUNTS_FILE, dtype={"id": str})["id"]
-    reference_files.extend(
+    files_with_category_references.extend(
         ACCOUNTS_DIRECTORY / f"{account_id}.csv" for account_id in account_ids
     )
-    for csv_file in reference_files:
-        references = pd.read_csv(csv_file, dtype={"category": str})
-        references["category"] = references["category"].replace(
-            category_id_swap
+    for reference_file in files_with_category_references:
+        reference_table = pd.read_csv(reference_file, dtype={"category": str})
+        reference_table["category"] = reference_table["category"].replace(
+            category_id_mapping
         )
-        references.to_csv(csv_file, index=False)
+        reference_table.to_csv(reference_file, index=False)
 
-    categories.to_csv(CATEGORIES_FILE, index=False)
-    return int(adjacent_category_id)
+    category_table.to_csv(CATEGORIES_FILE, index=False)
+    return int(previous_category_id)
 
 
 def move_account(account_id):
-    accounts = pd.read_csv(ACCOUNTS_FILE, dtype={"id": str})
+    account_table = pd.read_csv(ACCOUNTS_FILE, dtype={"id": str})
     account_id = str(account_id)
-    adjacent_account_id = str(int(account_id) - 1)
-    account_id_swap = {
-        account_id: adjacent_account_id,
-        adjacent_account_id: account_id,
+    previous_account_id = str(int(account_id) - 1)
+    account_id_mapping = {
+        account_id: previous_account_id,
+        previous_account_id: account_id,
     }
-    accounts["id"] = accounts["id"].replace(account_id_swap)
-    accounts = accounts.sort_values("id", key=lambda ids: ids.astype(int))
+    account_table["id"] = account_table["id"].replace(account_id_mapping)
+    account_table = account_table.sort_values(
+        "id", key=lambda ids: ids.astype(int)
+    )
 
-    transactions = pd.read_csv(
+    transaction_table = pd.read_csv(
         TRANSACTIONS_FILE, dtype={"id": str, "category": str, "account": str}
     )
-    transactions["account"] = transactions["account"].replace(account_id_swap)
+    transaction_table["account"] = transaction_table["account"].replace(
+        account_id_mapping
+    )
 
-    account_file = ACCOUNTS_DIRECTORY / f"{account_id}.csv"
-    adjacent_account_file = ACCOUNTS_DIRECTORY / f"{adjacent_account_id}.csv"
-    temporary_file = ACCOUNTS_DIRECTORY / "temp.csv"
-    account_file.replace(temporary_file)
-    adjacent_account_file.replace(account_file)
-    temporary_file.replace(adjacent_account_file)
+    account_ledger_file = ACCOUNTS_DIRECTORY / f"{account_id}.csv"
+    previous_account_ledger_file = (
+        ACCOUNTS_DIRECTORY / f"{previous_account_id}.csv"
+    )
+    temporary_ledger_file = ACCOUNTS_DIRECTORY / "temp.csv"
+    account_ledger_file.replace(temporary_ledger_file)
+    previous_account_ledger_file.replace(account_ledger_file)
+    temporary_ledger_file.replace(previous_account_ledger_file)
 
-    accounts.to_csv(ACCOUNTS_FILE, index=False)
-    transactions.to_csv(TRANSACTIONS_FILE, index=False)
-    return int(adjacent_account_id)
+    account_table.to_csv(ACCOUNTS_FILE, index=False)
+    transaction_table.to_csv(TRANSACTIONS_FILE, index=False)
+    return int(previous_account_id)
 
 
-def add_transaction(amount, transaction_date, category, account):
-    new_date = pd.to_datetime(transaction_date, format="%Y-%m-%d")
+def add_transaction(amount, transaction_date, category, account_id):
+    parsed_transaction_date = pd.to_datetime(
+        transaction_date, format="%Y-%m-%d"
+    )
     category_id = str(category)
-    category_types = {
-        str(category_option["id"]): category_option["type"]
-        for category_option in get_category_options()
+    category_type_by_id = {
+        str(category_record["id"]): category_record["type"]
+        for category_record in get_category_options()
     }
-    if category_types[category_id] == "-":
+    if category_type_by_id[category_id] == "-":
         amount = -Decimal(str(amount))
 
-    transactions = pd.read_csv(
+    transaction_table = pd.read_csv(
         TRANSACTIONS_FILE,
         dtype={"id": str, "amount": str, "category": str, "account": str},
     )
-    account_id = str(account)
-    account_file = ACCOUNTS_DIRECTORY / f"{account_id}.csv"
-    account_transactions = pd.read_csv(
-        account_file,
+    account_id = str(account_id)
+    account_ledger_file = ACCOUNTS_DIRECTORY / f"{account_id}.csv"
+    account_ledger = pd.read_csv(
+        account_ledger_file,
         dtype={
             "id": str,
             "amount": str,
@@ -420,14 +474,14 @@ def add_transaction(amount, transaction_date, category, account):
             "balance": str,
         },
     )
-    first_account_date = pd.to_datetime(
-        account_transactions.iloc[0]["date"], format="%Y-%m-%d"
+    account_start_date = pd.to_datetime(
+        account_ledger.iloc[0]["date"], format="%Y-%m-%d"
     )
-    if new_date < first_account_date:
+    if parsed_transaction_date < account_start_date:
         raise ValueError("新录入日期不能早于该账户的第一条记录日期。")
 
     formatted_amount = _format_money(amount)
-    new_transaction = pd.DataFrame(
+    new_transaction_record = pd.DataFrame(
         [
             {
                 "id": "",
@@ -439,7 +493,7 @@ def add_transaction(amount, transaction_date, category, account):
         ],
         columns=TRANSACTION_COLUMNS,
     )
-    new_account_transaction = pd.DataFrame(
+    new_ledger_entry = pd.DataFrame(
         [
             {
                 "id": "",
@@ -452,53 +506,61 @@ def add_transaction(amount, transaction_date, category, account):
         columns=ACCOUNT_TRANSACTION_COLUMNS,
     )
 
-    transactions["_is_new"] = False
-    new_transaction["_is_new"] = True
-    transactions = pd.concat(
-        [transactions, new_transaction], ignore_index=True
+    transaction_table["_is_new_transaction"] = False
+    new_transaction_record["_is_new_transaction"] = True
+    transaction_table = pd.concat(
+        [transaction_table, new_transaction_record], ignore_index=True
     )
-    transactions["_sort_date"] = pd.to_datetime(
-        transactions["date"], format="%Y-%m-%d"
+    transaction_table["_sort_date"] = pd.to_datetime(
+        transaction_table["date"], format="%Y-%m-%d"
     )
-    transactions = transactions.sort_values(
+    transaction_table = transaction_table.sort_values(
         "_sort_date", kind="stable"
     ).reset_index(drop=True)
-    transaction_id = int(transactions.index[transactions["_is_new"]][0]) + 1
-    transactions["id"] = [
-        str(index) for index in range(1, len(transactions) + 1)
+    transaction_id = int(
+        transaction_table.index[transaction_table["_is_new_transaction"]][0]
+    ) + 1
+    transaction_table["id"] = [
+        str(transaction_index)
+        for transaction_index in range(1, len(transaction_table) + 1)
     ]
-    transactions = transactions.loc[:, TRANSACTION_COLUMNS]
+    transaction_table = transaction_table.loc[:, TRANSACTION_COLUMNS]
 
-    account_transactions["_is_new"] = False
-    new_account_transaction["_is_new"] = True
-    account_transactions = pd.concat(
-        [account_transactions, new_account_transaction], ignore_index=True
+    account_ledger["_is_new_transaction"] = False
+    new_ledger_entry["_is_new_transaction"] = True
+    account_ledger = pd.concat(
+        [account_ledger, new_ledger_entry], ignore_index=True
     )
-    account_transactions["_sort_date"] = pd.to_datetime(
-        account_transactions["date"], format="%Y-%m-%d"
+    account_ledger["_sort_date"] = pd.to_datetime(
+        account_ledger["date"], format="%Y-%m-%d"
     )
-    account_transactions = account_transactions.sort_values(
+    account_ledger = account_ledger.sort_values(
         "_sort_date", kind="stable"
     ).reset_index(drop=True)
-    account_transactions["id"] = [
-        str(index) for index in range(1, len(account_transactions) + 1)
+    account_ledger["id"] = [
+        str(transaction_index)
+        for transaction_index in range(1, len(account_ledger) + 1)
     ]
-    balance = Decimal(account_transactions.iloc[0]["balance"])
-    for index in range(1, len(account_transactions)):
-        balance += Decimal(account_transactions.iloc[index]["amount"])
-        account_transactions.at[index, "balance"] = _format_money(balance)
-    account_transactions = account_transactions.loc[
+    running_balance = Decimal(account_ledger.iloc[0]["balance"])
+    for transaction_index in range(1, len(account_ledger)):
+        running_balance += Decimal(
+            account_ledger.iloc[transaction_index]["amount"]
+        )
+        account_ledger.at[transaction_index, "balance"] = _format_money(
+            running_balance
+        )
+    account_ledger = account_ledger.loc[
         :, ACCOUNT_TRANSACTION_COLUMNS
     ]
 
-    transactions.to_csv(TRANSACTIONS_FILE, index=False)
-    account_transactions.to_csv(account_file, index=False)
+    transaction_table.to_csv(TRANSACTIONS_FILE, index=False)
+    account_ledger.to_csv(account_ledger_file, index=False)
 
     return transaction_id
 
 
 def delete_transaction(transaction_id):
-    transactions = pd.read_csv(
+    transaction_table = pd.read_csv(
         TRANSACTIONS_FILE,
         dtype={
             "id": str,
@@ -508,10 +570,14 @@ def delete_transaction(transaction_id):
             "account": str,
         },
     )
-    transaction = transactions.loc[transactions["id"] == str(transaction_id)].iloc[0]
-    account_file = ACCOUNTS_DIRECTORY / f"{transaction['account']}.csv"
-    account_transactions = pd.read_csv(
-        account_file,
+    transaction_record = transaction_table.loc[
+        transaction_table["id"] == str(transaction_id)
+    ].iloc[0]
+    account_ledger_file = (
+        ACCOUNTS_DIRECTORY / f"{transaction_record['account']}.csv"
+    )
+    account_ledger = pd.read_csv(
+        account_ledger_file,
         dtype={
             "id": str,
             "amount": str,
@@ -521,27 +587,33 @@ def delete_transaction(transaction_id):
         },
     )
 
-    account_transaction_index = account_transactions.index[
-        (account_transactions["amount"] == transaction["amount"])
-        & (account_transactions["date"] == transaction["date"])
-        & (account_transactions["category"] == transaction["category"])
+    ledger_entry_index = account_ledger.index[
+        (account_ledger["amount"] == transaction_record["amount"])
+        & (account_ledger["date"] == transaction_record["date"])
+        & (account_ledger["category"] == transaction_record["category"])
     ][0]
-    account_transactions = account_transactions.drop(
-        account_transaction_index
+    account_ledger = account_ledger.drop(
+        ledger_entry_index
     ).reset_index(drop=True)
-    account_transactions["id"] = [
-        str(index) for index in range(1, len(account_transactions) + 1)
+    account_ledger["id"] = [
+        str(transaction_index)
+        for transaction_index in range(1, len(account_ledger) + 1)
     ]
-    balance = Decimal(account_transactions.iloc[0]["balance"])
-    for index in range(1, len(account_transactions)):
-        balance += Decimal(account_transactions.iloc[index]["amount"])
-        account_transactions.at[index, "balance"] = _format_money(balance)
+    running_balance = Decimal(account_ledger.iloc[0]["balance"])
+    for transaction_index in range(1, len(account_ledger)):
+        running_balance += Decimal(
+            account_ledger.iloc[transaction_index]["amount"]
+        )
+        account_ledger.at[transaction_index, "balance"] = _format_money(
+            running_balance
+        )
 
-    transactions = transactions.loc[
-        transactions["id"] != str(transaction_id)
+    transaction_table = transaction_table.loc[
+        transaction_table["id"] != str(transaction_id)
     ].reset_index(drop=True)
-    transactions["id"] = [
-        str(index) for index in range(1, len(transactions) + 1)
+    transaction_table["id"] = [
+        str(transaction_index)
+        for transaction_index in range(1, len(transaction_table) + 1)
     ]
-    transactions.to_csv(TRANSACTIONS_FILE, index=False)
-    account_transactions.to_csv(account_file, index=False)
+    transaction_table.to_csv(TRANSACTIONS_FILE, index=False)
+    account_ledger.to_csv(account_ledger_file, index=False)

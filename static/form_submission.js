@@ -1,54 +1,56 @@
-async function submitRequest(action, data, fields = []) {
-    if (fields.some((field) => !field.reportValidity())) {
+async function submitRequest(endpoint, payload, formFields = []) {
+    if (formFields.some((formField) => !formField.reportValidity())) {
         return;
     }
 
     try {
-        const response = await fetch(action, {
+        const fetchResponse = await fetch(endpoint, {
             method: "POST",
-            body: JSON.stringify(data),
+            body: JSON.stringify(payload),
             headers: {
                 Accept: "application/json",
                 "Content-Type": "application/json",
             },
         });
 
-        let result;
+        let responseData;
         try {
-            result = await response.json();
+            responseData = await fetchResponse.json();
         } catch {
             alert("提交失败：服务器返回的不是有效 JSON。");
             return;
         }
 
         if (
-            !result ||
-            typeof result.success !== "boolean" ||
-            typeof result.message !== "string"
+            !responseData ||
+            typeof responseData.success !== "boolean" ||
+            typeof responseData.message !== "string"
         ) {
             alert("提交失败：服务器返回的 JSON 格式不正确。");
             return;
         }
 
-        if (!response.ok || !result.success) {
-            alert(result.message);
+        if (!fetchResponse.ok || !responseData.success) {
+            alert(responseData.message);
             return;
         }
 
         if (
-            typeof result.redirect_url !== "string" ||
-            result.redirect_url.length === 0
+            typeof responseData.redirect_url !== "string" ||
+            responseData.redirect_url.length === 0
         ) {
             alert("提交失败：服务器未返回有效的跳转链接。");
             return;
         }
 
-        alert(result.message);
-        window.location.assign(result.redirect_url);
-    } catch (error) {
+        alert(responseData.message);
+        window.location.assign(responseData.redirect_url);
+    } catch (requestError) {
         alert(
             `提交失败：${
-                error instanceof Error ? error.message : "网络请求异常。"
+                requestError instanceof Error
+                    ? requestError.message
+                    : "网络请求异常。"
             }`,
         );
     }
