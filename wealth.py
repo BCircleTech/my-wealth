@@ -303,8 +303,14 @@ def get_converted_asset_totals(target_currency):
         converted_total = (total * exchange_rate).quantize(
             MONEY_PRECISION, rounding=ROUND_HALF_UP
         )
-        converted_monthly_change = (monthly_change * exchange_rate).quantize(
-            MONEY_PRECISION, rounding=ROUND_HALF_UP
+        converted_monthly_income = (
+            asset_total["monthly_income"] * exchange_rate
+        ).quantize(MONEY_PRECISION, rounding=ROUND_HALF_UP)
+        converted_monthly_expense = (
+            asset_total["monthly_expense"] * exchange_rate
+        ).quantize(MONEY_PRECISION, rounding=ROUND_HALF_UP)
+        converted_monthly_change = (
+            converted_monthly_income - converted_monthly_expense
         )
         converted_asset_totals.append(
             {
@@ -314,6 +320,8 @@ def get_converted_asset_totals(target_currency):
                 "monthly_income": asset_total["monthly_income"],
                 "monthly_expense": asset_total["monthly_expense"],
                 "converted_total": converted_total,
+                "converted_monthly_income": converted_monthly_income,
+                "converted_monthly_expense": converted_monthly_expense,
                 "converted_monthly_change": converted_monthly_change,
                 "rate": exchange_rate,
             }
