@@ -61,6 +61,7 @@
                 <tr>
                     <th scope="col">资产</th>
                     <th scope="col">总计</th>
+                    <th scope="col">本月浮动</th>
                     <th scope="col">等值{{ selected_currency }}</th>
                     <th scope="col">汇率</th>
                 </tr>
@@ -70,6 +71,7 @@
                 <tr>
                     <td>{{ item.currency }}</td>
                     <td class="money">{{ "{:,.2f}".format(item.total) }}</td>
+                    <td class="money">{{ "{:,.2f}".format(item.monthly_change) }}</td>
                     <td class="money">
                         {% if item.converted_total is not none %}
                         {{ "{:,.2f}".format(item.converted_total) }}

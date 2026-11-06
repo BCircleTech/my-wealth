@@ -210,9 +210,13 @@ def get_transactions_page(page):
 def _get_asset_totals():
     accounts = pd.read_csv(ACCOUNTS_FILE, dtype={"id": str})
     totals = {
-        currency: Decimal("0.00")
+        currency: {
+            "total": Decimal("0.00"),
+            "month_start_total": Decimal("0.00"),
+        }
         for currency in get_transaction_supported_currencies()
     }
+    month_start = datetime.now().date().replace(day=1)
 
     for account in accounts.to_dict(orient="records"):
         currency = account["currency"]
@@ -221,11 +225,27 @@ def _get_asset_totals():
             dtype={"id": str, "category": str},
         )
         balance = Decimal(str(account_transactions.iloc[-1]["balance"]))
-        totals[currency] += balance
+        transaction_dates = pd.to_datetime(account_transactions["date"])
+        prior_mask = transaction_dates < pd.Timestamp(month_start)
+        if prior_mask.any():
+            latest_prior_index = transaction_dates[prior_mask].iloc[::-1].idxmax()
+            month_start_balance = Decimal(
+                str(account_transactions.loc[latest_prior_index, "balance"])
+            )
+        else:
+            month_start_balance = Decimal(
+                str(account_transactions.iloc[0]["balance"])
+            )
+        totals[currency]["total"] += balance
+        totals[currency]["month_start_total"] += month_start_balance
 
     return [
-        {"currency": currency, "total": total}
-        for currency, total in totals.items()
+        {
+            "currency": currency,
+            "total": values["total"],
+            "month_start_total": values["month_start_total"],
+        }
+        for currency, values in totals.items()
     ]
 
 
@@ -236,13 +256,16 @@ def get_converted_asset_totals(equivalent_currency):
     for item in asset_totals:
         currency = item["currency"]
         total = item["total"]
+        monthly_change = total - item["month_start_total"]
         rate = _get_exchange_rate(currency, equivalent_currency, *latest_rates)
         converted_total = (total * rate).quantize(
             MONEY_PRECISION, rounding=ROUND_HALF_UP
         )
         converted_asset_totals.append(
             {
-                **item,
+                "currency": currency,
+                "total": total,
+                "monthly_change": monthly_change,
                 "converted_total": converted_total,
                 "rate": rate,
             }
