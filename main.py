@@ -137,7 +137,7 @@ def api_move_wealth_account():
 def api_add_wealth_transaction():
     data = request.get_json()
     try:
-        transaction_id = wealth.add_transaction(
+        wealth.add_transaction(
             amount=data.get("amount"),
             transaction_date=data.get("date"),
             category=data.get("category"),
@@ -146,11 +146,10 @@ def api_add_wealth_transaction():
     except ValueError as error:
         return jsonify(success=False, message=str(error)), 400
 
-    last_page = (transaction_id - 1) // wealth.PAGE_SIZE + 1
     return jsonify(
         success=True,
         message="交易录入成功。",
-        redirect_url=url_for("wealth_transactions_page", page=last_page),
+        redirect_url=url_for("wealth_transactions_page"),
     )
 
 
