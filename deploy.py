@@ -1,5 +1,8 @@
+from datetime import datetime
 from pathlib import Path
 import shutil
+
+import migration
 
 
 SOURCE_DIRECTORY = Path(__file__).resolve().parent
@@ -19,10 +22,20 @@ def deploy():
             dirs_exist_ok=True,
         )
 
+    data_directory = DESTINATION / "data"
+    if data_directory.exists():
+        backup_directory = DESTINATION / "data_backup"
+        backup_directory.mkdir(parents=True, exist_ok=True)
+        timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
+        shutil.copytree(data_directory, backup_directory / timestamp)
+
     config_relative_path = Path("data/wealth/wealth_config.json")
     config_destination = DESTINATION / config_relative_path
     config_destination.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(SOURCE_DIRECTORY / config_relative_path, config_destination)
+
+    migration.migrate_data(DESTINATION)
+    shutil.copy2(SOURCE_DIRECTORY / "VERSION", DESTINATION / "VERSION")
 
     print(f"Deployment files copied to: {DESTINATION}")
 
