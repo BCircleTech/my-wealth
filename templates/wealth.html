@@ -30,8 +30,28 @@
         <table border="1">
             <thead>
                 <tr>
-                    <th scope="col">
-                        总资产
+                    <th scope="col">币种</th>
+                    <th scope="col">总资产</th>
+                    <th scope="col">本月总浮动</th>
+                    <th scope="col">本月总浮动百分比</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% set totals = namespace(converted=0, monthly_change=0) %}
+                {% for item in asset_totals %}
+                    {% if totals.converted is none or item.converted_total is none %}
+                        {% set totals.converted = none %}
+                    {% else %}
+                        {% set totals.converted = totals.converted + item.converted_total %}
+                    {% endif %}
+                    {% if totals.monthly_change is none or item.converted_monthly_change is none %}
+                        {% set totals.monthly_change = none %}
+                    {% else %}
+                        {% set totals.monthly_change = totals.monthly_change + item.converted_monthly_change %}
+                    {% endif %}
+                {% endfor %}
+                <tr>
+                    <td>
                         <select aria-label="选择币种"
                                 onchange="window.location.href='{{ url_for('wealth_page') }}?currency=' + encodeURIComponent(this.value)">
                             {% for currency in statistics_currencies %}
@@ -41,16 +61,31 @@
                             </option>
                             {% endfor %}
                         </select>
-                    </th>
-                </tr>
-            </thead>
-            <tbody>
-                {% set totals = namespace(converted=0) %}
-                {% for item in asset_totals %}
-                    {% set totals.converted = totals.converted + item.converted_total %}
-                {% endfor %}
-                <tr>
+                    </td>
+                    {% if totals.converted is not none %}
                     <td class="money">{{ "{:,.2f}".format(totals.converted) }}</td>
+                    {% else %}
+                    <td>不可用</td>
+                    {% endif %}
+                    {% if totals.monthly_change is not none %}
+                    <td class="money">{{ "{:,.2f}".format(totals.monthly_change) }}</td>
+                    {% else %}
+                    <td>不可用</td>
+                    {% endif %}
+                    {% if totals.converted is not none
+                        and totals.monthly_change is not none %}
+                    <td class="money">
+                        {% if totals.monthly_change == 0 %}
+                        0.00%
+                        {% elif totals.converted - totals.monthly_change != 0 %}
+                        {{ "{:,.2f}%".format(totals.monthly_change / (totals.converted - totals.monthly_change) * 100) }}
+                        {% else %}
+                        &#8734;%
+                        {% endif %}
+                    </td>
+                    {% else %}
+                    <td>不可用</td>
+                    {% endif %}
                 </tr>
             </tbody>
         </table>
