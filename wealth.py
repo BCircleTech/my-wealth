@@ -261,12 +261,16 @@ def get_converted_asset_totals(equivalent_currency):
         converted_total = (total * rate).quantize(
             MONEY_PRECISION, rounding=ROUND_HALF_UP
         )
+        converted_monthly_change = (monthly_change * rate).quantize(
+            MONEY_PRECISION, rounding=ROUND_HALF_UP
+        )
         converted_asset_totals.append(
             {
                 "currency": currency,
                 "total": total,
                 "monthly_change": monthly_change,
                 "converted_total": converted_total,
+                "converted_monthly_change": converted_monthly_change,
                 "rate": rate,
             }
         )
