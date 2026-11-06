@@ -291,42 +291,61 @@ def _get_asset_totals():
 
 def get_converted_asset_totals(target_currency):
     asset_totals = _get_asset_totals()
-    latest_rates = _read_latest_exchange_rates()
-    converted_asset_totals = []
-    for asset_total in asset_totals:
-        source_currency = asset_total["currency"]
-        total = asset_total["total"]
-        monthly_change = total - asset_total["opening_balance"]
-        exchange_rate = _get_exchange_rate(
-            source_currency, target_currency, *latest_rates
-        )
-        converted_total = (total * exchange_rate).quantize(
-            MONEY_PRECISION, rounding=ROUND_HALF_UP
-        )
-        converted_monthly_income = (
-            asset_total["monthly_income"] * exchange_rate
-        ).quantize(MONEY_PRECISION, rounding=ROUND_HALF_UP)
-        converted_monthly_expense = (
-            asset_total["monthly_expense"] * exchange_rate
-        ).quantize(MONEY_PRECISION, rounding=ROUND_HALF_UP)
-        converted_monthly_change = (
-            converted_monthly_income - converted_monthly_expense
-        )
-        converted_asset_totals.append(
+    try:
+        latest_rates = _read_latest_exchange_rates()
+        converted_asset_totals = []
+        for asset_total in asset_totals:
+            source_currency = asset_total["currency"]
+            total = asset_total["total"]
+            monthly_change = total - asset_total["opening_balance"]
+            exchange_rate = _get_exchange_rate(
+                source_currency, target_currency, *latest_rates
+            )
+            converted_total = (total * exchange_rate).quantize(
+                MONEY_PRECISION, rounding=ROUND_HALF_UP
+            )
+            converted_monthly_income = (
+                asset_total["monthly_income"] * exchange_rate
+            ).quantize(MONEY_PRECISION, rounding=ROUND_HALF_UP)
+            converted_monthly_expense = (
+                asset_total["monthly_expense"] * exchange_rate
+            ).quantize(MONEY_PRECISION, rounding=ROUND_HALF_UP)
+            converted_monthly_change = (
+                converted_monthly_income - converted_monthly_expense
+            )
+            converted_asset_totals.append(
+                {
+                    "currency": source_currency,
+                    "total": total,
+                    "monthly_change": monthly_change,
+                    "monthly_income": asset_total["monthly_income"],
+                    "monthly_expense": asset_total["monthly_expense"],
+                    "converted_total": converted_total,
+                    "converted_monthly_income": converted_monthly_income,
+                    "converted_monthly_expense": converted_monthly_expense,
+                    "converted_monthly_change": converted_monthly_change,
+                    "rate": exchange_rate,
+                }
+            )
+        return converted_asset_totals
+    except Exception:
+        return [
             {
-                "currency": source_currency,
-                "total": total,
-                "monthly_change": monthly_change,
+                "currency": asset_total["currency"],
+                "total": asset_total["total"],
+                "monthly_change": (
+                    asset_total["total"] - asset_total["opening_balance"]
+                ),
                 "monthly_income": asset_total["monthly_income"],
                 "monthly_expense": asset_total["monthly_expense"],
-                "converted_total": converted_total,
-                "converted_monthly_income": converted_monthly_income,
-                "converted_monthly_expense": converted_monthly_expense,
-                "converted_monthly_change": converted_monthly_change,
-                "rate": exchange_rate,
+                "converted_total": None,
+                "converted_monthly_income": None,
+                "converted_monthly_expense": None,
+                "converted_monthly_change": None,
+                "rate": None,
             }
-        )
-    return converted_asset_totals
+            for asset_total in asset_totals
+        ]
 
 
 # Functions called by API routes.
