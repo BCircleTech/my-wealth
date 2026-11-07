@@ -297,7 +297,9 @@ def get_converted_asset_totals(target_currency):
         for asset_total in asset_totals:
             source_currency = asset_total["currency"]
             total = asset_total["total"]
-            monthly_change = total - asset_total["opening_balance"]
+            monthly_change = (
+                asset_total["monthly_income"] - asset_total["monthly_expense"]
+            )
             exchange_rate = _get_exchange_rate(
                 source_currency, target_currency, *latest_rates
             )
@@ -334,7 +336,7 @@ def get_converted_asset_totals(target_currency):
                 "currency": asset_total["currency"],
                 "total": asset_total["total"],
                 "monthly_change": (
-                    asset_total["total"] - asset_total["opening_balance"]
+                    asset_total["monthly_income"] - asset_total["monthly_expense"]
                 ),
                 "monthly_income": asset_total["monthly_income"],
                 "monthly_expense": asset_total["monthly_expense"],

@@ -35,7 +35,6 @@
                     <th scope="col">本月总收入</th>
                     <th scope="col">本月总支出</th>
                     <th scope="col">本月总盈亏</th>
-                    <th scope="col">本月总盈亏百分比</th>
                 </tr>
             </thead>
             <tbody>
@@ -91,20 +90,6 @@
                     {% endif %}
                     {% if aggregate_totals.monthly_change is not none %}
                     <td class="money">{{ "{:,.2f}".format(aggregate_totals.monthly_change) }}</td>
-                    {% else %}
-                    <td>不可用</td>
-                    {% endif %}
-                    {% if aggregate_totals.converted is not none
-                        and aggregate_totals.monthly_change is not none %}
-                    <td class="money">
-                        {% if aggregate_totals.monthly_change == 0 %}
-                        0.00%
-                        {% elif aggregate_totals.converted - aggregate_totals.monthly_change != 0 %}
-                        {{ "{:,.2f}%".format(aggregate_totals.monthly_change / (aggregate_totals.converted - aggregate_totals.monthly_change) * 100) }}
-                        {% else %}
-                        &#8734;%
-                        {% endif %}
-                    </td>
                     {% else %}
                     <td>不可用</td>
                     {% endif %}
