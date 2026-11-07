@@ -10,7 +10,6 @@
 </head>
 <body>
     {% set category_type_names = {"-": "支出", "+": "收入"} %}
-    {% set statistics_inclusion_labels = {"true": "是", "false": "否"} %}
     <nav aria-label="面包屑导航">
         <ol>
             <li><a href="{{ url_for('index') }}">个人中心</a></li>
@@ -69,7 +68,7 @@
                     <td>{{ category.name }}</td>
                     <td>{{ category_type_names.get(category.type, category.type) }}</td>
                     <td>
-                        {{ statistics_inclusion_labels.get(category.include_in_statistics, category.include_in_statistics) }}
+                        {{ "是" if category.include_in_statistics else "否" }}
                     </td>
                     <td>
                         {% if category.id|string != "1" %}
@@ -108,7 +107,7 @@
                 {
                     name: form_fields[0].value,
                     type: form_fields[1].value,
-                    include_in_statistics: form_fields[2].value,
+                    include_in_statistics: form_fields[2].value === "true",
                 },
                 form_fields,
             );

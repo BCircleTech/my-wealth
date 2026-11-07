@@ -27,6 +27,9 @@
                     <th scope="col">日期</th>
                     <th scope="col">类别</th>
                     <th scope="col">账户</th>
+                    <th class="related-transaction-column" scope="col" hidden>关联金额</th>
+                    <th class="related-transaction-column" scope="col" hidden>关联类别</th>
+                    <th class="related-transaction-column" scope="col" hidden>关联账户</th>
                     <th scope="col">操作</th>
                 </tr>
             </thead>
@@ -37,12 +40,29 @@
                     <td>
                         <select id="new-transaction-category" required>
                             {% for category in categories %}
-                            <option value="{{ category.id }}">{{ category_type_names.get(category.type, category.type) }}-{{ category.name }}</option>
+                            <option value="{{ category.id }}" data-include-in-statistics="{{ category.include_in_statistics|string|lower }}">{{ category_type_names.get(category.type, category.type) }}-{{ category.name }}</option>
                             {% endfor %}
                         </select>
                     </td>
                     <td>
                         <select id="new-transaction-account" required>
+                            {% for account in accounts %}
+                            <option value="{{ account.id }}">
+                                {{ account.id }}-{{ account.institution }}-{{ account.account_name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </td>
+                    <td class="related-transaction-column" hidden><input id="new-transaction-related-amount" type="number" min="0" step="0.01" required></td>
+                    <td class="related-transaction-column" hidden>
+                        <select id="new-transaction-related-category" required>
+                            {% for category in categories %}
+                            <option value="{{ category.id }}" data-include-in-statistics="{{ category.include_in_statistics|string|lower }}">{{ category_type_names.get(category.type, category.type) }}-{{ category.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </td>
+                    <td class="related-transaction-column" hidden>
+                        <select id="new-transaction-related-account" required>
                             {% for account in accounts %}
                             <option value="{{ account.id }}">
                                 {{ account.id }}-{{ account.institution }}-{{ account.account_name }}
@@ -123,6 +143,9 @@
                 document.getElementById("new-transaction-date"),
                 document.getElementById("new-transaction-category"),
                 document.getElementById("new-transaction-account"),
+                document.getElementById("new-transaction-related-amount"),
+                document.getElementById("new-transaction-related-category"),
+                document.getElementById("new-transaction-related-account"),
             ];
             await submitRequest(
                 "{{ url_for('api_add_wealth_transaction') }}",
@@ -131,10 +154,42 @@
                     date: form_fields[1].value,
                     category: form_fields[2].value,
                     account: form_fields[3].value,
+                    related_amount: form_fields[4].value,
+                    related_category: form_fields[5].value,
+                    related_account: form_fields[6].value,
                 },
                 form_fields,
             );
         }
+
+        const transactionCategory = document.getElementById("new-transaction-category");
+        const relatedTransactionFields = document.querySelectorAll(
+            ".related-transaction-column",
+        );
+        const relatedTransactionInputs = [
+            document.getElementById("new-transaction-related-amount"),
+            document.getElementById("new-transaction-related-category"),
+            document.getElementById("new-transaction-related-account"),
+        ];
+
+        function updateRelatedTransactionVisibility() {
+            const selectedCategory = transactionCategory.selectedOptions[0];
+            const showRelatedFields =
+                selectedCategory.dataset.includeInStatistics === "false";
+
+            relatedTransactionFields.forEach((field) => {
+                field.hidden = !showRelatedFields;
+            });
+            relatedTransactionInputs.forEach((input) => {
+                input.required = showRelatedFields;
+            });
+        }
+
+        transactionCategory.addEventListener(
+            "change",
+            updateRelatedTransactionVisibility,
+        );
+        updateRelatedTransactionVisibility();
 
         async function deleteWealthTransaction(transactionId) {
             await submitRequest(

@@ -172,9 +172,7 @@ def get_account_transactions_page(account_id, page_number):
 
 
 def get_categories_page(page_number):
-    category_table = pd.read_csv(
-        CATEGORIES_FILE, dtype={"id": str, "include_in_statistics": str}
-    )
+    category_table = pd.read_csv(CATEGORIES_FILE, dtype={"id": str})
     total_pages = (len(category_table) + PAGE_SIZE - 1) // PAGE_SIZE
     current_page = min(max(page_number, 1), max(total_pages, 1))
     start_index = (current_page - 1) * PAGE_SIZE
@@ -226,12 +224,12 @@ def _get_asset_totals():
     }
     month_start_date = datetime.now().date().replace(day=1)
     category_records = pd.read_csv(
-        CATEGORIES_FILE, dtype={"id": str, "include_in_statistics": str}
+        CATEGORIES_FILE, dtype={"id": str}
     ).to_dict(orient="records")
     included_categories_by_id = {
         category_record["id"]: category_record
         for category_record in category_records
-        if str(category_record["include_in_statistics"]).lower() == "true"
+        if category_record["include_in_statistics"]
     }
 
     for account_record in account_table.to_dict(orient="records"):
@@ -378,9 +376,7 @@ def add_account(
 
 
 def add_category(name, category_type, include_in_statistics):
-    categories = pd.read_csv(
-        CATEGORIES_FILE, dtype={"id": str, "include_in_statistics": str}
-    )
+    categories = pd.read_csv(CATEGORIES_FILE, dtype={"id": str})
     next_id = _next_id(categories)
     new_category = pd.DataFrame(
         [
@@ -400,9 +396,7 @@ def add_category(name, category_type, include_in_statistics):
 
 
 def move_category(category_id):
-    category_table = pd.read_csv(
-        CATEGORIES_FILE, dtype={"id": str, "include_in_statistics": str}
-    )
+    category_table = pd.read_csv(CATEGORIES_FILE, dtype={"id": str})
     category_id = str(category_id)
     previous_category_id = str(int(category_id) - 1)
     category_id_mapping = {
@@ -464,7 +458,7 @@ def move_account(account_id):
     return int(previous_account_id)
 
 
-def add_transaction(amount, transaction_date, category, account_id):
+def _add_transaction(amount, transaction_date, category, account_id):
     parsed_transaction_date = pd.to_datetime(
         transaction_date, format="%Y-%m-%d"
     )
@@ -573,6 +567,45 @@ def add_transaction(amount, transaction_date, category, account_id):
     transaction_table.to_csv(TRANSACTIONS_FILE, index=False)
     account_ledger.to_csv(account_ledger_file, index=False)
 
+    return transaction_id
+
+
+def add_transaction(
+    amount,
+    transaction_date,
+    category,
+    account_id,
+    related_amount=None,
+    related_category=None,
+    related_account=None,
+):
+    categories_by_id = {
+        str(category_record["id"]): category_record
+        for category_record in get_category_options()
+    }
+    category_record = categories_by_id[str(category)]
+
+    if category_record["include_in_statistics"]:
+        return _add_transaction(
+            amount, transaction_date, category, account_id
+        )
+
+    related_category_record = categories_by_id[str(related_category)]
+    if related_category_record["include_in_statistics"]:
+        raise ValueError("关联类别必须是非统计类别。")
+
+    transaction_id = _add_transaction(
+        amount,
+        transaction_date,
+        category,
+        account_id,
+    )
+    _add_transaction(
+        related_amount,
+        transaction_date,
+        related_category,
+        related_account,
+    )
     return transaction_id
 
 

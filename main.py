@@ -145,6 +145,9 @@ def api_add_wealth_transaction():
             transaction_date=request_data.get("date"),
             category=request_data.get("category"),
             account_id=request_data.get("account"),
+            related_amount=request_data.get("related_amount"),
+            related_category=request_data.get("related_category"),
+            related_account=request_data.get("related_account"),
         )
     except ValueError as validation_error:
         return jsonify(success=False, message=str(validation_error)), 400
