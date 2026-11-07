@@ -38,7 +38,7 @@
                 </tr>
             </thead>
             <tbody>
-                {% set aggregate_totals = namespace(converted=0, monthly_income=0, monthly_expense=0, monthly_change=0) %}
+                {% set aggregate_totals = namespace(converted=0, monthly_income=0, monthly_expense=0) %}
                 {% for currency_total in asset_totals %}
                     {% if aggregate_totals.converted is none or currency_total.converted_total is none %}
                         {% set aggregate_totals.converted = none %}
@@ -54,11 +54,6 @@
                         {% set aggregate_totals.monthly_expense = none %}
                     {% else %}
                         {% set aggregate_totals.monthly_expense = aggregate_totals.monthly_expense + currency_total.converted_monthly_expense %}
-                    {% endif %}
-                    {% if aggregate_totals.monthly_change is none or currency_total.converted_monthly_change is none %}
-                        {% set aggregate_totals.monthly_change = none %}
-                    {% else %}
-                        {% set aggregate_totals.monthly_change = aggregate_totals.monthly_change + currency_total.converted_monthly_change %}
                     {% endif %}
                 {% endfor %}
                 <tr>
@@ -88,8 +83,8 @@
                     {% else %}
                     <td>不可用</td>
                     {% endif %}
-                    {% if aggregate_totals.monthly_change is not none %}
-                    <td class="money">{{ "{:,.2f}".format(aggregate_totals.monthly_change) }}</td>
+                    {% if aggregate_totals.monthly_income is not none and aggregate_totals.monthly_expense is not none %}
+                    <td class="money">{{ "{:,.2f}".format(aggregate_totals.monthly_income - aggregate_totals.monthly_expense) }}</td>
                     {% else %}
                     <td>不可用</td>
                     {% endif %}
@@ -120,7 +115,7 @@
                     <td class="money">{{ "{:,.2f}".format(currency_total.total) }}</td>
                     <td class="money">{{ "{:,.2f}".format(currency_total.monthly_income) }}</td>
                     <td class="money">{{ "{:,.2f}".format(currency_total.monthly_expense) }}</td>
-                    <td class="money">{{ "{:,.2f}".format(currency_total.monthly_change) }}</td>
+                    <td class="money">{{ "{:,.2f}".format(currency_total.monthly_income - currency_total.monthly_expense) }}</td>
                     <td class="money">
                         {% if currency_total.converted_total is not none %}
                         {{ "{:,.2f}".format(currency_total.converted_total) }}
@@ -143,8 +138,8 @@
                         {% endif %}
                     </td>
                     <td class="money">
-                        {% if currency_total.converted_monthly_change is not none %}
-                        {{ "{:,.2f}".format(currency_total.converted_monthly_change) }}
+                        {% if currency_total.converted_monthly_income is not none and currency_total.converted_monthly_expense is not none %}
+                        {{ "{:,.2f}".format(currency_total.converted_monthly_income - currency_total.converted_monthly_expense) }}
                         {% else %}
                         不可用
                         {% endif %}
