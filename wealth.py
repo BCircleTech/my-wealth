@@ -375,6 +375,18 @@ def add_account(
     return next_id
 
 
+def update_account(account_id, account_name, currency, institution):
+    accounts = pd.read_csv(ACCOUNTS_FILE, dtype={"id": str})
+    account_mask = accounts["id"] == str(account_id)
+    accounts.loc[account_mask, ["account_name", "currency", "institution"]] = [
+        account_name,
+        currency,
+        institution,
+    ]
+    accounts.to_csv(ACCOUNTS_FILE, index=False)
+    return account_id
+
+
 def add_category(name, category_type, include_in_statistics):
     categories = pd.read_csv(CATEGORIES_FILE, dtype={"id": str})
     next_id = _next_id(categories)

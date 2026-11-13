@@ -50,6 +50,7 @@ def wealth_account_transactions_page(account_id):
         **page_data,
         categories=wealth.get_category_options(),
         accounts=wealth.get_transaction_account_options(),
+        currencies=wealth.get_transaction_supported_currencies(),
     )
 
 
@@ -91,6 +92,24 @@ def api_add_wealth_account():
         success=True,
         message="账户录入成功。",
         redirect_url=url_for("wealth_accounts_page", page=last_page),
+    )
+
+
+@app.post("/api/wealth/accounts/update")
+def api_update_wealth_account():
+    request_data = request.get_json()
+    account_id = wealth.update_account(
+        account_id=request_data.get("account_id"),
+        account_name=request_data.get("account_name"),
+        currency=request_data.get("currency"),
+        institution=request_data.get("institution"),
+    )
+    return jsonify(
+        success=True,
+        message="账户信息修改成功。",
+        redirect_url=url_for(
+            "wealth_account_transactions_page", account_id=account_id
+        ),
     )
 
 

@@ -6,6 +6,7 @@
     <title>账户明细</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
     <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}" type="image/png">
+    <script src="{{ url_for('static', filename='form_submission.js') }}" defer></script>
 </head>
 <body>
     {% set category_type_names = {"-": "支出", "+": "收入"} %}
@@ -21,13 +22,34 @@
         </ol>
     </nav>
     <div>
-        {% set account_label = namespace(value=account_id) %}
-        {% for account in accounts %}
-        {% if account.id|string == account_id|string %}
-        {% set account_label.value = account.id|string ~ "-" ~ account.institution ~ "-" ~ account.account_name %}
-        {% endif %}
-        {% endfor %}
-        {{ account_label.value }}
+        <table border="1">
+            <thead>
+                <tr>
+                    <th scope="col">账户名称</th>
+                    <th scope="col">币种</th>
+                    <th scope="col">机构</th>
+                    <th scope="col">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for account in accounts %}
+                {% if account.id|string == account_id|string %}
+                <tr>
+                    <td><input id="account-name" type="text" pattern="[^\-]*" title="不能包含 '-'" value="{{ account.account_name }}" required></td>
+                    <td>
+                        <select id="account-currency" required>
+                            {% for currency in currencies %}
+                            <option value="{{ currency }}" {% if currency == account.currency %}selected{% endif %}>{{ currency }}</option>
+                            {% endfor %}
+                        </select>
+                    </td>
+                    <td><input id="account-institution" type="text" pattern="[^\-]*" title="不能包含 '-'" value="{{ account.institution }}" required></td>
+                    <td><button type="button" onclick="updateWealthAccount()">修改</button></td>
+                </tr>
+                {% endif %}
+                {% endfor %}
+            </tbody>
+        </table>
     </div>
     <div>
         <table border="1">
@@ -74,5 +96,24 @@
             {% if current_page >= total_pages %}disabled{% endif %}>&gt;</button>
     </div>
     {% endif %}
+    <script>
+        async function updateWealthAccount() {
+            const form_fields = [
+                document.getElementById("account-name"),
+                document.getElementById("account-currency"),
+                document.getElementById("account-institution"),
+            ];
+            await submitRequest(
+                "{{ url_for('api_update_wealth_account') }}",
+                {
+                    account_id: {{ account_id|tojson }},
+                    account_name: form_fields[0].value,
+                    currency: form_fields[1].value,
+                    institution: form_fields[2].value,
+                },
+                form_fields,
+            );
+        }
+    </script>
 </body>
 </html>
