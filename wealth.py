@@ -227,6 +227,8 @@ def _get_asset_totals():
             "opening_balance": Decimal("0.00"),
             "monthly_income": Decimal("0.00"),
             "monthly_expense": Decimal("0.00"),
+            "monthly_profit": Decimal("0.00"),
+            "monthly_loss": Decimal("0.00"),
         }
         for currency in get_transaction_supported_currencies()
     }
@@ -234,11 +236,14 @@ def _get_asset_totals():
     category_records = pd.read_csv(
         CATEGORIES_FILE, dtype={"id": str}
     ).to_dict(orient="records")
-    included_categories_by_id = {
+    statistics_categories_by_id = {
         category_record["id"]: category_record
         for category_record in category_records
         if category_record["include_in_statistics"]
-        == CATEGORY_STATISTICS_NON_INVESTMENT
+        in (
+            CATEGORY_STATISTICS_NON_INVESTMENT,
+            CATEGORY_STATISTICS_INVESTMENT,
+        )
     }
 
     for account_record in account_table.to_dict(orient="records"):
@@ -273,16 +278,29 @@ def _get_asset_totals():
             ["amount", "category"],
         ]
         for monthly_transaction in monthly_transactions.to_dict(orient="records"):
-            category_record = included_categories_by_id.get(
+            category_record = statistics_categories_by_id.get(
                 monthly_transaction["category"]
             )
             if category_record is None:
                 continue
             transaction_amount = abs(Decimal(str(monthly_transaction["amount"])))
             if category_record["type"] == "+":
-                currency_totals[currency]["monthly_income"] += transaction_amount
+                statistics_column = (
+                    "monthly_income"
+                    if category_record["include_in_statistics"]
+                    == CATEGORY_STATISTICS_NON_INVESTMENT
+                    else "monthly_profit"
+                )
             elif category_record["type"] == "-":
-                currency_totals[currency]["monthly_expense"] += transaction_amount
+                statistics_column = (
+                    "monthly_expense"
+                    if category_record["include_in_statistics"]
+                    == CATEGORY_STATISTICS_NON_INVESTMENT
+                    else "monthly_loss"
+                )
+            else:
+                continue
+            currency_totals[currency][statistics_column] += transaction_amount
 
     return [
         {
@@ -291,6 +309,8 @@ def _get_asset_totals():
             "opening_balance": totals_by_currency["opening_balance"],
             "monthly_income": totals_by_currency["monthly_income"],
             "monthly_expense": totals_by_currency["monthly_expense"],
+            "monthly_profit": totals_by_currency["monthly_profit"],
+            "monthly_loss": totals_by_currency["monthly_loss"],
         }
         for currency, totals_by_currency in currency_totals.items()
     ]
@@ -316,15 +336,25 @@ def get_converted_asset_totals(target_currency):
             converted_monthly_expense = (
                 asset_total["monthly_expense"] * exchange_rate
             ).quantize(MONEY_PRECISION, rounding=ROUND_HALF_UP)
+            converted_monthly_profit = (
+                asset_total["monthly_profit"] * exchange_rate
+            ).quantize(MONEY_PRECISION, rounding=ROUND_HALF_UP)
+            converted_monthly_loss = (
+                asset_total["monthly_loss"] * exchange_rate
+            ).quantize(MONEY_PRECISION, rounding=ROUND_HALF_UP)
             converted_asset_totals.append(
                 {
                     "currency": source_currency,
                     "total": total,
                     "monthly_income": asset_total["monthly_income"],
                     "monthly_expense": asset_total["monthly_expense"],
+                    "monthly_profit": asset_total["monthly_profit"],
+                    "monthly_loss": asset_total["monthly_loss"],
                     "converted_total": converted_total,
                     "converted_monthly_income": converted_monthly_income,
                     "converted_monthly_expense": converted_monthly_expense,
+                    "converted_monthly_profit": converted_monthly_profit,
+                    "converted_monthly_loss": converted_monthly_loss,
                     "rate": exchange_rate,
                 }
             )
@@ -336,9 +366,13 @@ def get_converted_asset_totals(target_currency):
                 "total": asset_total["total"],
                 "monthly_income": asset_total["monthly_income"],
                 "monthly_expense": asset_total["monthly_expense"],
+                "monthly_profit": asset_total["monthly_profit"],
+                "monthly_loss": asset_total["monthly_loss"],
                 "converted_total": None,
                 "converted_monthly_income": None,
                 "converted_monthly_expense": None,
+                "converted_monthly_profit": None,
+                "converted_monthly_loss": None,
                 "rate": None,
             }
             for asset_total in asset_totals

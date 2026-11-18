@@ -66,7 +66,11 @@
                 {% for transaction in transactions %}
                 <tr>
                     <td>{{ transaction.id }}</td>
-                    <td class="money">{% if transaction.amount != "" %}{{ "{:,.2f}".format(transaction.amount) }}{% endif %}</td>
+                    <td class="money">
+                        {% if transaction.amount != "" %}
+                        {{ "{:,.2f}".format(transaction.amount) }}
+                        {% endif %}
+                    </td>
                     <td>{{ transaction.date }}</td>
                     {% set category_label = namespace(value=transaction.category) %}
                     {% for category in categories %}
