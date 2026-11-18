@@ -32,9 +32,11 @@
                 <tr>
                     <th scope="col">币种</th>
                     <th scope="col">总资产</th>
-                    <th scope="col">本月总收入</th>
-                    <th scope="col">本月总支出</th>
-                    <th scope="col">本月总盈亏</th>
+                    <th scope="col">月收入</th>
+                    <th scope="col">月支出</th>
+                    <th scope="col">月盈利</th>
+                    <th scope="col">月亏损</th>
+                    <th scope="col">月结余</th>
                 </tr>
             </thead>
             <tbody>
@@ -83,6 +85,8 @@
                     {% else %}
                     <td>不可用</td>
                     {% endif %}
+                    <td></td>
+                    <td></td>
                     {% if aggregate_totals.monthly_income is not none and aggregate_totals.monthly_expense is not none %}
                     <td class="money">{{ "{:,.2f}".format(aggregate_totals.monthly_income - aggregate_totals.monthly_expense) }}</td>
                     {% else %}
@@ -98,13 +102,17 @@
                 <tr>
                     <th scope="col">资产</th>
                     <th scope="col">总计</th>
-                    <th scope="col">本月收入</th>
-                    <th scope="col">本月支出</th>
-                    <th scope="col">本月盈亏</th>
+                    <th scope="col">月收入</th>
+                    <th scope="col">月支出</th>
+                    <th scope="col">月盈利</th>
+                    <th scope="col">月亏损</th>
+                    <th scope="col">月结余</th>
                     <th scope="col">总计/{{ selected_currency }}</th>
-                    <th scope="col">本月收入/{{ selected_currency }}</th>
-                    <th scope="col">本月支出/{{ selected_currency }}</th>
-                    <th scope="col">本月盈亏/{{ selected_currency }}</th>
+                    <th scope="col">月收入/{{ selected_currency }}</th>
+                    <th scope="col">月支出/{{ selected_currency }}</th>
+                    <th scope="col">月盈利/{{ selected_currency }}</th>
+                    <th scope="col">月亏损/{{ selected_currency }}</th>
+                    <th scope="col">月结余/{{ selected_currency }}</th>
                     <th scope="col">汇率/{{ selected_currency }}</th>
                 </tr>
             </thead>
@@ -115,6 +123,8 @@
                     <td class="money">{{ "{:,.2f}".format(currency_total.total) }}</td>
                     <td class="money">{{ "{:,.2f}".format(currency_total.monthly_income) }}</td>
                     <td class="money">{{ "{:,.2f}".format(currency_total.monthly_expense) }}</td>
+                    <td></td>
+                    <td></td>
                     <td class="money">{{ "{:,.2f}".format(currency_total.monthly_income - currency_total.monthly_expense) }}</td>
                     <td class="money">
                         {% if currency_total.converted_total is not none %}
@@ -137,6 +147,8 @@
                         不可用
                         {% endif %}
                     </td>
+                    <td></td>
+                    <td></td>
                     <td class="money">
                         {% if currency_total.converted_monthly_income is not none and currency_total.converted_monthly_expense is not none %}
                         {{ "{:,.2f}".format(currency_total.converted_monthly_income - currency_total.converted_monthly_expense) }}

@@ -40,7 +40,7 @@
                     <td>
                         <select id="new-transaction-category" required>
                             {% for category in categories %}
-                            <option value="{{ category.id }}" data-include-in-statistics="{{ category.include_in_statistics|string|lower }}">{{ category_type_names.get(category.type, category.type) }}-{{ category.name }}</option>
+                            <option value="{{ category.id }}" data-statistics-type="{{ category.include_in_statistics }}">{{ category_type_names.get(category.type, category.type) }}-{{ category.name }}</option>
                             {% endfor %}
                         </select>
                     </td>
@@ -57,7 +57,7 @@
                     <td class="related-transaction-column" hidden>
                         <select id="new-transaction-related-category" required>
                             {% for category in categories %}
-                            <option value="{{ category.id }}" data-include-in-statistics="{{ category.include_in_statistics|string|lower }}">{{ category_type_names.get(category.type, category.type) }}-{{ category.name }}</option>
+                            <option value="{{ category.id }}" data-statistics-type="{{ category.include_in_statistics }}">{{ category_type_names.get(category.type, category.type) }}-{{ category.name }}</option>
                             {% endfor %}
                         </select>
                     </td>
@@ -175,7 +175,7 @@
         function updateRelatedTransactionVisibility() {
             const selectedCategory = transactionCategory.selectedOptions[0];
             const showRelatedFields =
-                selectedCategory.dataset.includeInStatistics === "false";
+                selectedCategory.dataset.statisticsType === "excluded";
 
             relatedTransactionFields.forEach((field) => {
                 field.hidden = !showRelatedFields;

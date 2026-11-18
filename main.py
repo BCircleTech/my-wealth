@@ -119,7 +119,7 @@ def api_add_wealth_category():
     category_id = wealth.add_category(
         name=request_data.get("name"),
         category_type=request_data.get("type"),
-        include_in_statistics=request_data.get("include_in_statistics"),
+        statistics_type=request_data.get("statistics_type"),
     )
     last_page = (category_id - 1) // wealth.PAGE_SIZE + 1
     return jsonify(

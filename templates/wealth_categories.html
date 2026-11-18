@@ -25,7 +25,7 @@
                 <tr>
                     <th scope="col">名称</th>
                     <th scope="col">收支</th>
-                    <th scope="col">计入盈亏统计</th>
+                    <th scope="col">统计类别</th>
                     <th scope="col">操作</th>
                 </tr>
             </thead>
@@ -40,9 +40,10 @@
                         </select>
                     </td>
                     <td>
-                        <select id="new-category-include-in-statistics" required>
-                            <option value="true">是</option>
-                            <option value="false">否</option>
+                        <select id="new-category-statistics-type" required>
+                            <option value="excluded">不计入</option>
+                            <option value="non_investment">非投资</option>
+                            <option value="investment">投资</option>
                         </select>
                     </td>
                     <td><button type="button" onclick="submitNewCategory()">提交</button></td>
@@ -57,7 +58,7 @@
                     <th scope="col">ID</th>
                     <th scope="col">名称</th>
                     <th scope="col">收支</th>
-                    <th scope="col">计入盈亏统计</th>
+                    <th scope="col">统计类别</th>
                     <th scope="col">操作</th>
                 </tr>
             </thead>
@@ -68,7 +69,15 @@
                     <td>{{ category.name }}</td>
                     <td>{{ category_type_names.get(category.type, category.type) }}</td>
                     <td>
-                        {{ "是" if category.include_in_statistics else "否" }}
+                        {% if category.include_in_statistics == "excluded" %}
+                        不计入
+                        {% elif category.include_in_statistics == "non_investment" %}
+                        非投资
+                        {% elif category.include_in_statistics == "investment" %}
+                        投资
+                        {% else %}
+                        {{ category.include_in_statistics }}
+                        {% endif %}
                     </td>
                     <td>
                         {% if category.id|string != "1" %}
@@ -100,14 +109,14 @@
             const form_fields = [
                 document.getElementById("new-category-name"),
                 document.getElementById("new-category-type"),
-                document.getElementById("new-category-include-in-statistics"),
+                document.getElementById("new-category-statistics-type"),
             ];
             await submitRequest(
                 "{{ url_for('api_add_wealth_category') }}",
                 {
                     name: form_fields[0].value,
                     type: form_fields[1].value,
-                    include_in_statistics: form_fields[2].value === "true",
+                    statistics_type: form_fields[2].value,
                 },
                 form_fields,
             );

@@ -20,6 +20,14 @@ ACCOUNT_COLUMNS = ("id", "account_name", "currency", "institution")
 ACCOUNT_TRANSACTION_COLUMNS = ("id", "amount", "date", "category", "balance")
 CATEGORY_COLUMNS = ("id", "name", "type", "include_in_statistics")
 CATEGORY_TYPES = ("-", "+")
+CATEGORY_STATISTICS_EXCLUDED = "excluded"
+CATEGORY_STATISTICS_NON_INVESTMENT = "non_investment"
+CATEGORY_STATISTICS_INVESTMENT = "investment"
+CATEGORY_STATISTICS_TYPES = (
+    CATEGORY_STATISTICS_EXCLUDED,
+    CATEGORY_STATISTICS_NON_INVESTMENT,
+    CATEGORY_STATISTICS_INVESTMENT,
+)
 MONEY_PRECISION = Decimal("0.01")
 EXCHANGE_RATE_TIMEOUT = 5
 EXCHANGE_RATES_CACHE_MAX_AGE = timedelta(minutes=10)
@@ -125,7 +133,7 @@ def get_accounts_page(page_number):
     current_page = min(max(page_number, 1), max(total_pages, 1))
     start_index = (current_page - 1) * PAGE_SIZE
     account_records = account_table.iloc[
-        start_index : start_index + PAGE_SIZE
+        start_index: start_index + PAGE_SIZE
     ].to_dict(
         orient="records"
     )
@@ -160,7 +168,7 @@ def get_account_transactions_page(account_id, page_number):
     start_index = (current_page - 1) * PAGE_SIZE
 
     transactions = account_ledger.iloc[
-        start_index : start_index + PAGE_SIZE
+        start_index: start_index + PAGE_SIZE
     ].to_dict(orient="records")
 
     return {
@@ -179,7 +187,7 @@ def get_categories_page(page_number):
 
     return {
         "categories": category_table.iloc[
-            start_index : start_index + PAGE_SIZE
+            start_index: start_index + PAGE_SIZE
         ].to_dict(orient="records"),
         "current_page": current_page,
         "total_pages": total_pages,
@@ -198,7 +206,7 @@ def get_transactions_page(page_number):
     start_index = (current_page - 1) * PAGE_SIZE
 
     transaction_records = transaction_table.iloc[
-        start_index : start_index + PAGE_SIZE
+        start_index: start_index + PAGE_SIZE
     ].to_dict(
         orient="records"
     )
@@ -230,6 +238,7 @@ def _get_asset_totals():
         category_record["id"]: category_record
         for category_record in category_records
         if category_record["include_in_statistics"]
+        == CATEGORY_STATISTICS_NON_INVESTMENT
     }
 
     for account_record in account_table.to_dict(orient="records"):
@@ -387,7 +396,7 @@ def update_account(account_id, account_name, currency, institution):
     return account_id
 
 
-def add_category(name, category_type, include_in_statistics):
+def add_category(name, category_type, statistics_type):
     categories = pd.read_csv(CATEGORIES_FILE, dtype={"id": str})
     next_id = _next_id(categories)
     new_category = pd.DataFrame(
@@ -396,7 +405,7 @@ def add_category(name, category_type, include_in_statistics):
                 "id": str(next_id),
                 "name": name,
                 "type": category_type,
-                "include_in_statistics": include_in_statistics,
+                "include_in_statistics": statistics_type,
             }
         ],
         columns=CATEGORY_COLUMNS,
@@ -597,14 +606,20 @@ def add_transaction(
     }
     category_record = categories_by_id[str(category)]
 
-    if category_record["include_in_statistics"]:
+    if (
+        category_record["include_in_statistics"]
+        != CATEGORY_STATISTICS_EXCLUDED
+    ):
         return _add_transaction(
             amount, transaction_date, category, account_id
         )
 
     related_category_record = categories_by_id[str(related_category)]
-    if related_category_record["include_in_statistics"]:
-        raise ValueError("关联类别必须是非统计类别。")
+    if (
+        related_category_record["include_in_statistics"]
+        != CATEGORY_STATISTICS_EXCLUDED
+    ):
+        raise ValueError("关联类别必须是不计入。")
 
     transaction_id = _add_transaction(
         amount,
