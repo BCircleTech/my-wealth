@@ -35,7 +35,7 @@ TYPES = {
 # 表头要以'列名-类型'的方式给出,并且不要包含列名为id的列,创建时会自动加上
 
 
-def create_csvdb(path: Path, headers: list[str]):
+def create_csvdb(path: Path, headers: tuple[str]):
     headers_with_id = ['id-int']
     for field in headers:
         name, type_name = field.rsplit('-', 1)

@@ -7,14 +7,13 @@ import pandas as pd
 
 
 DATA_DIRECTORY = Path(__file__).resolve().parent / "data"
-WEALTH_DIRECTORY = DATA_DIRECTORY / "wealth"
-ACCOUNTS_DIRECTORY = WEALTH_DIRECTORY / "accounts"
-WEALTH_CONFIG_FILE = WEALTH_DIRECTORY / "wealth_config.json"
-TRANSACTIONS_FILE = WEALTH_DIRECTORY / "transactions.csv"
-ACCOUNTS_FILE = WEALTH_DIRECTORY / "accounts.csv"
-CATEGORIES_FILE = WEALTH_DIRECTORY / "categories.csv"
-EXCHANGE_RATES_CACHE_FILE = WEALTH_DIRECTORY / "latest_exchange_rates.json"
-PAGE_SIZE = 20
+ACCOUNTS_DIRECTORY = DATA_DIRECTORY / "accounts"
+WEALTH_CONFIG_FILE = DATA_DIRECTORY / "config.json"
+TRANSACTIONS_FILE = DATA_DIRECTORY / "transactions.csv"
+ACCOUNTS_FILE = DATA_DIRECTORY / "accounts.csv"
+CATEGORIES_FILE = DATA_DIRECTORY / "categories.csv"
+EXCHANGE_RATES_CACHE_FILE = DATA_DIRECTORY / "latest_exchange_rates.json"
+
 TRANSACTION_COLUMNS = ("id", "amount", "date", "category", "account")
 ACCOUNT_COLUMNS = ("id", "account_name", "currency", "institution")
 ACCOUNT_TRANSACTION_COLUMNS = ("id", "amount", "date", "category", "balance")
@@ -33,7 +32,18 @@ EXCHANGE_RATE_TIMEOUT = 5
 EXCHANGE_RATES_CACHE_MAX_AGE = timedelta(minutes=10)
 
 
+def _get_config_values(config_key):
+    with WEALTH_CONFIG_FILE.open(encoding="utf-8") as config_file:
+        return json.load(config_file)[config_key]
+
+
+TRANSACTION_SUPPORTED_CURRENCIES = _get_config_values("transaction_supported_currencies")
+STATISTICS_SUPPORTED_CURRENCIES = _get_config_values("statistics_supported_currencies")
+PAGE_SIZE = _get_config_values("page_size")
+
 # Internal functions.
+
+
 def _format_money(value):
     rounded_value = Decimal(str(value)).quantize(
         MONEY_PRECISION, rounding=ROUND_HALF_UP
@@ -43,11 +53,6 @@ def _format_money(value):
 
 def _next_id(data_frame):
     return max((int(record_id) for record_id in data_frame["id"]), default=0) + 1
-
-
-def _get_config_values(config_key):
-    with WEALTH_CONFIG_FILE.open(encoding="utf-8") as config_file:
-        return json.load(config_file)[config_key]
 
 
 def _get_latest_exchange_rates():
@@ -103,11 +108,11 @@ def initialize_wealth_data():
 
 
 def get_transaction_supported_currencies():
-    return _get_config_values("transaction_supported_currencies")
+    return TRANSACTION_SUPPORTED_CURRENCIES
 
 
 def get_statistics_supported_currencies():
-    return _get_config_values("statistics_supported_currencies")
+    return STATISTICS_SUPPORTED_CURRENCIES
 
 
 def get_category_type_options():

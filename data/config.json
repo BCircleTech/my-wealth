@@ -9,5 +9,6 @@
     "USD",
     "AUD",
     "CNY"
-  ]
+  ],
+  "page_size": 20
 }
