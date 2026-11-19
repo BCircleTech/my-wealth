@@ -3,6 +3,7 @@ from pathlib import Path
 from decimal import Decimal, ROUND_HALF_UP
 from copy import deepcopy
 from datetime import datetime
+from typing import Callable
 
 TYPES = {
     'int': {
@@ -89,8 +90,17 @@ class CSVDB:
 
     # 读出来的返回值,是[list],每一个记录是包含id的[dict]
 
-    def read(self, page_num: int = None, page_size: int = None):
+    def read(self, page_num: int = None, page_size: int = None, filter: dict[str, Callable] = None):
         records = list(self.data.values())
+
+        if filter is not None:
+            records = [
+                record for record in records
+                if all(
+                    func(record[key])
+                    for key, func in filter.items()
+                )
+            ]
 
         if page_num is None or page_size is None:
             return {
