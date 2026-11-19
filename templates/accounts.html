@@ -11,9 +11,7 @@
 <body>
     <nav aria-label="面包屑导航">
         <ol>
-            <li><a href="{{ url_for('index') }}">个人中心</a></li>
-            <li aria-hidden="true">/</li>
-            <li><a href="{{ url_for('wealth_page') }}">财富管理</a></li>
+            <li><a href="{{ url_for('index') }}">MyWealth</a></li>
             <li aria-hidden="true">/</li>
             <li aria-current="page">账户</li>
         </ol>
@@ -70,7 +68,7 @@
                     <td class="money">{{ "{:,.2f}".format(account.balance) }}</td>
                     <td>
                         <button type="button"
-                            onclick="window.location.href='{{ url_for('wealth_account_transactions_page', account_id=account.id) }}'">
+                            onclick="window.location.href='{{ url_for('account_transactions_page', account_id=account.id) }}'">
                             查看
                         </button>
                         {% if account.id|string != "1" %}
@@ -89,11 +87,11 @@
     {% if total_pages > 0 %}
     <div>
         <button type="button" aria-label="上一页"
-            onclick="window.location.href='{{ url_for('wealth_accounts_page', page=current_page - 1) }}'"
+            onclick="window.location.href='{{ url_for('accounts_page', page=current_page - 1) }}'"
             {% if current_page <= 1 %}disabled{% endif %}>&lt;</button>
         <span>{{ current_page }}/{{ total_pages }}</span>
         <button type="button" aria-label="下一页"
-            onclick="window.location.href='{{ url_for('wealth_accounts_page', page=current_page + 1) }}'"
+            onclick="window.location.href='{{ url_for('accounts_page', page=current_page + 1) }}'"
             {% if current_page >= total_pages %}disabled{% endif %}>&gt;</button>
     </div>
     {% endif %}
@@ -107,7 +105,7 @@
                 document.getElementById("new-account-balance"),
             ];
             await submitRequest(
-                "{{ url_for('api_add_wealth_account') }}",
+                "{{ url_for('api_add_account') }}",
                 {
                     account_name: form_fields[0].value,
                     currency: form_fields[1].value,
@@ -120,7 +118,7 @@
         }
 
         async function moveWealthAccount(accountId) {
-            await submitRequest("{{ url_for('api_move_wealth_account') }}", {
+            await submitRequest("{{ url_for('api_move_account') }}", {
                 account_id: accountId,
             });
         }

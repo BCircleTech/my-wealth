@@ -12,9 +12,7 @@
     {% set category_type_names = {"-": "支出", "+": "收入"} %}
     <nav aria-label="面包屑导航">
         <ol>
-            <li><a href="{{ url_for('index') }}">个人中心</a></li>
-            <li aria-hidden="true">/</li>
-            <li><a href="{{ url_for('wealth_page') }}">财富管理</a></li>
+            <li><a href="{{ url_for('index') }}">MyWealth</a></li>
             <li aria-hidden="true">/</li>
             <li aria-current="page">类别</li>
         </ol>
@@ -96,11 +94,11 @@
     {% if total_pages > 0 %}
     <div>
         <button type="button" aria-label="上一页"
-            onclick="window.location.href='{{ url_for('wealth_categories_page', page=current_page - 1) }}'"
+            onclick="window.location.href='{{ url_for('categories_page', page=current_page - 1) }}'"
             {% if current_page <= 1 %}disabled{% endif %}>&lt;</button>
         <span>{{ current_page }}/{{ total_pages }}</span>
         <button type="button" aria-label="下一页"
-            onclick="window.location.href='{{ url_for('wealth_categories_page', page=current_page + 1) }}'"
+            onclick="window.location.href='{{ url_for('categories_page', page=current_page + 1) }}'"
             {% if current_page >= total_pages %}disabled{% endif %}>&gt;</button>
     </div>
     {% endif %}
@@ -112,7 +110,7 @@
                 document.getElementById("new-category-statistics-type"),
             ];
             await submitRequest(
-                "{{ url_for('api_add_wealth_category') }}",
+                "{{ url_for('api_add_category') }}",
                 {
                     name: form_fields[0].value,
                     type: form_fields[1].value,
@@ -123,7 +121,7 @@
         }
 
         async function moveWealthCategory(categoryId) {
-            await submitRequest("{{ url_for('api_move_wealth_category') }}", {
+            await submitRequest("{{ url_for('api_move_category') }}", {
                 category_id: categoryId,
             });
         }
