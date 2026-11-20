@@ -3,28 +3,30 @@ from pathlib import Path
 from decimal import Decimal, ROUND_HALF_UP
 from copy import deepcopy
 from datetime import datetime
-from typing import Callable
+from typing import Callable, Any
 
 TYPES = {
     'int': {
-        'serialize': lambda v: str(v),
-        'deserialize': lambda v: int(v),
+        'serialize': lambda v: None if v is None else str(v),
+        'deserialize': lambda v: None if v == '' else int(v),
     },
     'string': {
-        'serialize': lambda v: str(v),
-        'deserialize': lambda v: str(v),
+        'serialize': lambda v: None if v is None else str(v),
+        'deserialize': lambda v: None if v == '' else str(v),
     },
     'datetime': {
-        'serialize': lambda v: v.isoformat(),
-        'deserialize': lambda v: datetime.fromisoformat(v),
+        'serialize': lambda v: None if v is None else v.isoformat(),
+        'deserialize': lambda v: None if v == '' else datetime.fromisoformat(v),
     },
     'money': {
         'serialize': lambda v:
+            None if v is None else
             str(Decimal(v).quantize(
                 Decimal('0.01'),
                 rounding=ROUND_HALF_UP
             )),
         'deserialize': lambda v:
+            None if v == '' else
             Decimal(v).quantize(
                 Decimal('0.01'),
                 rounding=ROUND_HALF_UP
@@ -35,16 +37,19 @@ TYPES = {
 # 表头要以'列名-类型'的方式给出,并且不要包含列名为id的列,创建时会自动加上
 
 
-def create_csvdb(path: Path, headers: tuple[str]):
+def create_csvdb(path: Path, headers: tuple[str, ...]) -> bool:
     headers_with_id = ['id-int']
+    names = ['id']
     for field in headers:
         name, type_name = field.rsplit('-', 1)
-        if type_name not in TYPES:
-            return
+        if name == '' or name in names or type_name not in TYPES:
+            return False
+        names.append(name)
     headers_with_id.extend(headers)
     with path.open('w', encoding='utf-8-sig', newline='') as f:
         writer = csv.DictWriter(f, fieldnames=headers_with_id)
         writer.writeheader()
+    return True
 
 
 class CSVDB:
@@ -70,7 +75,10 @@ class CSVDB:
                 }
                 self.data[record['id']] = record
 
-    def _save(self):
+    def __len__(self) -> int:
+        return len(self.data)
+
+    def _save(self) -> None:
         with self.path.open('w', encoding='utf-8-sig', newline='') as f:
             writer = csv.DictWriter(
                 f,
@@ -88,9 +96,23 @@ class CSVDB:
                     for name, type_name in self.schema.items()
                 })
 
+    def _normalize(self, record: dict[str, Any]) -> dict[str, Any]:
+        return {
+            name: deepcopy(record.get(name, None))
+            for name in self.schema
+        }
+
+    # 判断[id]是否存在
+
+    def exists(self, id: int) -> bool:
+        return id in self.data
+
     # 读出来的返回值,是[list],每一个记录是包含id的[dict]
 
-    def read(self, page_num: int = None, page_size: int = None, filter: dict[str, Callable] = None):
+    def read_multiple(self,
+                      page_num: int | None = None,
+                      page_size: int | None = None,
+                      filter: dict[str, Callable] | None = None) -> dict[str, Any]:
         records = list(self.data.values())
 
         if filter is not None:
@@ -106,6 +128,7 @@ class CSVDB:
             return {
                 'page_num': None,
                 'page_size': None,
+                'total_pages': None,
                 'data': deepcopy(records)
             }
 
@@ -119,14 +142,22 @@ class CSVDB:
         return {
             'page_num': page_num,
             'page_size': page_size,
+            'total_pages': total_pages,
             'data': deepcopy(records[start:end])
         }
+
+    # 读出来的返回值,是一个包含id的[dict]
+
+    def read(self, id: int) -> dict[str, Any] | None:
+        if id not in self.data:
+            return None
+        return deepcopy(self.data[id])
 
     # 给出要创建的记录的[dict]
     # 返回新增的记录的[id]
 
-    def create(self, record: dict):
-        record = deepcopy(record)
+    def create(self, record: dict[str, Any]) -> int:
+        record = self._normalize(deepcopy(record))
         record['id'] = len(self.data) + 1
 
         self.data[record['id']] = record
@@ -136,9 +167,9 @@ class CSVDB:
 
     # 给出要删除的记录的[id]
 
-    def delete(self, id: int):
+    def delete(self, id: int) -> bool:
         if id not in self.data:
-            return
+            return False
 
         self.data.pop(id)
 
@@ -151,15 +182,35 @@ class CSVDB:
         }
 
         self._save()
+        return True
 
     # 给出要修改的记录的[id]和对应的[dict]
 
-    def update(self, id: int, record: dict):
+    def update(self, id: int, record: dict[str, Any]) -> bool:
         if id not in self.data:
-            return
+            return False
 
-        record = deepcopy(record)
+        record = self._normalize(deepcopy(record))
         record['id'] = id
 
         self.data[id] = record
         self._save()
+        return True
+
+    # 给出要上移的记录的[id]
+
+    def move_up(self, id: int) -> bool:
+        if id == 1 or id not in self.data:
+            return False
+
+        record1 = deepcopy(self.data[id])
+        record2 = deepcopy(self.data[id - 1])
+
+        record1['id'] = id - 1
+        record2['id'] = id
+
+        self.data[id - 1] = record1
+        self.data[id] = record2
+
+        self._save()
+        return True

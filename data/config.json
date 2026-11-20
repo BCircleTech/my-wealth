@@ -10,5 +10,7 @@
     "AUD",
     "CNY"
   ],
-  "page_size": 20
+  "page_size": 20,
+  "exchange_rates_cache_max_age_min": 10,
+  "exchange_rates_timeout_s": 5
 }
