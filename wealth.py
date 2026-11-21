@@ -1,17 +1,14 @@
-import json
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
-from urllib.request import urlopen
 from csvdb import create_csvdb, CSVDB
+from appconfig import APPCONFIG
 
 # Path
 DATA_DIRECTORY = Path(__file__).resolve().parent / "data"
 ACCOUNTS_DIRECTORY = DATA_DIRECTORY / "accounts"
 ACCOUNTS_FILE = DATA_DIRECTORY / "accounts.csv"
 CATEGORIES_FILE = DATA_DIRECTORY / "categories.csv"
-CONFIG_FILE = DATA_DIRECTORY / "config.json"
-EXCHANGE_RATES_CACHE_FILE = DATA_DIRECTORY / "latest_exchange_rates.json"
 
 # CSV headers
 ACCOUNT_COLUMNS = ("name-string", "currency-string", "institution-string")
@@ -34,64 +31,12 @@ CATEGORY_STATISTICS_TYPES = (
     CATEGORY_STATISTICS_INVESTMENT,
 )
 
-
 # Read config
-
-def _get_config_values(config_key):
-    with CONFIG_FILE.open(encoding="utf-8") as config_file:
-        return json.load(config_file)[config_key]
-
-
-TRANSACTION_SUPPORTED_CURRENCIES = _get_config_values("transaction_supported_currencies")
-STATISTICS_SUPPORTED_CURRENCIES = _get_config_values("statistics_supported_currencies")
-PAGE_SIZE = _get_config_values("page_size")
-EXCHANGE_RATES_CACHE_MAX_AGE = timedelta(minutes=_get_config_values("exchange_rates_cache_max_age_min"))
-EXCHANGE_RATES_TIMEOUT = _get_config_values("exchange_rates_timeout_s")
-
-# Get exchange rates
-
-
-def _read_latest_exchange_rates():
-    if EXCHANGE_RATES_CACHE_FILE.exists():
-        with EXCHANGE_RATES_CACHE_FILE.open(encoding="utf-8") as cache_file:
-            cached_rates = json.load(cache_file)
-        fetched_at = datetime.fromisoformat(cached_rates["ts"])
-        cache_age = datetime.now(timezone.utc) - fetched_at.astimezone(timezone.utc)
-        if timedelta(0) <= cache_age < EXCHANGE_RATES_CACHE_MAX_AGE:
-            return cached_rates["base"], {
-                currency: Decimal(str(rate))
-                for currency, rate in cached_rates["rates"].items()
-            }
-
-    url = "https://cdn.moneyconvert.net/api/latest.json"
-    with urlopen(url, timeout=EXCHANGE_RATES_TIMEOUT) as response:
-        latest_rates = json.load(response)
-    EXCHANGE_RATES_CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
-    with EXCHANGE_RATES_CACHE_FILE.open("w", encoding="utf-8") as cache_file:
-        json.dump(latest_rates, cache_file)
-    return latest_rates["base"], {
-        currency: Decimal(str(rate))
-        for currency, rate in latest_rates["rates"].items()
-    }
-
-
-def _get_exchange_rate(source_currency, target_currency):
-    base_currency, rates = _read_latest_exchange_rates()
-    if source_currency == target_currency:
-        return Decimal("1")
-
-    source_rate = (
-        Decimal("1") if source_currency == base_currency else rates[source_currency]
-    )
-    target_rate = (
-        Decimal("1") if target_currency == base_currency else rates[target_currency]
-    )
-    return target_rate / source_rate
-
+PAGE_SIZE = APPCONFIG["page_size"]
+TRANSACTION_SUPPORTED_CURRENCIES = APPCONFIG["transaction_supported_currencies"]
+STATISTICS_SUPPORTED_CURRENCIES = APPCONFIG["statistics_supported_currencies"]
 
 # Initialize data
-
-
 ACCOUNTS_DIRECTORY.mkdir(parents=True, exist_ok=True)
 if not ACCOUNTS_FILE.exists():
     create_csvdb(ACCOUNTS_FILE, ACCOUNT_COLUMNS)
@@ -99,12 +44,11 @@ if not CATEGORIES_FILE.exists():
     create_csvdb(CATEGORIES_FILE, CATEGORY_COLUMNS)
 
 # CSVDB
-
 ACCOUNTS_DB = CSVDB(ACCOUNTS_FILE)
 CATEGORIES_DB = CSVDB(CATEGORIES_FILE)
 ACCOUNT_TRANSACTIONS_DBS = {}
-for account in ACCOUNTS_DB.read_multiple()["data"]:
-    ACCOUNT_TRANSACTIONS_DBS[account["id"]] = CSVDB(ACCOUNTS_DIRECTORY / f"{account['id']}.csv")
+for account_id in [account["id"] for account in ACCOUNTS_DB.read_multiple()["data"]]:
+    ACCOUNT_TRANSACTIONS_DBS[account_id] = CSVDB(ACCOUNTS_DIRECTORY / f"{account_id}.csv")
 
 # API
 
@@ -139,7 +83,7 @@ def update_category(category_id: int,
 
 def move_up_category(category_id: int) -> int | None:
     if not CATEGORIES_DB.move_up(category_id):
-        return category_id
+        return None
 
     for account in ACCOUNTS_DB.read_multiple()["data"]:
         account_transactions_db = ACCOUNT_TRANSACTIONS_DBS[account["id"]]
@@ -170,6 +114,8 @@ def create_account(account_name: str,
                    account_institution: str,
                    opening_datetime: datetime,
                    opening_balance: Decimal) -> int:
+    if opening_datetime.tzinfo is None or opening_datetime.utcoffset() is None:
+        return None
     account_id = ACCOUNTS_DB.create({
         "name": account_name,
         "currency": account_currency,
@@ -258,6 +204,8 @@ def _validate_transaction(
     if not ACCOUNTS_DB.exists(account_id) or not CATEGORIES_DB.exists(category_id):
         return False
     if amount <= Decimal("0"):
+        return False
+    if transaction_datetime.tzinfo is None or transaction_datetime.utcoffset() is None:
         return False
     opening_datetime = ACCOUNT_TRANSACTIONS_DBS[account_id].read(1)["datetime"]
     if transaction_datetime <= opening_datetime:

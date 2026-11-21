@@ -17,7 +17,7 @@ TYPES = {
         'deserialize': lambda v: None if v == '' else str(v),
     },
     'datetime': {
-        'normalize': lambda v: None if not isinstance(v, datetime) else v,
+        'normalize': lambda v: None if not isinstance(v, datetime) or v.tzinfo is None or v.utcoffset() is None else v,
         'serialize': lambda v: None if v is None else v.isoformat(),
         'deserialize': lambda v: None if v == '' else datetime.fromisoformat(v),
     },
@@ -170,6 +170,7 @@ class CSVDB:
     def insert(self, id: int, record: dict[str, Any]) -> int | None:
         if not self.exists(id):
             return None
+
         record = self._normalize(record)
         record['id'] = id
 
