@@ -188,10 +188,10 @@ class CSVDB:
 
         self.data = {
             key + 1 if key >= id else key: {
-                **record,
+                **value,
                 'id': key + 1 if key >= id else key
             }
-            for key, record in self.data.items()
+            for key, value in self.data.items()
         }
         items = list(self.data.items())
         items.insert(id - 1, (id, record))
@@ -210,10 +210,10 @@ class CSVDB:
 
         self.data = {
             key - 1 if key > id else key: {
-                **record,
+                **value,
                 'id': key - 1 if key > id else key
             }
-            for key, record in self.data.items()
+            for key, value in self.data.items()
         }
 
         self._save()
