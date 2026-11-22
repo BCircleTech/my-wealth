@@ -263,6 +263,7 @@ def api_accounts_transactions_delete():
 
     return jsonify(
         success=True,
+        data=None,
     )
 
 
