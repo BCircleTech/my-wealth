@@ -1,7 +1,7 @@
 import wealth
 from datetime import datetime
 from decimal import Decimal
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, render_template
 from flask.json.provider import DefaultJSONProvider
 
 
@@ -20,35 +20,63 @@ app = Flask(__name__)
 app.json = CustomJSONProvider(app)
 
 
+# Web
+
+
+@app.get("/")
+def index_page():
+    return render_template("index.html")
+
+
+@app.get("/categories")
+def categories_page():
+    return render_template("categories.html")
+
+
+@app.get("/accounts")
+def accounts_page():
+    return render_template("accounts.html")
+
+
+@app.get("/accounts/<int:account_id>")
+def accounts_account_id_page(account_id):
+    return render_template("accounts_account_id.html", account_id=account_id)
+
+
+@app.get("/transactions")
+def transactions_page():
+    return render_template("transactions.html")
+
+
 # Options
 
 
-@app.get("/api/options/categorytypes")
-def api_options_categorytypes():
+@app.get("/api/options/category_types")
+def api_options_category_types():
     return jsonify(
         success=True,
         data=wealth.CATEGORY_TYPES,
     )
 
 
-@app.get("/api/options/categorystatistics")
-def api_options_categorystatistics():
+@app.get("/api/options/category_statistics")
+def api_options_category_statistics():
     return jsonify(
         success=True,
         data=wealth.CATEGORY_STATISTICS,
     )
 
 
-@app.get("/api/options/transactionsupportedcurrencies")
-def api_options_transactionsupportedcurrencies():
+@app.get("/api/options/transaction_supported_currencies")
+def api_options_transaction_supported_currencies():
     return jsonify(
         success=True,
         data=wealth.TRANSACTION_SUPPORTED_CURRENCIES,
     )
 
 
-@app.get("/api/options/statisticssupportedcurrencies")
-def api_options_statisticssupportedcurrencies():
+@app.get("/api/options/statistics_supported_currencies")
+def api_options_statistics_supported_currencies():
     return jsonify(
         success=True,
         data=wealth.STATISTICS_SUPPORTED_CURRENCIES,
@@ -274,8 +302,8 @@ def api_accounts_transactions_create():
     )
 
 
-@app.post("/api/transactions/read")
-def api_transactions_read():
+@app.post("/api/accounts/transactions/all/read")
+def api_accounts_transactions_all_read():
     request_data = request.get_json()
     account_transactions = wealth.read_all_account_transactions(
         page_num=request_data.get("page_num", 1)
