@@ -291,7 +291,7 @@ def api_accounts_transactions_create():
             transaction_datetime=datetime.fromisoformat(
                 request_data.get("transaction_datetime")
             ),
-            transaction_datetime_fold=request_data.get("transaction_datetime_fold")
+            transaction_datetime_fold=request_data.get("transaction_datetime_fold"),
             main_account_id=request_data.get("account_id"),
             main_amount=Decimal(
                 request_data.get("main_amount")
