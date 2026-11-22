@@ -1,4 +1,5 @@
 import wealth
+from zoneinfo import ZoneInfo, available_timezones
 from datetime import datetime
 from decimal import Decimal
 from flask import Flask, jsonify, request, render_template
@@ -13,6 +14,8 @@ class CustomJSONProvider(DefaultJSONProvider):
             return str(value)
         if isinstance(value, datetime):
             return value.isoformat()
+        if isinstance(value, ZoneInfo):
+            return str(value)
         return DefaultJSONProvider.default(value)
 
 
@@ -80,6 +83,14 @@ def api_options_statistics_supported_currencies():
     return jsonify(
         success=True,
         data=wealth.STATISTICS_SUPPORTED_CURRENCIES,
+    )
+
+
+@app.get("/api/options/iana_timezones")
+def api_options_iana_timezones():
+    return jsonify(
+        success=True,
+        data=sorted(available_timezones()),
     )
 
 
@@ -173,9 +184,13 @@ def api_accounts_create():
         account_name=request_data.get("account_name"),
         account_currency=request_data.get("account_currency"),
         account_institution=request_data.get("account_institution"),
+        account_timezone=ZoneInfo(
+            request_data.get("account_timezone")
+        ),
         opening_datetime=datetime.fromisoformat(
             request_data.get("opening_datetime")
         ),
+        opening_datetime_fold=request_data.get("opening_datetime_fold"),
         opening_balance=Decimal(
             request_data.get("opening_balance")
         ),
@@ -276,6 +291,7 @@ def api_accounts_transactions_create():
             transaction_datetime=datetime.fromisoformat(
                 request_data.get("transaction_datetime")
             ),
+            transaction_datetime_fold=request_data.get("transaction_datetime_fold")
             main_account_id=request_data.get("account_id"),
             main_amount=Decimal(
                 request_data.get("main_amount")

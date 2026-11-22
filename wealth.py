@@ -1,4 +1,5 @@
 from datetime import datetime
+from zoneinfo import ZoneInfo
 from decimal import Decimal
 from pathlib import Path
 from csvdb import create_csvdb, CSVDB
@@ -11,7 +12,7 @@ ACCOUNTS_FILE = DATA_DIRECTORY / "accounts.csv"
 CATEGORIES_FILE = DATA_DIRECTORY / "categories.csv"
 
 # CSV headers
-ACCOUNT_COLUMNS = ("name-string", "currency-string", "institution-string")
+ACCOUNT_COLUMNS = ("name-string", "currency-string", "institution-string", "timezone-timezone")
 CATEGORY_COLUMNS = ("name-string", "type-string", "statistics-string")
 ACCOUNT_TRANSACTION_COLUMNS = ("amount-money", "datetime-datetime", "category-int", "balance-money")
 
@@ -112,14 +113,16 @@ def read_accounts(page_num: int | None = None) -> dict:
 def create_account(account_name: str,
                    account_currency: str,
                    account_institution: str,
+                   account_timezone: ZoneInfo,
                    opening_datetime: datetime,
+                   opening_datetime_fold: bool,
                    opening_balance: Decimal) -> int | None:
-    if opening_datetime.tzinfo is None or opening_datetime.utcoffset() is None:
-        return None
+    opening_datetime = opening_datetime.replace(tzinfo=account_timezone, fold=opening_datetime_fold)
     account_id = ACCOUNTS_DB.create({
         "name": account_name,
         "currency": account_currency,
-        "institution": account_institution
+        "institution": account_institution,
+        "timezone": account_timezone
     })
     create_csvdb(ACCOUNTS_DIRECTORY / f"{account_id}.csv", ACCOUNT_TRANSACTION_COLUMNS)
     ACCOUNT_TRANSACTIONS_DBS[account_id] = CSVDB(ACCOUNTS_DIRECTORY / f"{account_id}.csv")
@@ -243,6 +246,7 @@ def _create_account_transaction(
 
 def create_account_transaction(
         transaction_datetime: datetime,
+        transaction_datetime_fold: bool,
         main_account_id: int,
         main_amount: Decimal,
         main_category_id: int,
@@ -251,6 +255,11 @@ def create_account_transaction(
         related_category_id: int | None = None) -> tuple[int | None, int | None]:
     main_transaction_id = None
     related_transaction_id = None
+
+    if not ACCOUNTS_DB.exists(main_account_id):
+        return None, None
+    transaction_datetime = transaction_datetime.replace(tzinfo=ACCOUNTS_DB.read(main_account_id)["timezone"],
+                                                        fold=transaction_datetime_fold)
 
     if _validate_transaction(transaction_datetime,
                              main_account_id,

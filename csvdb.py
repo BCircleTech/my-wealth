@@ -4,6 +4,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from copy import deepcopy
 from datetime import datetime, timezone
 from typing import Callable, Any
+from zoneinfo import ZoneInfo
 
 TYPES = {
     'int': {
@@ -36,6 +37,11 @@ TYPES = {
         ),
         'serialize': lambda v: None if v is None else str(v),
         'deserialize': lambda v: None if v == '' else Decimal(v),
+    },
+    'timezone': {
+        'normalize': lambda v: None if not isinstance(v, ZoneInfo) else v,
+        'serialize': lambda v: None if v is None else str(v),
+        'deserialize': lambda v: None if v == '' else ZoneInfo(v),
     },
 }
 

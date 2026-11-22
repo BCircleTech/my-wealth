@@ -1,212 +1,117 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>MyWealth</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
-    <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}" type="image/png">
-</head>
-<body>
-    <nav aria-label="面包屑导航">
-        <ol>
-            <li aria-current="page">MyWealth</li>
-        </ol>
+    <link rel="stylesheet" href="/static/styles.css" />
+    <link rel="icon" href="/static/favicon.png" type="image/png" />
+    <script src="/static/functions.js" defer></script>
+  </head>
+  <body>
+    <nav>
+      <ol>
+        <li aria-current="page">MyWealth</li>
+      </ol>
     </nav>
+
     <div>
-        <button type="button" onclick="window.location.href='{{ url_for('transactions_page') }}'">
-            交易明细
-        </button>
-        <button type="button" onclick="window.location.href='{{ url_for('accounts_page') }}'">
-            账户
-        </button>
-        <button type="button" onclick="window.location.href='{{ url_for('categories_page') }}'">
-            类别
-        </button>
+      <button type="button" onclick="window.location.href = '/transactions'">
+        交易管理
+      </button>
+      <button type="button" onclick="window.location.href = '/accounts'">
+        账户管理
+      </button>
+      <button type="button" onclick="window.location.href = '/categories'">
+        交易类别
+      </button>
     </div>
+
     <div>
-        <table border="1">
-            <thead>
-                <tr>
-                    <th scope="col">币种</th>
-                    <th scope="col">总资产</th>
-                    <th scope="col">月收入</th>
-                    <th scope="col">月支出</th>
-                    <th scope="col">月盈利</th>
-                    <th scope="col">月亏损</th>
-                    <th scope="col">月结余</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% set aggregate_totals = namespace(converted=0, monthly_income=0, monthly_expense=0, monthly_profit=0, monthly_loss=0) %}
-                {% for currency_total in asset_totals %}
-                    {% if aggregate_totals.converted is none or currency_total.converted_total is none %}
-                        {% set aggregate_totals.converted = none %}
-                    {% else %}
-                        {% set aggregate_totals.converted = aggregate_totals.converted + currency_total.converted_total %}
-                    {% endif %}
-                    {% if aggregate_totals.monthly_income is none or currency_total.converted_monthly_income is none %}
-                        {% set aggregate_totals.monthly_income = none %}
-                    {% else %}
-                        {% set aggregate_totals.monthly_income = aggregate_totals.monthly_income + currency_total.converted_monthly_income %}
-                    {% endif %}
-                    {% if aggregate_totals.monthly_expense is none or currency_total.converted_monthly_expense is none %}
-                        {% set aggregate_totals.monthly_expense = none %}
-                    {% else %}
-                        {% set aggregate_totals.monthly_expense = aggregate_totals.monthly_expense + currency_total.converted_monthly_expense %}
-                    {% endif %}
-                    {% if aggregate_totals.monthly_profit is none or currency_total.converted_monthly_profit is none %}
-                        {% set aggregate_totals.monthly_profit = none %}
-                    {% else %}
-                        {% set aggregate_totals.monthly_profit = aggregate_totals.monthly_profit + currency_total.converted_monthly_profit %}
-                    {% endif %}
-                    {% if aggregate_totals.monthly_loss is none or currency_total.converted_monthly_loss is none %}
-                        {% set aggregate_totals.monthly_loss = none %}
-                    {% else %}
-                        {% set aggregate_totals.monthly_loss = aggregate_totals.monthly_loss + currency_total.converted_monthly_loss %}
-                    {% endif %}
-                {% endfor %}
-                <tr>
-                    <td>
-                        <select aria-label="选择币种"
-                                onchange="window.location.href='{{ url_for('index') }}?currency=' + encodeURIComponent(this.value)">
-                            {% for currency in supported_statistics_currencies %}
-                            <option value="{{ currency }}"
-                                    {% if currency == selected_currency %}selected{% endif %}>
-                                {{ currency }}
-                            </option>
-                            {% endfor %}
-                        </select>
-                    </td>
-                    <td class="money">
-                        {% if aggregate_totals.converted is not none %}
-                        {{ "{:,.2f}".format(aggregate_totals.converted) }}
-                        {% else %}
-                        不可用
-                        {% endif %}
-                    </td>
-                    <td class="money">
-                        {% if aggregate_totals.monthly_income is not none %}
-                        {{ "{:,.2f}".format(aggregate_totals.monthly_income) }}
-                        {% else %}
-                        不可用
-                        {% endif %}
-                    </td>
-                    <td class="money">
-                        {% if aggregate_totals.monthly_expense is not none %}
-                        {{ "{:,.2f}".format(aggregate_totals.monthly_expense) }}
-                        {% else %}
-                        不可用
-                        {% endif %}
-                    </td>
-                    <td class="money">
-                        {% if aggregate_totals.monthly_profit is not none %}
-                        {{ "{:,.2f}".format(aggregate_totals.monthly_profit) }}
-                        {% else %}
-                        不可用
-                        {% endif %}
-                    </td>
-                    <td class="money">
-                        {% if aggregate_totals.monthly_loss is not none %}
-                        {{ "{:,.2f}".format(aggregate_totals.monthly_loss) }}
-                        {% else %}
-                        不可用
-                        {% endif %}
-                    </td>
-                    <td class="money">
-                        {% if aggregate_totals.monthly_income is not none and aggregate_totals.monthly_expense is not none and aggregate_totals.monthly_profit is not none and aggregate_totals.monthly_loss is not none %}
-                        {{ "{:,.2f}".format(aggregate_totals.monthly_income - aggregate_totals.monthly_expense + aggregate_totals.monthly_profit - aggregate_totals.monthly_loss) }}
-                        {% else %}
-                        不可用
-                        {% endif %}
-                    </td>
-                </tr>
-            </tbody>
-        </table>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">币种</th>
+            <th scope="col">总资产</th>
+            <th scope="col">月收入</th>
+            <th scope="col">月支出</th>
+            <th scope="col">月盈利</th>
+            <th scope="col">月亏损</th>
+            <th scope="col">月结余</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <select id="statistics-currency"></select>
+            </td>
+            <td class="money"></td>
+            <td class="money"></td>
+            <td class="money"></td>
+            <td class="money"></td>
+            <td class="money"></td>
+            <td class="money"></td>
+          </tr>
+        </tbody>
+      </table>
     </div>
+
     <div>
-        <table border="1">
-            <thead>
-                <tr>
-                    <th scope="col">资产</th>
-                    <th scope="col">总计</th>
-                    <th scope="col">月收入</th>
-                    <th scope="col">月支出</th>
-                    <th scope="col">月盈利</th>
-                    <th scope="col">月亏损</th>
-                    <th scope="col">月结余</th>
-                    <th scope="col">总计/{{ selected_currency }}</th>
-                    <th scope="col">月收入/{{ selected_currency }}</th>
-                    <th scope="col">月支出/{{ selected_currency }}</th>
-                    <th scope="col">月盈利/{{ selected_currency }}</th>
-                    <th scope="col">月亏损/{{ selected_currency }}</th>
-                    <th scope="col">月结余/{{ selected_currency }}</th>
-                    <th scope="col">汇率/{{ selected_currency }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for currency_total in asset_totals %}
-                <tr>
-                    <td>{{ currency_total.currency }}</td>
-                    <td class="money">{{ "{:,.2f}".format(currency_total.total) }}</td>
-                    <td class="money">{{ "{:,.2f}".format(currency_total.monthly_income) }}</td>
-                    <td class="money">{{ "{:,.2f}".format(currency_total.monthly_expense) }}</td>
-                    <td class="money">{{ "{:,.2f}".format(currency_total.monthly_profit) }}</td>
-                    <td class="money">{{ "{:,.2f}".format(currency_total.monthly_loss) }}</td>
-                    <td class="money">{{ "{:,.2f}".format(currency_total.monthly_income - currency_total.monthly_expense + currency_total.monthly_profit - currency_total.monthly_loss) }}</td>
-                    <td class="money">
-                        {% if currency_total.converted_total is not none %}
-                        {{ "{:,.2f}".format(currency_total.converted_total) }}
-                        {% else %}
-                        不可用
-                        {% endif %}
-                    </td>
-                    <td class="money">
-                        {% if currency_total.converted_monthly_income is not none %}
-                        {{ "{:,.2f}".format(currency_total.converted_monthly_income) }}
-                        {% else %}
-                        不可用
-                        {% endif %}
-                    </td>
-                    <td class="money">
-                        {% if currency_total.converted_monthly_expense is not none %}
-                        {{ "{:,.2f}".format(currency_total.converted_monthly_expense) }}
-                        {% else %}
-                        不可用
-                        {% endif %}
-                    </td>
-                    <td class="money">
-                        {% if currency_total.converted_monthly_profit is not none %}
-                        {{ "{:,.2f}".format(currency_total.converted_monthly_profit) }}
-                        {% else %}
-                        不可用
-                        {% endif %}
-                    </td>
-                    <td class="money">
-                        {% if currency_total.converted_monthly_loss is not none %}
-                        {{ "{:,.2f}".format(currency_total.converted_monthly_loss) }}
-                        {% else %}
-                        不可用
-                        {% endif %}
-                    </td>
-                    <td class="money">
-                        {% if currency_total.converted_monthly_income is not none and currency_total.converted_monthly_expense is not none and currency_total.converted_monthly_profit is not none and currency_total.converted_monthly_loss is not none %}
-                        {{ "{:,.2f}".format(currency_total.converted_monthly_income - currency_total.converted_monthly_expense + currency_total.converted_monthly_profit - currency_total.converted_monthly_loss) }}
-                        {% else %}
-                        不可用
-                        {% endif %}
-                    </td>
-                    <td>
-                        {% if currency_total.rate is not none %}
-                        {{ "{:.4f}".format(currency_total.rate) }}
-                        {% else %}
-                        不可用
-                        {% endif %}
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">资产</th>
+            <th scope="col">总计</th>
+            <th scope="col">月收入</th>
+            <th scope="col">月支出</th>
+            <th scope="col">月盈利</th>
+            <th scope="col">月亏损</th>
+            <th scope="col">月结余</th>
+            <th scope="col">总计/<span class="selected-currency"></span></th>
+            <th scope="col">月收入/<span class="selected-currency"></span></th>
+            <th scope="col">月支出/<span class="selected-currency"></span></th>
+            <th scope="col">月盈利/<span class="selected-currency"></span></th>
+            <th scope="col">月亏损/<span class="selected-currency"></span></th>
+            <th scope="col">月结余/<span class="selected-currency"></span></th>
+            <th scope="col">汇率/<span class="selected-currency"></span></th>
+          </tr>
+        </thead>
+        <tbody id="accounts-summary"></tbody>
+      </table>
     </div>
-</body>
+
+    <script>
+      let transaction_supported_currencies = [];
+      let statistics_supported_currencies = [];
+
+      document.addEventListener("DOMContentLoaded", async () => {
+        try {
+          transaction_supported_currencies = await requestJSON(
+            "/api/options/transaction_supported_currencies",
+          );
+
+          statistics_supported_currencies = await requestJSON(
+            "/api/options/statistics_supported_currencies",
+          );
+
+          const statisticsCurrencySelect = document.getElementById(
+            "statistics-currency",
+          );
+
+          statisticsCurrencySelect.replaceChildren(
+            ...statistics_supported_currencies.map((currency) => {
+              const option = document.createElement("option");
+              option.value = currency;
+              option.textContent = currency;
+              return option;
+            }),
+          );
+        } catch (error) {
+          console.error("Failed to load currency options:", error);
+        }
+
+        syncSelectText("statistics-currency", ".selected-currency");
+      });
+    </script>
+  </body>
 </html>

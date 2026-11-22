@@ -1,130 +1,139 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>类别</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
-    <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}" type="image/png">
-    <script src="{{ url_for('static', filename='form_submission.js') }}" defer></script>
-</head>
-<body>
-    {% set category_type_names = {"-": "支出", "+": "收入"} %}
-    <nav aria-label="面包屑导航">
-        <ol>
-            <li><a href="{{ url_for('index') }}">MyWealth</a></li>
-            <li aria-hidden="true">/</li>
-            <li aria-current="page">类别</li>
-        </ol>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>交易类别</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+    <link rel="icon" href="/static/favicon.png" type="image/png" />
+    <script src="/static/functions.js" defer></script>
+  </head>
+  <body>
+    <nav>
+      <ol>
+        <li><a href="/">MyWealth</a></li>
+        <li aria-hidden="true">/</li>
+        <li aria-current="page">交易类别</li>
+      </ol>
     </nav>
-    <div>
-        <table border="1">
-            <thead>
-                <tr>
-                    <th scope="col">名称</th>
-                    <th scope="col">收支</th>
-                    <th scope="col">统计类别</th>
-                    <th scope="col">操作</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><input id="new-category-name" type="text" required></td>
-                    <td>
-                        <select id="new-category-type" required>
-                            {% for category_type in category_types %}
-                            <option value="{{ category_type }}">{{ category_type_names.get(category_type, category_type) }}</option>
-                            {% endfor %}
-                        </select>
-                    </td>
-                    <td>
-                        <select id="new-category-statistics-type" required>
-                            <option value="excluded">不计入</option>
-                            <option value="non_investment">非投资</option>
-                            <option value="investment">投资</option>
-                        </select>
-                    </td>
-                    <td><button type="button" onclick="submitNewCategory()">提交</button></td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-    <div>
-        <table border="1">
-            <thead>
-                <tr>
-                    <th scope="col">ID</th>
-                    <th scope="col">名称</th>
-                    <th scope="col">收支</th>
-                    <th scope="col">统计类别</th>
-                    <th scope="col">操作</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for category in categories %}
-                <tr>
-                    <td>{{ category.id }}</td>
-                    <td>{{ category.name }}</td>
-                    <td>{{ category_type_names.get(category.type, category.type) }}</td>
-                    <td>
-                        {% if category.include_in_statistics == "excluded" %}
-                        不计入
-                        {% elif category.include_in_statistics == "non_investment" %}
-                        非投资
-                        {% elif category.include_in_statistics == "investment" %}
-                        投资
-                        {% else %}
-                        {{ category.include_in_statistics }}
-                        {% endif %}
-                    </td>
-                    <td>
-                        {% if category.id|string != "1" %}
-                        <button type="button" onclick="moveWealthCategory({{ category.id }})">上移</button>
-                        {% endif %}
-                    </td>
-                </tr>
-                {% else %}
-                <tr>
-                    <td colspan="5">暂无类别</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-    {% if total_pages > 0 %}
-    <div>
-        <button type="button" aria-label="上一页"
-            onclick="window.location.href='{{ url_for('categories_page', page=current_page - 1) }}'"
-            {% if current_page <= 1 %}disabled{% endif %}>&lt;</button>
-        <span>{{ current_page }}/{{ total_pages }}</span>
-        <button type="button" aria-label="下一页"
-            onclick="window.location.href='{{ url_for('categories_page', page=current_page + 1) }}'"
-            {% if current_page >= total_pages %}disabled{% endif %}>&gt;</button>
-    </div>
-    {% endif %}
-    <script>
-        async function submitNewCategory() {
-            const form_fields = [
-                document.getElementById("new-category-name"),
-                document.getElementById("new-category-type"),
-                document.getElementById("new-category-statistics-type"),
-            ];
-            await submitRequest(
-                "{{ url_for('api_add_category') }}",
-                {
-                    name: form_fields[0].value,
-                    type: form_fields[1].value,
-                    statistics_type: form_fields[2].value,
-                },
-                form_fields,
-            );
-        }
 
-        async function moveWealthCategory(categoryId) {
-            await submitRequest("{{ url_for('api_move_category') }}", {
-                category_id: categoryId,
-            });
+    <div>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">名称</th>
+            <th scope="col">收支</th>
+            <th scope="col">分类</th>
+            <th scope="col">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <input id="new-category-name" type="text" required />
+            </td>
+            <td>
+              <select id="new-category-type" required></select>
+            </td>
+            <td>
+              <select id="new-category-statistics" required></select>
+            </td>
+            <td>
+              <button type="button" onclick="submitNewCategory()">提交</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">ID</th>
+            <th scope="col">名称</th>
+            <th scope="col">收支</th>
+            <th scope="col">分类</th>
+            <th scope="col">操作</th>
+          </tr>
+        </thead>
+        <tbody id="categories-list"></tbody>
+      </table>
+    </div>
+
+    <div id="pagination">
+      <button
+        type="button"
+        aria-label="上一页"
+        onclick="previousPage()"
+        id="previous-page"
+      >
+        &lt;
+      </button>
+      <span id="page-info"></span>
+      <button
+        type="button"
+        aria-label="下一页"
+        onclick="nextPage()"
+        id="next-page"
+      >
+        &gt;
+      </button>
+    </div>
+
+    <script>
+      let category_types = [];
+      let category_statistics = [];
+
+      document.addEventListener("DOMContentLoaded", async () => {
+        try {
+          category_types = await requestJSON("/api/options/category_types");
+
+          category_statistics = await requestJSON(
+            "/api/options/category_statistics",
+          );
+
+          const categoryTypeSelect =
+            document.getElementById("new-category-type");
+
+          categoryTypeSelect.replaceChildren(
+            ...category_types.map((type) => {
+              const option = document.createElement("option");
+              option.value = type;
+              option.textContent = {
+                "-": "支出",
+                "+": "收入",
+              }[type];
+              return option;
+            }),
+          );
+
+          const categoryStatisticsSelect = document.getElementById(
+            "new-category-statistics",
+          );
+
+          categoryStatisticsSelect.replaceChildren(
+            ...category_statistics.map((statistics) => {
+              const option = document.createElement("option");
+              option.value = statistics;
+              option.textContent = {
+                "excluded": "不计入",
+                "non_investment": "非投资",
+                "investment": "投资",
+              }[statistics];
+              return option;
+            }),
+          );
+        } catch (error) {
+          console.error("Failed to load category options:", error);
         }
+      });
+
+      function submitNewCategory() {}
+
+      function previousPage() {}
+
+      function nextPage() {}
     </script>
-</body>
+  </body>
 </html>
