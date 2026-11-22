@@ -1,190 +1,288 @@
-from flask import Flask, abort, jsonify, render_template, request, url_for
 import wealth
+from datetime import datetime
+from decimal import Decimal
+from flask import Flask, jsonify, request
+from flask.json.provider import DefaultJSONProvider
+
+
+class CustomJSONProvider(DefaultJSONProvider):
+
+    @staticmethod
+    def default(value):
+        if isinstance(value, Decimal):
+            return str(value)
+        if isinstance(value, datetime):
+            return value.isoformat()
+        return DefaultJSONProvider.default(value)
+
 
 app = Flask(__name__)
-wealth.initialize_wealth_data()
+app.json = CustomJSONProvider(app)
 
 
-# Page routes.
-@app.get("/")
-def index():
-    supported_statistics_currencies = (
-        wealth.get_statistics_supported_currencies()
-    )
-    selected_currency = request.args.get(
-        "currency", default=supported_statistics_currencies[0]
-    )
+# Options
 
-    return render_template(
-        "index.html",
-        asset_totals=wealth.get_converted_asset_totals(selected_currency),
-        supported_statistics_currencies=supported_statistics_currencies,
-        selected_currency=selected_currency,
+
+@app.get("/api/options/categorytypes")
+def api_options_categorytypes():
+    return jsonify(
+        success=True,
+        data=wealth.CATEGORY_TYPES,
     )
 
 
-@app.get("/accounts")
-def accounts_page():
-    page_number = request.args.get("page", default=1, type=int)
-    page_data = wealth.get_accounts_page(page_number)
-    return render_template(
-        "accounts.html",
-        **page_data,
-        currencies=wealth.get_transaction_supported_currencies(),
+@app.get("/api/options/categorystatistics")
+def api_options_categorystatistics():
+    return jsonify(
+        success=True,
+        data=wealth.CATEGORY_STATISTICS,
     )
 
 
-@app.get("/accounts/<int:account_id>")
-def account_transactions_page(account_id):
-    page_number = request.args.get("page", default=1, type=int)
-    page_data = wealth.get_account_transactions_page(account_id, page_number)
-    if page_data is None:
-        abort(404)
-    return render_template(
-        "account_transactions.html",
-        **page_data,
-        categories=wealth.get_category_options(),
-        accounts=wealth.get_transaction_account_options(),
-        currencies=wealth.get_transaction_supported_currencies(),
+@app.get("/api/options/transactionsupportedcurrencies")
+def api_options_transactionsupportedcurrencies():
+    return jsonify(
+        success=True,
+        data=wealth.TRANSACTION_SUPPORTED_CURRENCIES,
     )
 
 
-@app.get("/categories")
-def categories_page():
-    page_number = request.args.get("page", default=1, type=int)
-    page_data = wealth.get_categories_page(page_number)
-    return render_template(
-        "categories.html",
-        **page_data,
-        category_types=wealth.get_category_type_options(),
-    )
-
-
-@app.get("/transactions")
-def transactions_page():
-    page_number = request.args.get("page", default=1, type=int)
-    page_data = wealth.get_transactions_page(page_number)
-    return render_template(
-        "transactions.html",
-        **page_data,
-        categories=wealth.get_category_options(),
+@app.get("/api/options/statisticssupportedcurrencies")
+def api_options_statisticssupportedcurrencies():
+    return jsonify(
+        success=True,
+        data=wealth.STATISTICS_SUPPORTED_CURRENCIES,
     )
 
 
 # API routes.
-@app.post("/api/accounts")
-def api_add_account():
+
+
+# Categories
+
+
+@app.post("/api/categories/read")
+def api_categories_read():
     request_data = request.get_json()
-    account_id = wealth.add_account(
-        account_name=request_data.get("account_name"),
-        currency=request_data.get("currency"),
-        institution=request_data.get("institution"),
-        transaction_date=request_data.get("date"),
-        opening_balance=request_data.get("balance"),
+    categories = wealth.read_categories(
+        page_num=request_data.get("page_num", 1)
     )
-    last_page = (account_id - 1) // wealth.PAGE_SIZE + 1
     return jsonify(
         success=True,
-        message="账户录入成功。",
-        redirect_url=url_for("accounts_page", page=last_page),
+        data=categories,
+    )
+
+
+@app.post("/api/categories/create")
+def api_categories_create():
+    request_data = request.get_json()
+    category_id = wealth.create_category(
+        category_name=request_data.get("category_name"),
+        category_type=request_data.get("category_type"),
+        category_statistics=request_data.get("category_statistics"),
+    )
+    return jsonify(
+        success=True,
+        data=category_id,
+    )
+
+
+@app.post("/api/categories/update")
+def api_categories_update():
+    request_data = request.get_json()
+    category_id = wealth.update_category(
+        category_id=request_data.get("category_id"),
+        category_name=request_data.get("category_name"),
+        category_statistics=request_data.get("category_statistics"),
+    )
+    if category_id is None:
+        return jsonify(
+            success=False,
+        ), 400
+
+    return jsonify(
+        success=True,
+        data=category_id,
+    )
+
+
+@app.post("/api/categories/moveup")
+def api_categories_moveup():
+    request_data = request.get_json()
+    category_id = wealth.move_up_category(
+        category_id=request_data.get("category_id")
+    )
+    if category_id is None:
+        return jsonify(
+            success=False,
+        ), 400
+
+    return jsonify(
+        success=True,
+        data=category_id,
+    )
+
+
+# Accounts
+
+
+@app.post("/api/accounts/read")
+def api_accounts_read():
+    request_data = request.get_json()
+    accounts = wealth.read_accounts(
+        page_num=request_data.get("page_num", 1)
+    )
+    return jsonify(
+        success=True,
+        data=accounts,
+    )
+
+
+@app.post("/api/accounts/create")
+def api_accounts_create():
+    request_data = request.get_json()
+    account_id = wealth.create_account(
+        account_name=request_data.get("account_name"),
+        account_currency=request_data.get("account_currency"),
+        account_institution=request_data.get("account_institution"),
+        opening_datetime=datetime.fromisoformat(
+            request_data.get("opening_datetime")
+        ),
+        opening_balance=Decimal(
+            request_data.get("opening_balance")
+        ),
+    )
+    if account_id is None:
+        return jsonify(
+            success=False,
+        ), 400
+
+    return jsonify(
+        success=True,
+        data=account_id,
     )
 
 
 @app.post("/api/accounts/update")
-def api_update_account():
+def api_accounts_update():
     request_data = request.get_json()
     account_id = wealth.update_account(
         account_id=request_data.get("account_id"),
         account_name=request_data.get("account_name"),
-        currency=request_data.get("currency"),
-        institution=request_data.get("institution"),
+        account_currency=request_data.get("account_currency"),
+        account_institution=request_data.get("account_institution"),
     )
+    if account_id is None:
+        return jsonify(
+            success=False,
+        ), 400
+
     return jsonify(
         success=True,
-        message="账户信息修改成功。",
-        redirect_url=url_for(
-            "account_transactions_page", account_id=account_id
-        ),
+        data=account_id,
     )
 
 
-@app.post("/api/categories")
-def api_add_category():
+@app.post("/api/accounts/moveup")
+def api_accounts_moveup():
     request_data = request.get_json()
-    category_id = wealth.add_category(
-        name=request_data.get("name"),
-        category_type=request_data.get("type"),
-        statistics_type=request_data.get("statistics_type"),
+    account_id = wealth.move_up_account(
+        account_id=request_data.get("account_id")
     )
-    last_page = (category_id - 1) // wealth.PAGE_SIZE + 1
+    if account_id is None:
+        return jsonify(
+            success=False,
+        ), 400
+
     return jsonify(
         success=True,
-        message="类别录入成功。",
-        redirect_url=url_for("categories_page", page=last_page),
+        data=account_id,
     )
 
 
-@app.post("/api/categories/move")
-def api_move_category():
+# Account transactions
+
+
+@app.post("/api/accounts/transactions/read")
+def api_accounts_transactions_read():
     request_data = request.get_json()
-    category_id = request_data.get("category_id")
-    moved_category_id = wealth.move_category(category_id=category_id)
-    page = (moved_category_id - 1) // wealth.PAGE_SIZE + 1
+    account_transactions = wealth.read_account_transactions(
+        account_id=request_data.get("account_id"),
+        page_num=request_data.get("page_num", 1),
+    )
+    if account_transactions is None:
+        return jsonify(
+            success=False,
+        ), 400
+
     return jsonify(
         success=True,
-        message="类别排序已更新。",
-        redirect_url=url_for("categories_page", page=page),
+        data=account_transactions,
     )
 
 
-@app.post("/api/accounts/move")
-def api_move_account():
+@app.post("/api/accounts/transactions/delete")
+def api_accounts_transactions_delete():
     request_data = request.get_json()
-    account_id = request_data.get("account_id")
-    moved_account_id = wealth.move_account(account_id=account_id)
-    page = (moved_account_id - 1) // wealth.PAGE_SIZE + 1
+    success = wealth.delete_account_transaction(
+        account_id=request_data.get("account_id"),
+        transaction_id=request_data.get("transaction_id"),
+    )
+    if not success:
+        return jsonify(
+            success=False,
+        ), 400
+
     return jsonify(
         success=True,
-        message="账户排序已更新。",
-        redirect_url=url_for("accounts_page", page=page),
     )
 
 
-@app.post("/api/transactions")
-def api_add_transaction():
+@app.post("/api/accounts/transactions/create")
+def api_accounts_transactions_create():
     request_data = request.get_json()
-    try:
-        wealth.add_transaction(
-            amount=request_data.get("amount"),
-            transaction_date=request_data.get("date"),
-            category=request_data.get("category"),
-            account_id=request_data.get("account"),
-            related_amount=request_data.get("related_amount"),
-            related_category=request_data.get("related_category"),
-            related_account=request_data.get("related_account"),
+
+    main_transaction_id, related_transaction_id = (
+        wealth.create_account_transaction(
+            transaction_datetime=datetime.fromisoformat(
+                request_data.get("transaction_datetime")
+            ),
+            main_account_id=request_data.get("account_id"),
+            main_amount=Decimal(
+                request_data.get("main_amount")
+            ),
+            main_category_id=request_data.get("main_category_id"),
+            related_account_id=request_data.get("related_account_id"),
+            related_amount=(Decimal(
+                request_data.get("related_amount")
+            ) if request_data.get("related_amount") is not None else None),
+            related_category_id=request_data.get("related_category_id"),
         )
-    except ValueError as validation_error:
-        return jsonify(success=False, message=str(validation_error)), 400
+    )
+
+    if main_transaction_id is None and related_transaction_id is None:
+        return jsonify(
+            success=False,
+        ), 400
 
     return jsonify(
         success=True,
-        message="交易录入成功。",
-        redirect_url=url_for("transactions_page"),
+        data={
+            "main_transaction_id": main_transaction_id,
+            "related_transaction_id": related_transaction_id,
+        },
     )
 
 
-@app.post("/api/transactions/delete")
-def api_delete_transaction():
+@app.post("/api/transactions/read")
+def api_transactions_read():
     request_data = request.get_json()
-    transaction_id = request_data.get("transaction_id")
-    wealth.delete_transaction(transaction_id)
+    account_transactions = wealth.read_all_account_transactions(
+        page_num=request_data.get("page_num", 1)
+    )
     return jsonify(
         success=True,
-        message="交易删除成功。",
-        redirect_url=url_for(
-            "transactions_page",
-            page=request_data.get("page"),
-        ),
+        data=account_transactions,
     )
 
 

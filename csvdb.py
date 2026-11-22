@@ -2,7 +2,7 @@ import csv
 from pathlib import Path
 from decimal import Decimal, ROUND_HALF_UP
 from copy import deepcopy
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Callable, Any
 
 TYPES = {
@@ -17,7 +17,13 @@ TYPES = {
         'deserialize': lambda v: None if v == '' else str(v),
     },
     'datetime': {
-        'normalize': lambda v: None if not isinstance(v, datetime) or v.tzinfo is None or v.utcoffset() is None else v,
+        'normalize': lambda v: None if (
+            not isinstance(v, datetime) or
+            v.tzinfo is None or
+            v.utcoffset() is None
+        ) else (
+            v.astimezone(timezone.utc)
+        ),
         'serialize': lambda v: None if v is None else v.isoformat(),
         'deserialize': lambda v: None if v == '' else datetime.fromisoformat(v),
     },
