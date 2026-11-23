@@ -1,203 +1,158 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>交易明细</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
-    <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}" type="image/png">
-    <script src="{{ url_for('static', filename='form_submission.js') }}" defer></script>
-</head>
-<body>
-    {% set category_type_names = {"-": "支出", "+": "收入"} %}
-    <nav aria-label="面包屑导航">
-        <ol>
-            <li><a href="{{ url_for('index') }}">MyWealth</a></li>
-            <li aria-hidden="true">/</li>
-            <li aria-current="page">交易明细</li>
-        </ol>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>交易管理</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+    <link rel="icon" href="/static/favicon.png" type="image/png" />
+    <script src="/static/functions.js" defer></script>
+  </head>
+
+  <body>
+    <nav>
+      <ol>
+        <li><a href="/">MyWealth</a></li>
+        <li aria-hidden="true">/</li>
+        <li aria-current="page">交易管理</li>
+      </ol>
     </nav>
-    <div>
-        <table border="1">
-            <thead>
-                <tr>
-                    <th scope="col">金额</th>
-                    <th scope="col">日期</th>
-                    <th scope="col">类别</th>
-                    <th scope="col">账户</th>
-                    <th class="related-transaction-column" scope="col" hidden>关联金额</th>
-                    <th class="related-transaction-column" scope="col" hidden>关联类别</th>
-                    <th class="related-transaction-column" scope="col" hidden>关联账户</th>
-                    <th scope="col">操作</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><input id="new-transaction-amount" type="number" min="0" step="0.01" required></td>
-                    <td><input id="new-transaction-date" type="date" required></td>
-                    <td>
-                        <select id="new-transaction-category" required>
-                            {% for category in categories %}
-                            <option value="{{ category.id }}" data-statistics-type="{{ category.include_in_statistics }}">{{ category_type_names.get(category.type, category.type) }}-{{ category.name }}</option>
-                            {% endfor %}
-                        </select>
-                    </td>
-                    <td>
-                        <select id="new-transaction-account" required>
-                            {% for account in accounts %}
-                            <option value="{{ account.id }}">
-                                {{ account.id }}-{{ account.institution }}-{{ account.account_name }}
-                            </option>
-                            {% endfor %}
-                        </select>
-                    </td>
-                    <td class="related-transaction-column" hidden><input id="new-transaction-related-amount" type="number" min="0" step="0.01" required></td>
-                    <td class="related-transaction-column" hidden>
-                        <select id="new-transaction-related-category" required>
-                            {% for category in categories %}
-                            <option value="{{ category.id }}" data-statistics-type="{{ category.include_in_statistics }}">{{ category_type_names.get(category.type, category.type) }}-{{ category.name }}</option>
-                            {% endfor %}
-                        </select>
-                    </td>
-                    <td class="related-transaction-column" hidden>
-                        <select id="new-transaction-related-account" required>
-                            {% for account in accounts %}
-                            <option value="{{ account.id }}">
-                                {{ account.id }}-{{ account.institution }}-{{ account.account_name }}
-                            </option>
-                            {% endfor %}
-                        </select>
-                    </td>
-                    <td><button type="button" onclick="submitNewTransaction()">提交</button></td>
-                </tr>
-            </tbody>
+
+    <div class="margin-bottom-1rem">
+      <form id="new-transaction-form">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">时间</th>
+              <th scope="col">时间重叠</th>
+              <th scope="col">金额</th>
+              <th scope="col">类别</th>
+              <th scope="col">账户</th>
+              <th class="related-transaction-column" scope="col" hidden>关联金额</th>
+              <th class="related-transaction-column" scope="col" hidden>关联类别</th>
+              <th class="related-transaction-column" scope="col" hidden>关联账户</th>
+              <th scope="col">操作</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr>
+              <td>
+                <input id="new-transaction-datetime" type="datetime-local" step="1" required />
+              </td>
+              <td class="text-align-center">
+                <input id="new-transaction-datetime-fold" type="checkbox" />
+              </td>
+              <td>
+                <input id="new-transaction-amount" type="number" step="0.01" required />
+              </td>
+              <td>
+                <select id="new-transaction-category" required></select>
+              </td>
+              <td>
+                <select id="new-transaction-account" required></select>
+              </td>
+              <td class="related-transaction-column" hidden>
+                <input id="new-transaction-related-amount" type="number" step="0.01" required />
+              </td>
+              <td class="related-transaction-column" hidden>
+                <select id="new-transaction-related-category" required></select>
+              </td>
+              <td class="related-transaction-column" hidden>
+                <select id="new-transaction-related-account" required></select>
+              </td>
+              <td>
+                <button type="button" onclick="submitNewTransaction()">提交</button>
+              </td>
+            </tr>
+          </tbody>
         </table>
+      </form>
     </div>
-    <div>
-        <table border="1">
-            <thead>
-                <tr>
-                    <th scope="col">ID</th>
-                    <th scope="col">金额</th>
-                    <th scope="col">币种</th>
-                    <th scope="col">日期</th>
-                    <th scope="col">类别</th>
-                    <th scope="col">账户</th>
-                    <th scope="col">操作</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for transaction in transactions %}
-                <tr>
-                    <td>{{ transaction.id }}</td>
-                    <td class="money">{{ "{:,.2f}".format(transaction.amount) }}</td>
-                    {% set category_label = namespace(value=transaction.category) %}
-                    {% for category in categories %}
-                    {% if category.id|string == transaction.category|string %}
-                    {% set category_label.value = category_type_names.get(category.type, category.type) ~ "-" ~ category.name %}
-                    {% endif %}
-                    {% endfor %}
-                    <td>
-                        {% set currency_code = namespace(value="") %}
-                        {% set account_label = namespace(value=transaction.account) %}
-                        {% for account in accounts %}
-                        {% if account.id|string == transaction.account|string %}
-                        {% set currency_code.value = account.currency %}
-                        {% set account_label.value = account.id|string ~ "-" ~ account.institution ~ "-" ~ account.account_name %}
-                        {% endif %}
-                        {% endfor %}
-                        {{ currency_code.value }}
-                    </td>
-                    <td>{{ transaction.date }}</td>
-                    <td>{{ category_label.value }}</td>
-                    <td>{{ account_label.value }}</td>
-                    <td>
-                        <button type="button" onclick="deleteWealthTransaction({{ transaction.id }})">删除</button>
-                    </td>
-                </tr>
-                {% else %}
-                <tr>
-                    <td colspan="7">暂无交易记录</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+
+    <div class="margin-bottom-1rem">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">金额</th>
+            <th scope="col">币种</th>
+            <th scope="col">时间</th>
+            <th scope="col">类别</th>
+            <th scope="col">账户</th>
+            <th scope="col">操作</th>
+          </tr>
+        </thead>
+
+        <tbody id="transactions-list"></tbody>
+      </table>
     </div>
-    {% if total_pages > 0 %}
-    <div>
-        <button type="button" aria-label="上一页"
-            onclick="window.location.href='{{ url_for('transactions_page', page=current_page - 1) }}'"
-            {% if current_page <= 1 %}disabled{% endif %}>&lt;</button>
-        <span>{{ current_page }}/{{ total_pages }}</span>
-        <button type="button" aria-label="下一页"
-            onclick="window.location.href='{{ url_for('transactions_page', page=current_page + 1) }}'"
-            {% if current_page >= total_pages %}disabled{% endif %}>&gt;</button>
+
+    <div class="margin-bottom-1rem" id="pagination">
+      <button type="button" aria-label="上一页" onclick="previousPage()" id="previous-page">&lt;</button>
+      <span id="page-info"></span>
+      <button type="button" aria-label="下一页" onclick="nextPage()" id="next-page">&gt;</button>
     </div>
-    {% endif %}
+
     <script>
-        async function submitNewTransaction() {
-            const form_fields = [
-                document.getElementById("new-transaction-amount"),
-                document.getElementById("new-transaction-date"),
-                document.getElementById("new-transaction-category"),
-                document.getElementById("new-transaction-account"),
-                document.getElementById("new-transaction-related-amount"),
-                document.getElementById("new-transaction-related-category"),
-                document.getElementById("new-transaction-related-account"),
-            ];
-            await submitRequest(
-                "{{ url_for('api_add_transaction') }}",
-                {
-                    amount: form_fields[0].value,
-                    date: form_fields[1].value,
-                    category: form_fields[2].value,
-                    account: form_fields[3].value,
-                    related_amount: form_fields[4].value,
-                    related_category: form_fields[5].value,
-                    related_account: form_fields[6].value,
-                },
-                form_fields,
-            );
-        }
+      // Global variables
+      let accountList = [];
+      let categoryList = [];
+      let pageNum = 1;
+      let pageSize = 1;
+      let totalPages = 1;
 
-        const transactionCategory = document.getElementById("new-transaction-category");
-        const relatedTransactionFields = document.querySelectorAll(
-            ".related-transaction-column",
-        );
-        const relatedTransactionInputs = [
-            document.getElementById("new-transaction-related-amount"),
-            document.getElementById("new-transaction-related-category"),
-            document.getElementById("new-transaction-related-account"),
-        ];
+      const transactionHeaders = ["amount", "currency", "datetime", "category", "account", "operation"];
+      const transactionTextMaps = {};
+      const transactionClassMaps = {
+        amount: "text-align-right",
+      };
 
-        function updateRelatedTransactionVisibility() {
-            const selectedCategory = transactionCategory.selectedOptions[0];
-            const showRelatedFields =
-                selectedCategory.dataset.statisticsType === "excluded";
+      async function populateAccounts(page = 1) {
+        const result = await fetchJSON("/api/accounts/transactions/all/read", "POST", {
+          page_num: page,
+        });
 
-            relatedTransactionFields.forEach((field) => {
-                field.hidden = !showRelatedFields;
-            });
-            relatedTransactionInputs.forEach((input) => {
-                input.required = showRelatedFields;
-            });
-        }
+        pageNum = result.page_num;
+        pageSize = result.page_size;
+        totalPages = result.total_pages;
 
-        transactionCategory.addEventListener(
-            "change",
-            updateRelatedTransactionVisibility,
-        );
-        updateRelatedTransactionVisibility();
+        document.getElementById("page-info").textContent = `${pageNum}/${totalPages}`;
 
-        async function deleteWealthTransaction(transactionId) {
-            await submitRequest(
-                "{{ url_for('api_delete_transaction') }}",
-                {
-                    transaction_id: transactionId,
-                    page: {{ current_page }},
-                },
-            );
-        }
+        document.getElementById("previous-page").disabled = pageNum <= 1;
+        document.getElementById("next-page").disabled = pageNum >= totalPages;
+
+        populateTableBody("transactions-list", result.data, transactionHeaders, transactionTextMaps, transactionClassMaps);
+      }
+
+      async function previousPage() {
+        await populateAccounts(pageNum - 1);
+      }
+
+      async function nextPage() {
+        await populateAccounts(pageNum + 1);
+      }
+
+      // Initialize page
+      async function initializePage() {
+        accountList = await fetchJSON("/api/accounts/read");
+        categoryList = await fetchJSON("/api/categories/read");
+
+        const accountIdList = accountList.map((item) => item.id);
+        const categoryIdList = categoryList.map((item) => item.id);
+
+        const accountLabelList = Object.fromEntries(accountList.map((item) => [item.id, `${item.id}-${item.institution}-${item.name}`]));
+        const categoryLabelList = Object.fromEntries(categoryList.map((item) => [item.id, `${item.type}-${item.name}`]));
+
+        populateSelectOptions("new-transaction-account", accountIdList, accountLabelList);
+        populateSelectOptions("new-transaction-category", categoryIdList, categoryLabelList);
+
+        populateSelectOptions("new-transaction-related-account", accountIdList, accountLabelList);
+        populateSelectOptions("new-transaction-related-category", categoryIdList, categoryLabelList);
+
+        await populateAccounts();
+      }
+
+      document.addEventListener("DOMContentLoaded", initializePage);
     </script>
-</body>
+  </body>
 </html>

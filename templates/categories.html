@@ -94,14 +94,16 @@
         type: (item, key) => categoryTypesMap[item[key]],
         statistics: (item, key) => categoryStatisticsMap[item[key]],
         operation: (item, key) => {
+          const container = document.createElement("div");
+
           if (item.id !== 1) {
             const button = document.createElement("button");
             button.onclick = () => moveUpCategory(item.id);
             button.textContent = "上移";
-            return button;
-          } else {
-            return "";
+            container.appendChild(button);
           }
+
+          return container;
         },
       };
 
