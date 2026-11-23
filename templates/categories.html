@@ -17,36 +17,38 @@
       </ol>
     </nav>
 
-    <div>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">名称</th>
-            <th scope="col">收支</th>
-            <th scope="col">分类</th>
-            <th scope="col">操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>
-              <input id="new-category-name" type="text" required />
-            </td>
-            <td>
-              <select id="new-category-type" required></select>
-            </td>
-            <td>
-              <select id="new-category-statistics" required></select>
-            </td>
-            <td>
-              <button type="button" onclick="submitNewCategory()">提交</button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+    <div class="margin-bottom-1rem">
+      <form id="new-category-form">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">名称</th>
+              <th scope="col">收支</th>
+              <th scope="col">分类</th>
+              <th scope="col">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <input id="new-category-name" type="text" required />
+              </td>
+              <td>
+                <select id="new-category-type" required></select>
+              </td>
+              <td>
+                <select id="new-category-statistics" required></select>
+              </td>
+              <td>
+                <button type="button" onclick="submitNewCategory()">提交</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </form>
     </div>
 
-    <div>
+    <div class="margin-bottom-1rem">
       <table>
         <thead>
           <tr>
@@ -61,79 +63,116 @@
       </table>
     </div>
 
-    <div id="pagination">
-      <button
-        type="button"
-        aria-label="上一页"
-        onclick="previousPage()"
-        id="previous-page"
-      >
-        &lt;
-      </button>
+    <div class="margin-bottom-1rem" id="pagination">
+      <button type="button" aria-label="上一页" onclick="previousPage()" id="previous-page">&lt;</button>
       <span id="page-info"></span>
-      <button
-        type="button"
-        aria-label="下一页"
-        onclick="nextPage()"
-        id="next-page"
-      >
-        &gt;
-      </button>
+      <button type="button" aria-label="下一页" onclick="nextPage()" id="next-page">&gt;</button>
     </div>
 
     <script>
-      let category_types = [];
-      let category_statistics = [];
+      // Global variables
+      let categoryTypes = [];
+      let categoryStatistics = [];
+      let pageNum = 1;
+      let pageSize = 1;
+      let totalPages = 1;
 
-      document.addEventListener("DOMContentLoaded", async () => {
-        try {
-          category_types = await requestJSON("/api/options/category_types");
+      const categoryTypesMap = {
+        "-": "支出",
+        "+": "收入",
+      };
 
-          category_statistics = await requestJSON(
-            "/api/options/category_statistics",
-          );
+      const categoryStatisticsMap = {
+        excluded: "不计入",
+        non_investment: "非投资",
+        investment: "投资",
+      };
 
-          const categoryTypeSelect =
-            document.getElementById("new-category-type");
+      const categoryHeaders = ["id", "name", "type", "statistics", "operation"];
+      const categoryTextMaps = {
+        type: (item, key) => categoryTypesMap[item[key]],
+        statistics: (item, key) => categoryStatisticsMap[item[key]],
+        operation: (item, key) => {
+          if (item.id !== 1) {
+            const button = document.createElement("button");
+            button.onclick = () => moveUpCategory(item.id);
+            button.textContent = "上移";
+            return button;
+          } else {
+            return "";
+          }
+        },
+      };
 
-          categoryTypeSelect.replaceChildren(
-            ...category_types.map((type) => {
-              const option = document.createElement("option");
-              option.value = type;
-              option.textContent = {
-                "-": "支出",
-                "+": "收入",
-              }[type];
-              return option;
-            }),
-          );
+      async function populateCategories(page = 1) {
+        const result = await fetchJSON("/api/categories/read", "POST", {
+          page_num: page,
+        });
+        pageNum = result.page_num;
+        pageSize = result.page_size;
+        totalPages = result.total_pages;
+        document.getElementById("page-info").textContent = `${pageNum}/${totalPages}`;
+        document.getElementById("previous-page").disabled = pageNum <= 1;
+        document.getElementById("next-page").disabled = pageNum >= totalPages;
+        populateTableBody("categories-list", result.data, categoryHeaders, categoryTextMaps);
+      }
 
-          const categoryStatisticsSelect = document.getElementById(
-            "new-category-statistics",
-          );
+      // Create category
+      async function submitNewCategory() {
+        const categoryId = await submitFormJSON(
+          "/api/categories/create",
+          {
+            category_name: document.getElementById("new-category-name").value.trim(),
+            category_type: document.getElementById("new-category-type").value,
+            category_statistics: document.getElementById("new-category-statistics").value,
+          },
+          "new-category-form",
+        );
 
-          categoryStatisticsSelect.replaceChildren(
-            ...category_statistics.map((statistics) => {
-              const option = document.createElement("option");
-              option.value = statistics;
-              option.textContent = {
-                "excluded": "不计入",
-                "non_investment": "非投资",
-                "investment": "投资",
-              }[statistics];
-              return option;
-            }),
-          );
-        } catch (error) {
-          console.error("Failed to load category options:", error);
+        if (categoryId === null) {
+          return;
         }
-      });
 
-      function submitNewCategory() {}
+        alert(`创建成功[ID:${categoryId}]`);
+        await populateCategories(Math.ceil(categoryId / pageSize));
+      }
 
-      function previousPage() {}
+      async function moveUpCategory(id) {
+        const categoryId = await submitFormJSON("/api/categories/moveup", {
+          category_id: id,
+        });
 
-      function nextPage() {}
+        if (categoryId === null) {
+          alert("上移失败");
+          return;
+        }
+
+        alert(`上移成功[ID:${categoryId}]`);
+        await populateCategories(Math.ceil(categoryId / pageSize));
+      }
+
+      async function previousPage() {
+        await populateCategories(pageNum - 1);
+      }
+
+      async function nextPage() {
+        await populateCategories(pageNum + 1);
+      }
+
+      // Initialize page
+      async function initializePage() {
+        categoryTypes = await fetchJSON("/api/options/category_types");
+
+        categoryStatistics = await fetchJSON("/api/options/category_statistics");
+
+        populateSelectOptions("new-category-type", categoryTypes, categoryTypesMap);
+
+        populateSelectOptions("new-category-statistics", categoryStatistics, categoryStatisticsMap);
+
+        await populateCategories();
+      }
+
+      document.addEventListener("DOMContentLoaded", initializePage);
     </script>
   </body>
 </html>

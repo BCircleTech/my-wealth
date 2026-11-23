@@ -8,6 +8,7 @@
     <link rel="icon" href="/static/favicon.png" type="image/png" />
     <script src="/static/functions.js" defer></script>
   </head>
+
   <body>
     <nav>
       <ol>
@@ -15,19 +16,13 @@
       </ol>
     </nav>
 
-    <div>
-      <button type="button" onclick="window.location.href = '/transactions'">
-        交易管理
-      </button>
-      <button type="button" onclick="window.location.href = '/accounts'">
-        账户管理
-      </button>
-      <button type="button" onclick="window.location.href = '/categories'">
-        交易类别
-      </button>
+    <div class="margin-bottom-1rem">
+      <button type="button" onclick="window.location.href = '/transactions'">交易管理</button>
+      <button type="button" onclick="window.location.href = '/accounts'">账户管理</button>
+      <button type="button" onclick="window.location.href = '/categories'">交易类别</button>
     </div>
 
-    <div>
+    <div class="margin-bottom-1rem">
       <table>
         <thead>
           <tr>
@@ -45,18 +40,18 @@
             <td>
               <select id="statistics-currency"></select>
             </td>
-            <td class="money"></td>
-            <td class="money"></td>
-            <td class="money"></td>
-            <td class="money"></td>
-            <td class="money"></td>
-            <td class="money"></td>
+            <td class="text-align-right"></td>
+            <td class="text-align-right"></td>
+            <td class="text-align-right"></td>
+            <td class="text-align-right"></td>
+            <td class="text-align-right"></td>
+            <td class="text-align-right"></td>
           </tr>
         </tbody>
       </table>
     </div>
 
-    <div>
+    <div class="margin-bottom-1rem">
       <table>
         <thead>
           <tr>
@@ -81,37 +76,22 @@
     </div>
 
     <script>
-      let transaction_supported_currencies = [];
-      let statistics_supported_currencies = [];
+      // Global variables
+      let transactionSupportedCurrencies = [];
+      let statisticsSupportedCurrencies = [];
 
-      document.addEventListener("DOMContentLoaded", async () => {
-        try {
-          transaction_supported_currencies = await requestJSON(
-            "/api/options/transaction_supported_currencies",
-          );
+      // Initialize page
+      async function initializePage() {
+        transactionSupportedCurrencies = await fetchJSON("/api/options/transaction_supported_currencies");
 
-          statistics_supported_currencies = await requestJSON(
-            "/api/options/statistics_supported_currencies",
-          );
+        statisticsSupportedCurrencies = await fetchJSON("/api/options/statistics_supported_currencies");
 
-          const statisticsCurrencySelect = document.getElementById(
-            "statistics-currency",
-          );
+        populateSelectOptions("statistics-currency", statisticsSupportedCurrencies);
 
-          statisticsCurrencySelect.replaceChildren(
-            ...statistics_supported_currencies.map((currency) => {
-              const option = document.createElement("option");
-              option.value = currency;
-              option.textContent = currency;
-              return option;
-            }),
-          );
-        } catch (error) {
-          console.error("Failed to load currency options:", error);
-        }
+        syncSelectValueToText("statistics-currency", ".selected-currency");
+      }
 
-        syncSelectText("statistics-currency", ".selected-currency");
-      });
+      document.addEventListener("DOMContentLoaded", initializePage);
     </script>
   </body>
 </html>

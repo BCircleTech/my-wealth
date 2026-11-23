@@ -17,74 +17,54 @@
       </ol>
     </nav>
 
-    <div>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">户名</th>
-            <th scope="col">机构</th>
-            <th scope="col">币种</th>
-            <th scope="col">时间</th>
-            <th scope="col">时间重叠</th>
-            <th scope="col">时区</th>
-            <th scope="col">余额</th>
-            <th scope="col">操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>
-              <input
-                id="new-account-name"
-                type="text"
-                pattern="[^\-]*"
-                title="不能包含 '-'"
-                required
-              />
-            </td>
-            <td>
-              <input
-                id="new-account-institution"
-                type="text"
-                pattern="[^\-]*"
-                title="不能包含 '-'"
-                required
-              />
-            </td>
-            <td>
-              <select id="new-account-currency" required></select>
-            </td>
-            <td>
-              <input
-                id="new-opening-datetime"
-                type="datetime-local"
-                step="1"
-                required
-              />
-            </td>
-            <td>
-              <input id="new-opening-datetime-fold" type="checkbox" />
-            </td>
-            <td>
-              <select id="new-account-timezone" required></select>
-            </td>
-            <td>
-              <input
-                id="new-opening-balance"
-                type="number"
-                step="0.01"
-                required
-              />
-            </td>
-            <td>
-              <button type="button" onclick="submitNewAccount()">提交</button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+    <div class="margin-bottom-1rem">
+      <form id="new-account-form">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">户名</th>
+              <th scope="col">机构</th>
+              <th scope="col">币种</th>
+              <th scope="col">时间</th>
+              <th scope="col">时间重叠</th>
+              <th scope="col">时区</th>
+              <th scope="col">余额</th>
+              <th scope="col">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <input id="new-account-name" type="text" pattern="[^\-]*" title="不能包含 '-'" required />
+              </td>
+              <td>
+                <input id="new-account-institution" type="text" pattern="[^\-]*" title="不能包含 '-'" required />
+              </td>
+              <td>
+                <select id="new-account-currency" required></select>
+              </td>
+              <td>
+                <input id="new-opening-datetime" type="datetime-local" step="1" required />
+              </td>
+              <td class="text-align-center">
+                <input id="new-opening-datetime-fold" type="checkbox" />
+              </td>
+              <td>
+                <select id="new-account-timezone" required></select>
+              </td>
+              <td>
+                <input id="new-opening-balance" type="number" step="0.01" required />
+              </td>
+              <td>
+                <button type="button" onclick="submitNewAccount()">提交</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </form>
     </div>
 
-    <div>
+    <div class="margin-bottom-1rem">
       <table>
         <thead>
           <tr>
@@ -92,6 +72,7 @@
             <th scope="col">户名</th>
             <th scope="col">机构</th>
             <th scope="col">币种</th>
+            <th scope="col">时区</th>
             <th scope="col">余额</th>
             <th scope="col">操作</th>
           </tr>
@@ -100,73 +81,123 @@
       </table>
     </div>
 
-    <div id="pagination">
-      <button
-        type="button"
-        aria-label="上一页"
-        onclick="previousPage()"
-        id="previous-page"
-      >
-        &lt;
-      </button>
+    <div class="margin-bottom-1rem" id="pagination">
+      <button type="button" aria-label="上一页" onclick="previousPage()" id="previous-page">&lt;</button>
       <span id="page-info"></span>
-      <button
-        type="button"
-        aria-label="下一页"
-        onclick="nextPage()"
-        id="next-page"
-      >
-        &gt;
-      </button>
+      <button type="button" aria-label="下一页" onclick="nextPage()" id="next-page">&gt;</button>
     </div>
 
     <script>
-      let transaction_supported_currencies = [];
-      let iana_timezones = [];
+      // Global variables
+      let transactionSupportedCurrencies = [];
+      let ianaTimezones = [];
+      let pageNum = 1;
+      let pageSize = 1;
+      let totalPages = 1;
 
-      document.addEventListener("DOMContentLoaded", async () => {
-        try {
-          transaction_supported_currencies = await requestJSON(
-            "/api/options/transaction_supported_currencies",
-          );
+      const accountHeaders = ["id", "name", "institution", "currency", "timezone", "balance", "operation"];
+      const accountTextMaps = {
+        operation: (item, key) => {
+          const container = document.createElement("div");
 
-          iana_timezones = await requestJSON("/api/options/iana_timezones");
+          const editButton = document.createElement("button");
+          editButton.onclick = () => {
+            window.location.href = `/accounts/${item.id}`;
+          };
+          editButton.textContent = "查看";
+          container.appendChild(editButton);
 
-          const accountCurrencySelect = document.getElementById(
-            "new-account-currency",
-          );
+          if (item.id !== 1) {
+            const moveUpButton = document.createElement("button");
+            moveUpButton.onclick = () => moveUpAccount(item.id);
+            moveUpButton.textContent = "上移";
+            container.appendChild(moveUpButton);
+          }
 
-          accountCurrencySelect.replaceChildren(
-            ...transaction_supported_currencies.map((currency) => {
-              const option = document.createElement("option");
-              option.value = currency;
-              option.textContent = currency;
-              return option;
-            }),
-          );
+          return container;
+        },
+      };
+      const accountClassMaps = {
+        balance: "text-align-right",
+      };
 
-          const accountTimezoneSelect = document.getElementById(
-            "new-account-timezone",
-          );
+      async function populateAccounts(page = 1) {
+        const result = await fetchJSON("/api/accounts/read", "POST", {
+          page_num: page,
+        });
 
-          accountTimezoneSelect.replaceChildren(
-            ...iana_timezones.map((timezone) => {
-              const option = document.createElement("option");
-              option.value = timezone;
-              option.textContent = timezone;
-              return option;
-            }),
-          );
-        } catch (error) {
-          console.error("Failed to load currency options:", error);
+        pageNum = result.page_num;
+        pageSize = result.page_size;
+        totalPages = result.total_pages;
+
+        document.getElementById("page-info").textContent = `${pageNum}/${totalPages}`;
+
+        document.getElementById("previous-page").disabled = pageNum <= 1;
+        document.getElementById("next-page").disabled = pageNum >= totalPages;
+
+        populateTableBody("accounts-list", result.data, accountHeaders, accountTextMaps, accountClassMaps);
+      }
+
+      // Create account
+      async function submitNewAccount() {
+        const accountId = await submitFormJSON(
+          "/api/accounts/create",
+          {
+            account_name: document.getElementById("new-account-name").value.trim(),
+            account_currency: document.getElementById("new-account-currency").value,
+            account_institution: document.getElementById("new-account-institution").value.trim(),
+            account_timezone: document.getElementById("new-account-timezone").value,
+            opening_datetime: document.getElementById("new-opening-datetime").value,
+            opening_datetime_fold: document.getElementById("new-opening-datetime-fold").checked,
+            opening_balance: document.getElementById("new-opening-balance").value,
+          },
+          "new-account-form",
+        );
+
+        if (accountId === null) {
+          return;
         }
-      });
 
-      function submitNewAccount() {}
+        alert(`创建成功[ID:${accountId}]`);
+        await populateAccounts(Math.ceil(accountId / pageSize));
+      }
 
-      function previousPage() {}
+      async function moveUpAccount(id) {
+        const accountId = await submitFormJSON("/api/accounts/moveup", {
+          account_id: id,
+        });
 
-      function nextPage() {}
+        if (accountId === null) {
+          alert("上移失败");
+          return;
+        }
+
+        alert(`上移成功[ID:${accountId}]`);
+        await populateAccounts(Math.ceil(accountId / pageSize));
+      }
+
+      async function previousPage() {
+        await populateAccounts(pageNum - 1);
+      }
+
+      async function nextPage() {
+        await populateAccounts(pageNum + 1);
+      }
+
+      // Initialize page
+      async function initializePage() {
+        transactionSupportedCurrencies = await fetchJSON("/api/options/transaction_supported_currencies");
+
+        ianaTimezones = await fetchJSON("/api/options/iana_timezones");
+
+        populateSelectOptions("new-account-currency", transactionSupportedCurrencies);
+
+        populateSelectOptions("new-account-timezone", ianaTimezones);
+
+        await populateAccounts();
+      }
+
+      document.addEventListener("DOMContentLoaded", initializePage);
     </script>
   </body>
 </html>

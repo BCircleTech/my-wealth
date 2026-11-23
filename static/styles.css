@@ -14,10 +14,14 @@ td {
   border-collapse: collapse;
 }
 
-div {
+.margin-bottom-1rem {
     margin-bottom: 1rem;
 }
 
-.money {
+.text-align-right {
     text-align: right;
+}
+
+.text-align-center {
+    text-align: center;
 }
