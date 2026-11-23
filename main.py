@@ -267,18 +267,18 @@ def api_accounts_transactions_read():
 @app.post("/api/accounts/transactions/delete")
 def api_accounts_transactions_delete():
     request_data = request.get_json()
-    success = wealth.delete_account_transaction(
+    deleted_transaction = wealth.delete_account_transaction(
         account_id=request_data.get("account_id"),
         transaction_id=request_data.get("transaction_id"),
     )
-    if not success:
+    if deleted_transaction is None:
         return jsonify(
             success=False,
         ), 400
 
     return jsonify(
         success=True,
-        data=None,
+        data=deleted_transaction,
     )
 
 

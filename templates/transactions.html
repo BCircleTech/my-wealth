@@ -127,7 +127,7 @@
         operation: (item, key) => {
           const container = document.createElement("div");
           const editButton = document.createElement("button");
-          // editButton.onclick = () => {};
+          editButton.onclick = () => deleteTransaction(item.account, item.transaction);
           editButton.textContent = "删除";
           container.appendChild(editButton);
           return container;
@@ -195,6 +195,22 @@
         }
 
         alert(`创建成功[ID:${alertMessageMain},${alertMessageRelated}]`);
+        location.reload();
+      }
+
+      async function deleteTransaction(accountId, transactionId) {
+        const deletedTransaction = await submitFormJSON("/api/accounts/transactions/delete", {
+          account_id: accountId,
+          transaction_id: transactionId,
+        });
+
+        if (deletedTransaction === null) {
+          alert("删除失败");
+          return;
+        }
+
+        alert(`删除成功[ID:${deletedTransaction.account_id}-${deletedTransaction.transaction_id}]`);
+        location.reload();
       }
 
       async function previousPage() {

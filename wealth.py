@@ -190,11 +190,14 @@ def _update_account_transaction_balance(account_id: int) -> None:
 def delete_account_transaction(account_id: int,
                                transaction_id: int) -> bool:
     if not ACCOUNTS_DB.exists(account_id):
-        return False
+        return None
     if transaction_id == 1 or not ACCOUNT_TRANSACTIONS_DBS[account_id].delete(transaction_id):
-        return False
+        return None
     _update_account_transaction_balance(account_id)
-    return True
+    return {
+        "account_id": account_id,
+        "transaction_id": transaction_id
+    }
 
 
 def _validate_transaction(
@@ -307,7 +310,8 @@ def read_all_account_transactions(page_num: int | None = None) -> dict:
         all_account_transactions.extend([
             {
                 **{k: v for k, v in transaction.items() if k != "id"},
-                "account": account_id
+                "account": account_id,
+                "transaction": transaction["id"]
             }
             for transaction in ACCOUNT_TRANSACTIONS_DBS[account_id].read_multiple()["data"]
             if transaction["id"] != 1
