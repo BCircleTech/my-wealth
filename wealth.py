@@ -252,7 +252,7 @@ def create_account_transaction(
         main_category_id: int,
         related_account_id: int | None = None,
         related_amount: Decimal | None = None,
-        related_category_id: int | None = None) -> tuple[int | None, int | None]:
+        related_category_id: int | None = None) -> dict:
     main_transaction_id = None
     related_transaction_id = None
 
@@ -287,16 +287,30 @@ def create_account_transaction(
                                                                          related_amount,
                                                                          related_category_id)
 
-    return main_transaction_id, related_transaction_id
+    return {
+        "main_transaction":
+        {
+            "account_id": main_account_id,
+            "transaction_id": main_transaction_id
+        },
+        "related_transaction":
+        {
+            "account_id": related_account_id,
+            "transaction_id": related_transaction_id
+        }
+    }
 
 
 def read_all_account_transactions(page_num: int | None = None) -> dict:
     all_account_transactions = []
     for account_id in ACCOUNT_TRANSACTIONS_DBS:
         all_account_transactions.extend([
-            {**{k: v for k, v in transaction.items() if k != "id"},
-             "account": account_id}
+            {
+                **{k: v for k, v in transaction.items() if k != "id"},
+                "account": account_id
+            }
             for transaction in ACCOUNT_TRANSACTIONS_DBS[account_id].read_multiple()["data"]
+            if transaction["id"] != 1
         ])
 
     all_account_transactions = sorted(

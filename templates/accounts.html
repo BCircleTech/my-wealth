@@ -72,8 +72,8 @@
             <th scope="col">ID</th>
             <th scope="col">户名</th>
             <th scope="col">机构</th>
-            <th scope="col">币种</th>
             <th scope="col">时区</th>
+            <th scope="col">币种</th>
             <th scope="col">余额</th>
             <th scope="col">操作</th>
           </tr>
@@ -96,8 +96,11 @@
       let pageSize = 1;
       let totalPages = 1;
 
-      const accountHeaders = ["id", "name", "institution", "currency", "timezone", "balance", "operation"];
+      const accountHeaders = ["id", "name", "institution", "timezone", "currency", "balance", "operation"];
       const accountTextMaps = {
+        balance: (item, key) => {
+          return formatNumber(item[key]);
+        },
         operation: (item, key) => {
           const container = document.createElement("div");
 

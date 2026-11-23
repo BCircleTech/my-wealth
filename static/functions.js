@@ -30,23 +30,19 @@ async function fetchJSON(uri, method = "GET", data = null) {
 }
 
 /**
- * 将 select 当前选中的 value 同步到指定元素的 textContent。
+ * 监听 select 选项变化，并执行指定回调函数。
  */
-function syncSelectValueToText(selectId, targetSelector) {
+function syncSelectValue(selectId, callback) {
   const select = document.getElementById(selectId);
 
   if (!(select instanceof HTMLSelectElement)) {
     throw new Error(`Select element "${selectId}" not found.`);
   }
 
-  const updateText = () => {
-    document.querySelectorAll(targetSelector).forEach((element) => {
-      element.textContent = select.value;
-    });
-  };
+  const update = () => callback(select.value);
 
-  select.addEventListener("change", updateText);
-  updateText();
+  select.addEventListener("change", update);
+  update();
 }
 
 /**
@@ -129,4 +125,24 @@ function populateTableBody(tbodyId, dataList, keys, textMaps = {}, classMaps = {
   });
 
   tbody.replaceChildren(...rows);
+}
+
+function formatNumber(value, decimalPlaces = 2) {
+  return new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: decimalPlaces,
+    maximumFractionDigits: decimalPlaces,
+  }).format(value);
+}
+
+function formatDateTime(value, timeZone) {
+  return new Intl.DateTimeFormat("zh-CN", {
+    timeZone: timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  }).format(new Date(value));
 }

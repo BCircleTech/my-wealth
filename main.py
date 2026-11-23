@@ -286,13 +286,13 @@ def api_accounts_transactions_delete():
 def api_accounts_transactions_create():
     request_data = request.get_json()
 
-    main_transaction_id, related_transaction_id = (
+    transaction = (
         wealth.create_account_transaction(
             transaction_datetime=datetime.fromisoformat(
                 request_data.get("transaction_datetime")
             ),
             transaction_datetime_fold=request_data.get("transaction_datetime_fold"),
-            main_account_id=request_data.get("account_id"),
+            main_account_id=request_data.get("main_account_id"),
             main_amount=Decimal(
                 request_data.get("main_amount")
             ),
@@ -305,17 +305,14 @@ def api_accounts_transactions_create():
         )
     )
 
-    if main_transaction_id is None and related_transaction_id is None:
+    if transaction["main_transaction"]["transaction_id"] is None and transaction["related_transaction"]["transaction_id"] is None:
         return jsonify(
             success=False,
         ), 400
 
     return jsonify(
         success=True,
-        data={
-            "main_transaction_id": main_transaction_id,
-            "related_transaction_id": related_transaction_id,
-        },
+        data=transaction,
     )
 
 

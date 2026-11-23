@@ -74,11 +74,11 @@
       <table>
         <thead>
           <tr>
-            <th scope="col">金额</th>
-            <th scope="col">币种</th>
+            <th scope="col">账户</th>
             <th scope="col">时间</th>
             <th scope="col">类别</th>
-            <th scope="col">账户</th>
+            <th scope="col">币种</th>
+            <th scope="col">金额</th>
             <th scope="col">操作</th>
           </tr>
         </thead>
@@ -100,16 +100,52 @@
       let pageNum = 1;
       let pageSize = 1;
       let totalPages = 1;
+      let showRelatedFields = false;
 
-      const transactionHeaders = ["amount", "currency", "datetime", "category", "account", "operation"];
-      const transactionTextMaps = {};
+      const categoryTypesMap = {
+        "-": "支出",
+        "+": "收入",
+      };
+
+      const transactionHeaders = ["account", "datetime", "category", "currency", "amount", "operation"];
+      const transactionTextMaps = {
+        datetime: (item1, key) => {
+          const accountsMap = new Map(accountList.data.map((item2) => [item2.id, item2.timezone]));
+          return formatDateTime(item1[key], accountsMap.get(item1.account));
+        },
+        amount: (item, key) => {
+          return formatNumber(item[key]);
+        },
+        category: (item1, key) => {
+          const categoriesMap = new Map(categoryList.data.map((item2) => [item2.id, `${categoryTypesMap[item2.type]}-${item2.name}`]));
+          return categoriesMap.get(item1[key]);
+        },
+        account: (item1, key) => {
+          const accountsMap = new Map(accountList.data.map((item2) => [item2.id, `${item2.id}-${item2.institution}-${item2.name}`]));
+          return accountsMap.get(item1[key]);
+        },
+        operation: (item, key) => {
+          const container = document.createElement("div");
+          const editButton = document.createElement("button");
+          // editButton.onclick = () => {};
+          editButton.textContent = "删除";
+          container.appendChild(editButton);
+          return container;
+        },
+      };
       const transactionClassMaps = {
         amount: "text-align-right",
       };
 
-      async function populateAccounts(page = 1) {
-        const result = await fetchJSON("/api/accounts/transactions/all/read", "POST", {
+      async function populateTransactions(page = 1) {
+        let result = await fetchJSON("/api/accounts/transactions/all/read", "POST", {
           page_num: page,
+        });
+
+        const accountCurrencyMap = new Map(accountList.data.map((item) => [item.id, item.currency]));
+
+        result.data.forEach((item) => {
+          item.currency = accountCurrencyMap.get(item.account);
         });
 
         pageNum = result.page_num;
@@ -124,12 +160,49 @@
         populateTableBody("transactions-list", result.data, transactionHeaders, transactionTextMaps, transactionClassMaps);
       }
 
+      // Create transaction
+      async function submitNewTransaction() {
+        const mainData = {
+          transaction_datetime: document.getElementById("new-transaction-datetime").value,
+          transaction_datetime_fold: document.getElementById("new-transaction-datetime-fold").checked,
+          main_amount: document.getElementById("new-transaction-amount").value,
+          main_category_id: Number(document.getElementById("new-transaction-category").value),
+          main_account_id: Number(document.getElementById("new-transaction-account").value),
+        };
+        const relatedData = {
+          related_amount: document.getElementById("new-transaction-related-amount").value,
+          related_category_id: Number(document.getElementById("new-transaction-related-category").value),
+          related_account_id: Number(document.getElementById("new-transaction-related-account").value),
+        };
+        let data = mainData;
+        if (showRelatedFields) {
+          data = {
+            ...mainData,
+            ...relatedData,
+          };
+        }
+        const transaction = await submitFormJSON("/api/accounts/transactions/create", data, "new-transaction-form");
+
+        let alertMessageMain = "null";
+        let alertMessageRelated = "null";
+        if (transaction.main_transaction.transaction_id === null && transaction.related_transaction.transaction_id === null) {
+          return;
+        } else {
+          alertMessageMain = `${transaction.main_transaction.account_id}-${transaction.main_transaction.transaction_id}`;
+          if (transaction.related_transaction.transaction_id !== null) {
+            alertMessageRelated = `${transaction.related_transaction.account_id}-${transaction.related_transaction.transaction_id}`;
+          }
+        }
+
+        alert(`创建成功[ID:${alertMessageMain},${alertMessageRelated}]`);
+      }
+
       async function previousPage() {
-        await populateAccounts(pageNum - 1);
+        await populateTransactions(pageNum - 1);
       }
 
       async function nextPage() {
-        await populateAccounts(pageNum + 1);
+        await populateTransactions(pageNum + 1);
       }
 
       // Initialize page
@@ -141,7 +214,7 @@
         const categoryIdList = categoryList.data.map((item) => item.id);
 
         const accountLabelList = Object.fromEntries(accountList.data.map((item) => [item.id, `${item.id}-${item.institution}-${item.name}`]));
-        const categoryLabelList = Object.fromEntries(categoryList.data.map((item) => [item.id, `${item.type}-${item.name}`]));
+        const categoryLabelList = Object.fromEntries(categoryList.data.map((item) => [item.id, `${categoryTypesMap[item.type]}-${item.name}`]));
 
         populateSelectOptions("new-transaction-account", accountIdList, accountLabelList);
         populateSelectOptions("new-transaction-category", categoryIdList, categoryLabelList);
@@ -149,7 +222,23 @@
         populateSelectOptions("new-transaction-related-account", accountIdList, accountLabelList);
         populateSelectOptions("new-transaction-related-category", categoryIdList, categoryLabelList);
 
-        await populateAccounts();
+        await populateTransactions();
+
+        syncSelectValue("new-transaction-category", (categoryId) => {
+          const selectedCategory = categoryList.data.find((item) => item.id == categoryId);
+
+          showRelatedFields = selectedCategory.statistics === "excluded";
+
+          const relatedTransactionFields = document.querySelectorAll(".related-transaction-column");
+
+          relatedTransactionFields.forEach((field) => {
+            field.hidden = !showRelatedFields;
+            const input = field.querySelector("input, select");
+            if (input) {
+              input.required = showRelatedFields;
+            }
+          });
+        });
       }
 
       document.addEventListener("DOMContentLoaded", initializePage);

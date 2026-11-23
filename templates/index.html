@@ -88,7 +88,11 @@
 
         populateSelectOptions("statistics-currency", statisticsSupportedCurrencies);
 
-        syncSelectValueToText("statistics-currency", ".selected-currency");
+        syncSelectValue("statistics-currency", (value) => {
+          document.querySelectorAll(".selected-currency").forEach((element) => {
+            element.textContent = value;
+          });
+        });
       }
 
       document.addEventListener("DOMContentLoaded", initializePage);
