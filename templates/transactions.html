@@ -44,7 +44,7 @@
                 <input id="new-transaction-datetime-fold" type="checkbox" />
               </td>
               <td>
-                <input id="new-transaction-amount" type="number" step="0.01" required />
+                <input id="new-transaction-amount" type="number" min="0" step="0.01" required />
               </td>
               <td>
                 <select id="new-transaction-category" required></select>
@@ -53,7 +53,7 @@
                 <select id="new-transaction-account" required></select>
               </td>
               <td class="related-transaction-column" hidden>
-                <input id="new-transaction-related-amount" type="number" step="0.01" required />
+                <input id="new-transaction-related-amount" type="number" min="0" step="0.01" required />
               </td>
               <td class="related-transaction-column" hidden>
                 <select id="new-transaction-related-category" required></select>
