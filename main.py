@@ -102,9 +102,9 @@ def api_options_iana_timezones():
 
 @app.post("/api/categories/read")
 def api_categories_read():
-    request_data = request.get_json()
+    request_data = request.get_json() if request.content_length else None
     categories = wealth.read_categories(
-        page_num=request_data.get("page_num", None)
+        page_num=request_data.get("page_num", 1) if request_data is not None else None
     )
     return jsonify(
         success=True,
@@ -167,9 +167,9 @@ def api_categories_moveup():
 
 @app.post("/api/accounts/read")
 def api_accounts_read():
-    request_data = request.get_json()
+    request_data = request.get_json() if request.content_length else None
     accounts = wealth.read_accounts(
-        page_num=request_data.get("page_num", None)
+        page_num=request_data.get("page_num", 1) if request_data is not None else None
     )
     return jsonify(
         success=True,

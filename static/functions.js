@@ -7,9 +7,11 @@ async function fetchJSON(uri, method = "GET", data = null) {
     headers: {},
   };
 
-  if (method.toUpperCase() !== "GET" && data !== null) {
+  if (method.toUpperCase() !== "GET") {
     options.headers["Content-Type"] = "application/json";
-    options.body = JSON.stringify(data);
+    if (data !== null) {
+      options.body = JSON.stringify(data);
+    }
   }
 
   const response = await fetch(uri, options);
