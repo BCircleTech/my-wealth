@@ -89,8 +89,7 @@ def move_up_category(category_id: int) -> int | None:
     for account in ACCOUNTS_DB.read_multiple()["data"]:
         account_transactions_db = ACCOUNT_TRANSACTIONS_DBS[account["id"]]
         account_transactions = account_transactions_db.read_multiple(
-            None, None,
-            {
+            filters={
                 "category": lambda v: v == category_id or v == category_id - 1
             })["data"]
         for record in account_transactions:
@@ -176,7 +175,7 @@ def read_account_transactions(account_id: int,
                               page_num: int | None = None) -> dict | None:
     if not ACCOUNTS_DB.exists(account_id):
         return None
-    account_transactions = ACCOUNT_TRANSACTIONS_DBS[account_id].read_multiple(page_num, PAGE_SIZE)
+    account_transactions = ACCOUNT_TRANSACTIONS_DBS[account_id].read_multiple(page_num, PAGE_SIZE, reverse=True)
     account_transactions['account_id'] = account_id
     return account_transactions
 
@@ -325,7 +324,8 @@ def read_all_account_transactions(page_num: int | None = None) -> dict:
 
     all_account_transactions = sorted(
         all_account_transactions,
-        key=lambda transaction: transaction['datetime']
+        key=lambda transaction: transaction['datetime'],
+        reverse=True
     )
 
     if page_num is None:

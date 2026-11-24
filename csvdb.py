@@ -123,7 +123,8 @@ class CSVDB:
     def read_multiple(self,
                       page_num: int | None = None,
                       page_size: int | None = None,
-                      filters: dict[str, Callable[[Any], bool]] | None = None) -> dict[str, Any]:
+                      filters: dict[str, Callable[[Any], bool]] | None = None,
+                      reverse: bool = False) -> dict[str, Any]:
         records = list(self.data.values())
 
         if filters is not None:
@@ -134,6 +135,8 @@ class CSVDB:
                     for key, func in filters.items()
                 )
             ]
+        if reverse:
+            records.reverse()
 
         if page_num is None or page_size is None:
             return {
