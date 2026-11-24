@@ -1,121 +1,83 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>账户明细</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
-    <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}" type="image/png">
-    <script src="{{ url_for('static', filename='form_submission.js') }}" defer></script>
-</head>
-<body>
-    {% set category_type_names = {"-": "支出", "+": "收入"} %}
-    <nav aria-label="面包屑导航">
-        <ol>
-            <li><a href="{{ url_for('index') }}">MyWealth</a></li>
-            <li aria-hidden="true">/</li>
-            <li><a href="{{ url_for('accounts_page') }}">账户</a></li>
-            <li aria-hidden="true">/</li>
-            <li aria-current="page">账户明细</li>
-        </ol>
+    <link rel="stylesheet" href="/static/styles.css" />
+    <link rel="icon" href="/static/favicon.png" type="image/png" />
+    <script src="/static/functions.js" defer></script>
+  </head>
+
+  <body>
+    <nav>
+      <ol>
+        <li><a href="/">MyWealth</a></li>
+        <li>/</li>
+        <li><a href="/accounts">账户管理</a></li>
+        <li>/</li>
+        <li>账户明细</li>
+      </ol>
     </nav>
-    <div>
-        <table border="1">
-            <thead>
-                <tr>
-                    <th scope="col">账户名称</th>
-                    <th scope="col">币种</th>
-                    <th scope="col">机构</th>
-                    <th scope="col">操作</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for account in accounts %}
-                {% if account.id|string == account_id|string %}
-                <tr>
-                    <td><input id="account-name" type="text" pattern="[^\-]*" title="不能包含 '-'" value="{{ account.account_name }}" required></td>
-                    <td>
-                        <select id="account-currency" required>
-                            {% for currency in currencies %}
-                            <option value="{{ currency }}" {% if currency == account.currency %}selected{% endif %}>{{ currency }}</option>
-                            {% endfor %}
-                        </select>
-                    </td>
-                    <td><input id="account-institution" type="text" pattern="[^\-]*" title="不能包含 '-'" value="{{ account.institution }}" required></td>
-                    <td><button type="button" onclick="updateWealthAccount()">修改</button></td>
-                </tr>
-                {% endif %}
-                {% endfor %}
-            </tbody>
+
+    <div class="margin-bottom-1rem">
+      <form id="edit-account-form">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">户名</th>
+              <th scope="col">机构</th>
+              <th scope="col">币种</th>
+              <th scope="col">时区</th>
+              <th scope="col">操作</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr>
+              <td>
+                <input id="account-name" type="text" pattern="[\p{L}\p{N}]*" title="不能包含特殊符号" required />
+              </td>
+              <td>
+                <input id="account-institution" type="text" pattern="[\p{L}\p{N}]*" title="不能包含特殊符号" required />
+              </td>
+              <td>
+                <select id="account-currency" required></select>
+              </td>
+              <td>
+                <select id="account-timezone" required></select>
+              </td>
+              <td>
+                <button type="button" onclick="updateAccount()">修改</button>
+              </td>
+            </tr>
+          </tbody>
         </table>
+      </form>
     </div>
-    <div>
-        <table border="1">
-            <thead>
-                <tr>
-                    <th scope="col">ID</th>
-                    <th scope="col">金额</th>
-                    <th scope="col">日期</th>
-                    <th scope="col">类别</th>
-                    <th scope="col">余额</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for transaction in transactions %}
-                <tr>
-                    <td>{{ transaction.id }}</td>
-                    <td class="money">
-                        {% if transaction.amount != "" %}
-                        {{ "{:,.2f}".format(transaction.amount) }}
-                        {% endif %}
-                    </td>
-                    <td>{{ transaction.date }}</td>
-                    {% set category_label = namespace(value=transaction.category) %}
-                    {% for category in categories %}
-                    {% if category.id|string == transaction.category|string %}
-                    {% set category_label.value = category_type_names.get(category.type, category.type) ~ "-" ~ category.name %}
-                    {% endif %}
-                    {% endfor %}
-                    <td>{{ category_label.value }}</td>
-                    <td class="money">{{ "{:,.2f}".format(transaction.balance) }}</td>
-                </tr>
-                {% else %}
-                <tr>
-                    <td colspan="5">暂无账户明细</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+
+    <div class="margin-bottom-1rem">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">ID</th>
+            <th scope="col">时间</th>
+            <th scope="col">类别</th>
+            <th scope="col">金额</th>
+            <th scope="col">余额</th>
+          </tr>
+        </thead>
+
+        <tbody id="transactions-list"></tbody>
+      </table>
     </div>
-    {% if total_pages > 0 %}
-    <div>
-        <button type="button" aria-label="上一页"
-            onclick="window.location.href='{{ url_for('account_transactions_page', account_id=account_id, page=current_page - 1) }}'"
-            {% if current_page <= 1 %}disabled{% endif %}>&lt;</button>
-        <span>{{ current_page }}/{{ total_pages }}</span>
-        <button type="button" aria-label="下一页"
-            onclick="window.location.href='{{ url_for('account_transactions_page', account_id=account_id, page=current_page + 1) }}'"
-            {% if current_page >= total_pages %}disabled{% endif %}>&gt;</button>
+
+    <div class="margin-bottom-1rem" id="pagination">
+      <button type="button" onclick="previousPage()" id="previous-page">&lt;</button>
+      <span id="page-info"></span>
+      <button type="button" onclick="nextPage()" id="next-page">&gt;</button>
     </div>
-    {% endif %}
-    <script>
-        async function updateWealthAccount() {
-            const form_fields = [
-                document.getElementById("account-name"),
-                document.getElementById("account-currency"),
-                document.getElementById("account-institution"),
-            ];
-            await submitRequest(
-                "{{ url_for('api_update_account') }}",
-                {
-                    account_id: {{ account_id|tojson }},
-                    account_name: form_fields[0].value,
-                    currency: form_fields[1].value,
-                    institution: form_fields[2].value,
-                },
-                form_fields,
-            );
-        }
-    </script>
-</body>
+
+    <script></script>
+  </body>
 </html>

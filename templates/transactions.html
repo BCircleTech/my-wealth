@@ -13,8 +13,8 @@
     <nav>
       <ol>
         <li><a href="/">MyWealth</a></li>
-        <li aria-hidden="true">/</li>
-        <li aria-current="page">交易管理</li>
+        <li>/</li>
+        <li>交易管理</li>
       </ol>
     </nav>
 
@@ -88,9 +88,9 @@
     </div>
 
     <div class="margin-bottom-1rem" id="pagination">
-      <button type="button" aria-label="上一页" onclick="previousPage()" id="previous-page">&lt;</button>
+      <button type="button" onclick="previousPage()" id="previous-page">&lt;</button>
       <span id="page-info"></span>
-      <button type="button" aria-label="下一页" onclick="nextPage()" id="next-page">&gt;</button>
+      <button type="button" onclick="nextPage()" id="next-page">&gt;</button>
     </div>
 
     <script>
@@ -138,7 +138,7 @@
       };
 
       async function populateTransactions(page = 1) {
-        let result = await fetchJSON("/api/accounts/transactions/all/read", "POST", {
+        let result = await fetchJSON("/api/accounts/transactions/read_all", "POST", {
           page_num: page,
         });
 

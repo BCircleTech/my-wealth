@@ -41,9 +41,9 @@ def accounts_page():
     return render_template("accounts.html")
 
 
-@app.get("/accounts/<int:account_id>")
-def accounts_account_id_page(account_id):
-    return render_template("accounts_account_id.html", account_id=account_id)
+@app.get("/accounts/details")
+def accounts_details():
+    return render_template("accounts_details.html")
 
 
 @app.get("/transactions")
@@ -316,8 +316,8 @@ def api_accounts_transactions_create():
     )
 
 
-@app.post("/api/accounts/transactions/all/read")
-def api_accounts_transactions_all_read():
+@app.post("/api/accounts/transactions/read_all")
+def api_accounts_transactions_read_all():
     request_data = request.get_json()
     account_transactions = wealth.read_all_account_transactions(
         page_num=request_data.get("page_num", 1)

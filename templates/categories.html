@@ -13,8 +13,8 @@
     <nav>
       <ol>
         <li><a href="/">MyWealth</a></li>
-        <li aria-hidden="true">/</li>
-        <li aria-current="page">交易类别</li>
+        <li>/</li>
+        <li>交易类别</li>
       </ol>
     </nav>
 
@@ -32,7 +32,7 @@
           <tbody>
             <tr>
               <td>
-                <input id="new-category-name" type="text" required />
+                <input id="new-category-name" type="text" pattern="[\p{L}\p{N}]*" title="不能包含特殊符号" required />
               </td>
               <td>
                 <select id="new-category-type" required></select>
@@ -65,9 +65,9 @@
     </div>
 
     <div class="margin-bottom-1rem" id="pagination">
-      <button type="button" aria-label="上一页" onclick="previousPage()" id="previous-page">&lt;</button>
+      <button type="button" onclick="previousPage()" id="previous-page">&lt;</button>
       <span id="page-info"></span>
-      <button type="button" aria-label="下一页" onclick="nextPage()" id="next-page">&gt;</button>
+      <button type="button" onclick="nextPage()" id="next-page">&gt;</button>
     </div>
 
     <script>
