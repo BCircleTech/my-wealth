@@ -23,19 +23,12 @@ CATEGORY_TYPES = (
     CATEGORY_TYPES_NEGATIVE,
     CATEGORY_TYPES_POSITIVE
 )
-CATEGORY_STATISTICS_EXCLUDED = "excluded"
-CATEGORY_STATISTICS_NON_INVESTMENT = "non_investment"
-CATEGORY_STATISTICS_INVESTMENT = "investment"
-CATEGORY_STATISTICS = (
-    CATEGORY_STATISTICS_EXCLUDED,
-    CATEGORY_STATISTICS_NON_INVESTMENT,
-    CATEGORY_STATISTICS_INVESTMENT,
-)
 
 # Read config
 PAGE_SIZE = APPCONFIG["page_size"]
 ACCOUNT_SUPPORTED_CURRENCIES = APPCONFIG["account_supported_currencies"]
 STATISTICS_SUPPORTED_CURRENCIES = APPCONFIG["statistics_supported_currencies"]
+CATEGORY_STATISTICS = APPCONFIG["category_statistics"]
 
 # Initialize data
 ACCOUNTS_DIRECTORY.mkdir(parents=True, exist_ok=True)
@@ -274,7 +267,7 @@ def create_account_transaction(
                              main_amount,
                              main_category_id):
         main_categories = CATEGORIES_DB.read(main_category_id)
-        if main_categories["statistics"] != CATEGORY_STATISTICS_EXCLUDED:
+        if not CATEGORY_STATISTICS[main_categories["statistics"]]["related"]:
             main_transaction_id = _create_account_transaction(transaction_datetime,
                                                               main_account_id,
                                                               main_amount,
@@ -284,7 +277,7 @@ def create_account_transaction(
                                    related_amount,
                                    related_category_id):
             related_categories = CATEGORIES_DB.read(related_category_id)
-            if related_categories["statistics"] == CATEGORY_STATISTICS_EXCLUDED:
+            if CATEGORY_STATISTICS[related_categories["statistics"]]["related"]:
                 if main_categories["type"] != related_categories["type"] and main_account_id != related_account_id:
                     main_transaction_id = _create_account_transaction(transaction_datetime,
                                                                       main_account_id,

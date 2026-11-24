@@ -73,7 +73,9 @@
     <script>
       // Global variables
       let categoryTypes = [];
-      let categoryStatistics = [];
+      let categoryStatistics = {};
+      let categoryStatisticsKeys = {};
+      let categoryStatisticsLabels = {};
       let pageNum = 1;
       let pageSize = 1;
       let totalPages = 1;
@@ -83,16 +85,10 @@
         "+": "收入",
       };
 
-      const categoryStatisticsMap = {
-        excluded: "不计入",
-        non_investment: "非投资",
-        investment: "投资",
-      };
-
       const categoryHeaders = ["id", "name", "type", "statistics", "operation"];
       const categoryTextMaps = {
         type: (item, key) => categoryTypesMap[item[key]],
-        statistics: (item, key) => categoryStatisticsMap[item[key]],
+        statistics: (item, key) => categoryStatisticsLabels[item[key]],
         operation: (item, key) => {
           const container = document.createElement("div");
 
@@ -166,9 +162,11 @@
       async function initializePage() {
         categoryTypes = await fetchJSON("/api/options/category_types");
         categoryStatistics = await fetchJSON("/api/options/category_statistics");
+        categoryStatisticsKeys = Object.keys(categoryStatistics);
+        categoryStatisticsLabels = Object.fromEntries(Object.entries(categoryStatistics).map(([key, value]) => [key, value.label]));
 
         populateSelectOptions("new-category-type", categoryTypes, categoryTypesMap);
-        populateSelectOptions("new-category-statistics", categoryStatistics, categoryStatisticsMap);
+        populateSelectOptions("new-category-statistics", categoryStatisticsKeys, categoryStatisticsLabels);
 
         await populateCategories();
       }

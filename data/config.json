@@ -12,5 +12,23 @@
   ],
   "page_size": 20,
   "url_max_age_min": 10,
-  "url_timeout_s": 5
+  "url_timeout_s": 5,
+  "category_statistics":{
+    "transfer":{
+      "related":true,
+      "label":"转账"
+    },
+    "forex":{
+      "related":true,
+      "label":"换汇"
+    },
+    "investment":{
+      "related":false,
+      "label":"投资"
+    },
+    "non_investment":{
+      "related":false,
+      "label":"非投资"
+    }
+  }
 }
