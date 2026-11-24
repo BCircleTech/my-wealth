@@ -111,7 +111,7 @@
       const transactionTextMaps = {
         datetime: (item1, key) => {
           const accountsMap = new Map(accountList.data.map((item2) => [item2.id, item2.timezone]));
-          return formatDateTime(item1[key], accountsMap.get(item1.account));
+          return `${formatDateTime(item1[key], accountsMap.get(item1.account))} (${accountsMap.get(item1.account)})`;
         },
         amount: (item, key) => {
           return formatNumber(item[key]);
