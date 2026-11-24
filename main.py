@@ -1,4 +1,5 @@
 import wealth
+import analytics
 from zoneinfo import ZoneInfo, available_timezones
 from datetime import datetime
 from decimal import Decimal
@@ -345,6 +346,30 @@ def api_accounts_transactions_read_all():
     return jsonify(
         success=True,
         data=account_transactions,
+    )
+
+
+# Analytics
+
+@app.post("/api/analytics/currency_statistics_and_type_with_period")
+def api_analytics_currency_statistics_and_type_with_period():
+    request_data = request.get_json()
+    result = analytics.currency_statistics_and_type_with_period(
+        start_datetime=datetime.fromisoformat(
+            request_data.get("start_datetime")
+        ),
+        end_datetime=datetime.fromisoformat(
+            request_data.get("end_datetime")
+        )
+    )
+    if result is None:
+        return jsonify(
+            success=False,
+        ), 400
+
+    return jsonify(
+        success=True,
+        data=result,
     )
 
 

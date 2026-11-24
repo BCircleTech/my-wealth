@@ -90,7 +90,7 @@
 
     <script>
       // Global variables
-      let transactionSupportedCurrencies = [];
+      let accountSupportedCurrencies = [];
       let ianaTimezones = [];
       let pageNum = 1;
       let pageSize = 1;
@@ -190,10 +190,10 @@
 
       // Initialize page
       async function initializePage() {
-        transactionSupportedCurrencies = await fetchJSON("/api/options/account_supported_currencies");
+        accountSupportedCurrencies = await fetchJSON("/api/options/account_supported_currencies");
         ianaTimezones = await fetchJSON("/api/options/iana_timezones");
 
-        populateSelectOptions("new-account-currency", transactionSupportedCurrencies);
+        populateSelectOptions("new-account-currency", accountSupportedCurrencies);
         populateSelectOptions("new-account-timezone", ianaTimezones);
 
         await populateAccounts();
