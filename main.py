@@ -177,6 +177,23 @@ def api_accounts_read():
     )
 
 
+@app.post("/api/accounts/details/read")
+def api_accounts_details_read():
+    request_data = request.get_json()
+    account_details = wealth.read_account_details(
+        account_id=request_data.get("account_id")
+    )
+    if account_details is None:
+        return jsonify(
+            success=False,
+        ), 400
+
+    return jsonify(
+        success=True,
+        data=account_details,
+    )
+
+
 @app.post("/api/accounts/create")
 def api_accounts_create():
     request_data = request.get_json()
@@ -214,6 +231,9 @@ def api_accounts_update():
         account_name=request_data.get("account_name"),
         account_currency=request_data.get("account_currency"),
         account_institution=request_data.get("account_institution"),
+        account_timezone=ZoneInfo(
+            request_data.get("account_timezone")
+        ),
     )
     if account_id is None:
         return jsonify(

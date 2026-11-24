@@ -110,6 +110,10 @@ def read_accounts(page_num: int | None = None) -> dict:
     return accounts
 
 
+def read_account_details(account_id: int) -> dict:
+    return ACCOUNTS_DB.read(account_id)
+
+
 def create_account(account_name: str,
                    account_currency: str,
                    account_institution: str,
@@ -136,13 +140,15 @@ def create_account(account_name: str,
 def update_account(account_id: int,
                    account_name: str,
                    account_currency: str,
-                   account_institution: str) -> int | None:
+                   account_institution: str,
+                   account_timezone: ZoneInfo) -> int | None:
     account = ACCOUNTS_DB.read(account_id)
     if account is None:
         return None
     account["name"] = account_name
     account["currency"] = account_currency
     account["institution"] = account_institution
+    account["timezone"] = account_timezone
     ACCOUNTS_DB.update(account_id, account)
     return account_id
 

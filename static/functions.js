@@ -146,3 +146,8 @@ function formatDateTime(value, timeZone) {
     hour12: false,
   }).format(new Date(value));
 }
+
+function getQueryParam(name, uri = window.location.href) {
+  const url = new URL(uri, window.location.origin);
+  return url.searchParams.get(name);
+}

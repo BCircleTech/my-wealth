@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>账户明细</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+    <link rel="icon" href="/static/favicon.png" type="image/png" />
+    <script src="/static/functions.js" defer></script>
+  </head>
+
+  <body>
+    <nav>
+      <ol>
+        <li><a href="/">MyWealth</a></li>
+        <li>/</li>
+        <li><a href="/accounts">账户管理</a></li>
+        <li>/</li>
+        <li>账户明细</li>
+      </ol>
+    </nav>
+
+    <div class="margin-bottom-1rem">
+      <form id="edit-account-form">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">户名</th>
+              <th scope="col">机构</th>
+              <th scope="col">币种</th>
+              <th scope="col">时区</th>
+              <th scope="col">操作</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr>
+              <td>
+                <input id="account-name" type="text" pattern="[\p{L}\p{N}]*" title="不能包含特殊符号" required />
+              </td>
+              <td>
+                <input id="account-institution" type="text" pattern="[\p{L}\p{N}]*" title="不能包含特殊符号" required />
+              </td>
+              <td>
+                <select id="account-currency" required></select>
+              </td>
+              <td>
+                <select id="account-timezone" required></select>
+              </td>
+              <td>
+                <button type="button" onclick="updateAccount()">修改</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </form>
+    </div>
+
+    <div class="margin-bottom-1rem">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">ID</th>
+            <th scope="col">时间</th>
+            <th scope="col">类别</th>
+            <th scope="col">金额</th>
+            <th scope="col">余额</th>
+          </tr>
+        </thead>
+
+        <tbody id="transactions-list"></tbody>
+      </table>
+    </div>
+
+    <div class="margin-bottom-1rem" id="pagination">
+      <button type="button" onclick="previousPage()" id="previous-page">&lt;</button>
+      <span id="page-info"></span>
+      <button type="button" onclick="nextPage()" id="next-page">&gt;</button>
+    </div>
+
+    <script>
+      // Global variables
+      let transactionSupportedCurrencies = [];
+      let ianaTimezones = [];
+      let categoryList = [];
+      let account = {};
+      let pageNum = 1;
+      let pageSize = 1;
+      let totalPages = 1;
+
+      const categoryTypesMap = {
+        "-": "支出",
+        "+": "收入",
+      };
+
+      const transactionHeaders = ["id", "datetime", "category", "amount", "balance"];
+      const transactionTextMaps = {
+        datetime: (item1, key) => {
+          return formatDateTime(item1[key], account.timezone);
+        },
+        category: (item1, key) => {
+          const categoriesMap = new Map(categoryList.data.map((item2) => [item2.id, `${categoryTypesMap[item2.type]}-${item2.name}`]));
+          return categoriesMap.get(item1[key]);
+        },
+        amount: (item, key) => {
+          return formatNumber(item[key]);
+        },
+        balance: (item, key) => {
+          return formatNumber(item[key]);
+        },
+      };
+      const transactionClassMaps = {
+        amount: "text-align-right",
+        balance: "text-align-right",
+      };
+
+      async function populateTransactions(page = 1) {
+        let result = await fetchJSON("/api/accounts/transactions/read", "POST", {
+          account_id: account.id,
+          page_num: page,
+        });
+
+        pageNum = result.page_num;
+        pageSize = result.page_size;
+        totalPages = result.total_pages;
+
+        document.getElementById("page-info").textContent = `${pageNum}/${totalPages}`;
+
+        document.getElementById("previous-page").disabled = pageNum <= 1;
+        document.getElementById("next-page").disabled = pageNum >= totalPages;
+
+        populateTableBody("transactions-list", result.data, transactionHeaders, transactionTextMaps, transactionClassMaps);
+      }
+
+      async function updateAccount() {
+        const accountId = await submitFormJSON(
+          "/api/accounts/update",
+          {
+            account_id: account.id,
+            account_name: document.getElementById("account-name").value.trim(),
+            account_currency: document.getElementById("account-currency").value,
+            account_institution: document.getElementById("account-institution").value.trim(),
+            account_timezone: document.getElementById("account-timezone").value,
+          },
+          "edit-account-form",
+        );
+
+        if (accountId === null) {
+          return;
+        }
+
+        alert(`修改成功[ID:${accountId}]`);
+        await populateAccountDetails();
+      }
+
+      async function previousPage() {
+        await populateTransactions(pageNum - 1);
+      }
+
+      async function nextPage() {
+        await populateTransactions(pageNum + 1);
+      }
+
+      async function populateAccountDetails() {
+        account = await fetchJSON("/api/accounts/details/read", "POST", {
+          account_id: Number(getQueryParam("account_id")),
+        });
+
+        document.getElementById("account-name").value = account.name;
+        document.getElementById("account-institution").value = account.institution;
+        document.getElementById("account-currency").value = account.currency;
+        document.getElementById("account-timezone").value = account.timezone;
+      }
+
+      // Initialize page
+      async function initializePage() {
+        transactionSupportedCurrencies = await fetchJSON("/api/options/transaction_supported_currencies");
+        ianaTimezones = await fetchJSON("/api/options/iana_timezones");
+        categoryList = await fetchJSON("/api/categories/read", "POST");
+
+        populateSelectOptions("account-currency", transactionSupportedCurrencies);
+        populateSelectOptions("account-timezone", ianaTimezones);
+
+        await populateAccountDetails();
+        await populateTransactions();
+      }
+
+      document.addEventListener("DOMContentLoaded", initializePage);
+    </script>
+  </body>
+</html>

@@ -195,7 +195,7 @@
         }
 
         alert(`创建成功[ID:${alertMessageMain},${alertMessageRelated}]`);
-        location.reload();
+        populateTransactions();
       }
 
       async function deleteTransaction(accountId, transactionId) {
@@ -210,7 +210,7 @@
         }
 
         alert(`删除成功[ID:${deletedTransaction.account_id}-${deletedTransaction.transaction_id}]`);
-        location.reload();
+        populateTransactions();
       }
 
       async function previousPage() {
