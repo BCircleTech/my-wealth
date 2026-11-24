@@ -34,7 +34,7 @@ CATEGORY_STATISTICS = (
 
 # Read config
 PAGE_SIZE = APPCONFIG["page_size"]
-TRANSACTION_SUPPORTED_CURRENCIES = APPCONFIG["transaction_supported_currencies"]
+ACCOUNT_SUPPORTED_CURRENCIES = APPCONFIG["account_supported_currencies"]
 STATISTICS_SUPPORTED_CURRENCIES = APPCONFIG["statistics_supported_currencies"]
 
 # Initialize data

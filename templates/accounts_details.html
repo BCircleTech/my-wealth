@@ -174,7 +174,7 @@
 
       // Initialize page
       async function initializePage() {
-        transactionSupportedCurrencies = await fetchJSON("/api/options/transaction_supported_currencies");
+        transactionSupportedCurrencies = await fetchJSON("/api/options/account_supported_currencies");
         ianaTimezones = await fetchJSON("/api/options/iana_timezones");
         categoryList = await fetchJSON("/api/categories/read", "POST");
 

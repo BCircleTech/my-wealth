@@ -1,5 +1,5 @@
 {
-  "transaction_supported_currencies": [
+  "account_supported_currencies": [
     "CNY",
     "AUD",
     "JPY",

@@ -165,11 +165,9 @@
       // Initialize page
       async function initializePage() {
         categoryTypes = await fetchJSON("/api/options/category_types");
-
         categoryStatistics = await fetchJSON("/api/options/category_statistics");
 
         populateSelectOptions("new-category-type", categoryTypes, categoryTypesMap);
-
         populateSelectOptions("new-category-statistics", categoryStatistics, categoryStatisticsMap);
 
         await populateCategories();

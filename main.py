@@ -70,11 +70,11 @@ def api_options_category_statistics():
     )
 
 
-@app.get("/api/options/transaction_supported_currencies")
-def api_options_transaction_supported_currencies():
+@app.get("/api/options/account_supported_currencies")
+def api_options_account_supported_currencies():
     return jsonify(
         success=True,
-        data=wealth.TRANSACTION_SUPPORTED_CURRENCIES,
+        data=wealth.ACCOUNT_SUPPORTED_CURRENCIES,
     )
 
 
