@@ -16,19 +16,27 @@
   "category_statistics":{
     "transfer":{
       "related":true,
-      "label":"转账"
+      "label":"转账",
+      "-":"转出",
+      "+":"转入"
     },
     "forex":{
       "related":true,
-      "label":"换汇"
+      "label":"换汇",
+      "-":"汇出",
+      "+":"汇入"
     },
     "investment":{
       "related":false,
-      "label":"投资"
+      "label":"投资",
+      "-":"亏损",
+      "+":"盈利"
     },
     "non_investment":{
       "related":false,
-      "label":"非投资"
+      "label":"非投资",
+      "-":"支出",
+      "+":"收入"
     }
   }
 }

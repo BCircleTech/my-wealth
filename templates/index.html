@@ -28,11 +28,6 @@
           <tr>
             <th scope="col">币种</th>
             <th scope="col">总资产</th>
-            <th scope="col">月收入</th>
-            <th scope="col">月支出</th>
-            <th scope="col">月盈利</th>
-            <th scope="col">月亏损</th>
-            <th scope="col">月结余</th>
           </tr>
         </thead>
         <tbody>
@@ -40,11 +35,6 @@
             <td>
               <select id="statistics-currency"></select>
             </td>
-            <td class="text-align-right"></td>
-            <td class="text-align-right"></td>
-            <td class="text-align-right"></td>
-            <td class="text-align-right"></td>
-            <td class="text-align-right"></td>
             <td class="text-align-right"></td>
           </tr>
         </tbody>
@@ -55,20 +45,9 @@
       <table>
         <thead>
           <tr>
+            <th scope="col">币种</th>
             <th scope="col">资产</th>
-            <th scope="col">总计</th>
-            <th scope="col">月收入</th>
-            <th scope="col">月支出</th>
-            <th scope="col">月盈利</th>
-            <th scope="col">月亏损</th>
-            <th scope="col">月结余</th>
-            <th scope="col">总计/<span class="selected-currency"></span></th>
-            <th scope="col">月收入/<span class="selected-currency"></span></th>
-            <th scope="col">月支出/<span class="selected-currency"></span></th>
-            <th scope="col">月盈利/<span class="selected-currency"></span></th>
-            <th scope="col">月亏损/<span class="selected-currency"></span></th>
-            <th scope="col">月结余/<span class="selected-currency"></span></th>
-            <th scope="col">汇率/<span class="selected-currency"></span></th>
+            <th scope="col" id="fxrate"></th>
           </tr>
         </thead>
         <tbody id="accounts-summary"></tbody>
@@ -80,7 +59,7 @@
       let accountSupportedCurrencies = [];
       let statisticsSupportedCurrencies = [];
       let categoryTypes = [];
-      let categoryStatistics = [];
+      let categoryStatistics = {};
 
       // Initialize page
       async function initializePage() {
@@ -100,9 +79,7 @@
         populateSelectOptions("statistics-currency", statisticsSupportedCurrencies);
 
         syncSelectValue("statistics-currency", (value) => {
-          document.querySelectorAll(".selected-currency").forEach((element) => {
-            element.textContent = value;
-          });
+          document.getElementById("fxrate").textContent = `汇率/${value}`;
         });
       }
 
