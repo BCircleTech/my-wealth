@@ -211,6 +211,16 @@
         syncSelectValue("statistics-currency", async (value) => {
           document.getElementById("fxrate").textContent = `汇率/${value}`;
 
+          accountSupportedCurrencies.forEach((sourceCurrency) => {
+            document.getElementById(`fxrate-${sourceCurrency}`).textContent = "...";
+          });
+
+          totalAssetsHeaders
+            .filter((value) => value !== "currency")
+            .forEach((value) => {
+              document.getElementById(`total-${value}`).textContent = "...";
+            });
+
           await Promise.all(
             accountSupportedCurrencies.map(async (sourceCurrency) => {
               const result = await fetchJSON(`/api/options/fxrate?source_currency=${sourceCurrency}&target_currency=${value}`);
