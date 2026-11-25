@@ -54,7 +54,6 @@
       let statisticsSupportedCurrencies = [];
       let categoryTypes = [];
       let categoryStatistics = {};
-      let fxrates = {};
       const categoryStatisticsHeaders = ["currency", "assets", "transfer+", "transfer-", "forex+", "forex-", "investment+", "investment-", "non_investment+", "non_investment-", "fxrate"];
 
       async function populateAccountsSummaryHead() {
@@ -127,7 +126,9 @@
             return formatNumber(item[key]);
           },
           "fxrate": (item, key) => {
-            return formatFxrate(fxrates[item.currency]);
+            const element = document.createElement("span");
+            element.id = `fxrate-${item.currency}`;
+            return element;
           },
         };
         const classMaps = {
@@ -156,19 +157,17 @@
         populateSelectOptions("statistics-currency", statisticsSupportedCurrencies);
 
         await populateAccountsSummaryHead();
+        await populateAccountsSummaryBody();
 
         syncSelectValue("statistics-currency", async (value) => {
           document.getElementById("fxrate").textContent = `汇率/${value}`;
 
-          fxrates = Object.fromEntries(
-            await Promise.all(
-              accountSupportedCurrencies.map(async (sourceCurrency) => {
-                const result = await fetchJSON(`/api/options/fxrate?source_currency=${sourceCurrency}&target_currency=${value}`);
-                return [sourceCurrency, result];
-              }),
-            ),
+          await Promise.all(
+            accountSupportedCurrencies.map(async (sourceCurrency) => {
+              const result = await fetchJSON(`/api/options/fxrate?source_currency=${sourceCurrency}&target_currency=${value}`);
+              document.getElementById(`fxrate-${sourceCurrency}`).textContent = formatFxrate(result);
+            }),
           );
-          await populateAccountsSummaryBody();
         });
       }
 
