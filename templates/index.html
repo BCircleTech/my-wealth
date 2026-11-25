@@ -24,20 +24,8 @@
 
     <div class="margin-bottom-1rem">
       <table>
-        <thead>
-          <tr>
-            <th>币种</th>
-            <th>总资产</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>
-              <select id="statistics-currency"></select>
-            </td>
-            <td class="text-align-right"></td>
-          </tr>
-        </tbody>
+        <thead id="total-assets-head"></thead>
+        <tbody id="total-assets-body"></tbody>
       </table>
     </div>
 
@@ -54,25 +42,65 @@
       let statisticsSupportedCurrencies = [];
       let categoryTypes = [];
       let categoryStatistics = {};
-      const categoryStatisticsHeaders = ["currency", "assets", "transfer+", "transfer-", "forex+", "forex-", "investment+", "investment-", "non_investment+", "non_investment-", "fxrate"];
+      const accountsSummaryHeaders = ["currency", "assets", "transfer+", "transfer-", "forex+", "forex-", "investment+", "investment-", "non_investment+", "non_investment-", "fxrate"];
+      const totalAssetsHeaders = ["currency", "assets", "transfer+", "transfer-", "forex+", "forex-", "investment+", "investment-", "non_investment+", "non_investment-"];
+
+      async function populateTotalAssetsHead() {
+        const data = Object.fromEntries(Object.entries(categoryStatistics).flatMap(([statistics, value]) => ["-", "+"].map((type) => [`${statistics}${type}`, `${value.label}${value[type]}`])));
+
+        const textMaps = {
+          currency: (item, key) => "币种",
+          assets: (item, key) => "总计",
+        };
+
+        populateTableHead("total-assets-head", data, totalAssetsHeaders, textMaps);
+      }
+
+      async function populateTotalAssetsBody() {
+        const textMaps = {
+          currency: (item, key) => {
+            const element = document.createElement("select");
+            element.id = "statistics-currency";
+            return element;
+          },
+          assets: (item, key) => formatNumber(item[key]),
+          "transfer+": (item, key) => formatNumber(item[key]),
+          "transfer-": (item, key) => formatNumber(item[key]),
+          "forex+": (item, key) => formatNumber(item[key]),
+          "forex-": (item, key) => formatNumber(item[key]),
+          "investment+": (item, key) => formatNumber(item[key]),
+          "investment-": (item, key) => formatNumber(item[key]),
+          "non_investment+": (item, key) => formatNumber(item[key]),
+          "non_investment-": (item, key) => formatNumber(item[key]),
+        };
+        const classMaps = {
+          assets: "text-align-right",
+          "transfer+": "text-align-right",
+          "transfer-": "text-align-right",
+          "forex+": "text-align-right",
+          "forex-": "text-align-right",
+          "investment+": "text-align-right",
+          "investment-": "text-align-right",
+          "non_investment+": "text-align-right",
+          "non_investment-": "text-align-right",
+        };
+
+        populateTableBody("total-assets-body", data, totalAssetsHeaders, textMaps, classMaps);
+      }
 
       async function populateAccountsSummaryHead() {
         const data = Object.fromEntries(Object.entries(categoryStatistics).flatMap(([statistics, value]) => ["-", "+"].map((type) => [`${statistics}${type}`, `${value.label}${value[type]}`])));
 
         const textMaps = {
-          currency: (item1, key) => {
-            return "币种";
-          },
-          assets: (item, key) => {
-            return "总计";
-          },
-          fxrate: (item1, key) => {
+          currency: (item, key) => "币种",
+          assets: (item, key) => "总计",
+          fxrate: (item, key) => {
             const element = document.createElement("span");
             element.id = "fxrate";
             return element;
           },
         };
-        populateTableHead("accounts-summary-head", data, categoryStatisticsHeaders, textMaps);
+        populateTableHead("accounts-summary-head", data, accountsSummaryHeaders, textMaps);
       }
 
       async function populateAccountsSummaryBody() {
@@ -98,33 +126,15 @@
         }));
 
         const textMaps = {
-          "assets": (item, key) => {
-            return formatNumber(item[key]);
-          },
-          "transfer+": (item, key) => {
-            return formatNumber(item[key]);
-          },
-          "transfer-": (item, key) => {
-            return formatNumber(item[key]);
-          },
-          "forex+": (item, key) => {
-            return formatNumber(item[key]);
-          },
-          "forex-": (item, key) => {
-            return formatNumber(item[key]);
-          },
-          "investment+": (item, key) => {
-            return formatNumber(item[key]);
-          },
-          "investment-": (item, key) => {
-            return formatNumber(item[key]);
-          },
-          "non_investment+": (item, key) => {
-            return formatNumber(item[key]);
-          },
-          "non_investment-": (item, key) => {
-            return formatNumber(item[key]);
-          },
+          "assets": (item, key) => formatNumber(item[key]),
+          "transfer+": (item, key) => formatNumber(item[key]),
+          "transfer-": (item, key) => formatNumber(item[key]),
+          "forex+": (item, key) => formatNumber(item[key]),
+          "forex-": (item, key) => formatNumber(item[key]),
+          "investment+": (item, key) => formatNumber(item[key]),
+          "investment-": (item, key) => formatNumber(item[key]),
+          "non_investment+": (item, key) => formatNumber(item[key]),
+          "non_investment-": (item, key) => formatNumber(item[key]),
           "fxrate": (item, key) => {
             const element = document.createElement("span");
             element.id = `fxrate-${item.currency}`;
@@ -144,7 +154,7 @@
           "fxrate": "text-align-right",
         };
 
-        populateTableBody("accounts-summary-body", data, categoryStatisticsHeaders, textMaps, classMaps);
+        populateTableBody("accounts-summary-body", data, accountsSummaryHeaders, textMaps, classMaps);
       }
 
       // Initialize page
@@ -154,10 +164,12 @@
         categoryTypes = await fetchJSON("/api/options/category_types");
         categoryStatistics = await fetchJSON("/api/options/category_statistics");
 
-        populateSelectOptions("statistics-currency", statisticsSupportedCurrencies);
-
         await populateAccountsSummaryHead();
         await populateAccountsSummaryBody();
+        await populateTotalAssetsHead();
+        await populateTotalAssetsBody();
+
+        populateSelectOptions("statistics-currency", statisticsSupportedCurrencies);
 
         syncSelectValue("statistics-currency", async (value) => {
           document.getElementById("fxrate").textContent = `汇率/${value}`;
