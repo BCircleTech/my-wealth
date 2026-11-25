@@ -23,10 +23,10 @@
         <table>
           <thead>
             <tr>
-              <th scope="col">名称</th>
-              <th scope="col">收支</th>
-              <th scope="col">分类</th>
-              <th scope="col">操作</th>
+              <th>名称</th>
+              <th>收支</th>
+              <th>分类</th>
+              <th>操作</th>
             </tr>
           </thead>
           <tbody>
@@ -53,11 +53,11 @@
       <table>
         <thead>
           <tr>
-            <th scope="col">ID</th>
-            <th scope="col">名称</th>
-            <th scope="col">收支</th>
-            <th scope="col">分类</th>
-            <th scope="col">操作</th>
+            <th>ID</th>
+            <th>名称</th>
+            <th>收支</th>
+            <th>分类</th>
+            <th>操作</th>
           </tr>
         </thead>
         <tbody id="categories-list"></tbody>
@@ -81,8 +81,8 @@
       let totalPages = 1;
 
       const categoryTypesMap = {
-        "-": "支出",
-        "+": "收入",
+        "-": "出账",
+        "+": "进账",
       };
 
       const categoryHeaders = ["id", "name", "type", "statistics", "operation"];

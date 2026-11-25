@@ -23,15 +23,15 @@
         <table>
           <thead>
             <tr>
-              <th scope="col">时间</th>
-              <th scope="col">时间重叠</th>
-              <th scope="col">金额</th>
-              <th scope="col">类别</th>
-              <th scope="col">账户</th>
-              <th class="related-transaction-column" scope="col" hidden>关联金额</th>
-              <th class="related-transaction-column" scope="col" hidden>关联类别</th>
-              <th class="related-transaction-column" scope="col" hidden>关联账户</th>
-              <th scope="col">操作</th>
+              <th>时间</th>
+              <th>时间重叠</th>
+              <th>金额</th>
+              <th>类别</th>
+              <th>账户</th>
+              <th class="related-transaction-column" hidden>关联金额</th>
+              <th class="related-transaction-column" hidden>关联类别</th>
+              <th class="related-transaction-column" hidden>关联账户</th>
+              <th>操作</th>
             </tr>
           </thead>
 
@@ -74,12 +74,12 @@
       <table>
         <thead>
           <tr>
-            <th scope="col">账户</th>
-            <th scope="col">时间</th>
-            <th scope="col">类别</th>
-            <th scope="col">币种</th>
-            <th scope="col">金额</th>
-            <th scope="col">操作</th>
+            <th>账户</th>
+            <th>时间</th>
+            <th>类别</th>
+            <th>币种</th>
+            <th>金额</th>
+            <th>操作</th>
           </tr>
         </thead>
 
@@ -103,8 +103,8 @@
       let showRelatedFields = false;
 
       const categoryTypesMap = {
-        "-": "支出",
-        "+": "收入",
+        "-": "出账",
+        "+": "进账",
       };
 
       const transactionHeaders = ["account", "datetime", "category", "currency", "amount", "operation"];

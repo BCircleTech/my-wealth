@@ -61,22 +61,26 @@
       let categoryTypes = [];
       let categoryStatistics = {};
 
-      // Initialize page
-      async function initializePage() {
+      async function populateAccountsSummary() {
         const nowDatetime = new Date();
         const monthStartDatetime = new Date(Date.UTC(nowDatetime.getUTCFullYear(), nowDatetime.getUTCMonth(), 1, 0, 0, 0, 0));
 
+        let currency_statistics_and_type_with_period = await fetchJSON("/api/analytics/currency_statistics_and_type_with_period", "POST", {
+          start_datetime: monthStartDatetime.toISOString(),
+          end_datetime: nowDatetime.toISOString(),
+        });
+      }
+
+      // Initialize page
+      async function initializePage() {
         accountSupportedCurrencies = await fetchJSON("/api/options/account_supported_currencies");
         statisticsSupportedCurrencies = await fetchJSON("/api/options/statistics_supported_currencies");
         categoryTypes = await fetchJSON("/api/options/category_types");
         categoryStatistics = await fetchJSON("/api/options/category_statistics");
 
-        currency_statistics_and_type_with_period = await fetchJSON("/api/analytics/currency_statistics_and_type_with_period", "POST", {
-          start_datetime: monthStartDatetime.toISOString(),
-          end_datetime: nowDatetime.toISOString(),
-        });
-
         populateSelectOptions("statistics-currency", statisticsSupportedCurrencies);
+
+        await populateAccountsSummary();
 
         syncSelectValue("statistics-currency", (value) => {
           document.getElementById("fxrate").textContent = `汇率/${value}`;

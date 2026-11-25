@@ -1,5 +1,6 @@
 import wealth
 import analytics
+import fxrate
 from zoneinfo import ZoneInfo, available_timezones
 from datetime import datetime
 from decimal import Decimal
@@ -92,6 +93,16 @@ def api_options_iana_timezones():
     return jsonify(
         success=True,
         data=sorted(available_timezones()),
+    )
+
+
+@app.get("/api/options/fxrate")
+def api_options_fxrate():
+    source_currency = request.args.get("source_currency")
+    target_currency = request.args.get("target_currency")
+    return jsonify(
+        success=True,
+        data=fxrate.get_fxrate(source_currency, target_currency)
     )
 
 
