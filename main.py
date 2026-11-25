@@ -384,5 +384,28 @@ def api_analytics_currency_statistics_and_type_with_period():
     )
 
 
+@app.post("/api/analytics/total_assets_statistics_and_type_with_period")
+def api_analytics_total_assets_statistics_and_type_with_period():
+    request_data = request.get_json()
+    result = analytics.total_assets_statistics_and_type_with_period(
+        currency=request_data.get("currency"),
+        start_datetime=datetime.fromisoformat(
+            request_data.get("start_datetime")
+        ),
+        end_datetime=datetime.fromisoformat(
+            request_data.get("end_datetime")
+        )
+    )
+    if result is None:
+        return jsonify(
+            success=False,
+        ), 400
+
+    return jsonify(
+        success=True,
+        data=result,
+    )
+
+
 if __name__ == "__main__":
     app.run(debug=True)

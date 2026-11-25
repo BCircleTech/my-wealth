@@ -42,6 +42,10 @@
       let statisticsSupportedCurrencies = [];
       let categoryTypes = [];
       let categoryStatistics = {};
+
+      const nowDatetime = new Date();
+      const monthStartDatetime = new Date(Date.UTC(nowDatetime.getUTCFullYear(), nowDatetime.getUTCMonth(), 1, 0, 0, 0, 0));
+
       const accountsSummaryHeaders = ["currency", "assets", "transfer+", "transfer-", "forex+", "forex-", "investment+", "investment-", "non_investment+", "non_investment-", "fxrate"];
       const totalAssetsHeaders = ["currency", "assets", "transfer+", "transfer-", "forex+", "forex-", "investment+", "investment-", "non_investment+", "non_investment-"];
 
@@ -63,15 +67,51 @@
             element.id = "statistics-currency";
             return element;
           },
-          assets: (item, key) => formatNumber(item[key]),
-          "transfer+": (item, key) => formatNumber(item[key]),
-          "transfer-": (item, key) => formatNumber(item[key]),
-          "forex+": (item, key) => formatNumber(item[key]),
-          "forex-": (item, key) => formatNumber(item[key]),
-          "investment+": (item, key) => formatNumber(item[key]),
-          "investment-": (item, key) => formatNumber(item[key]),
-          "non_investment+": (item, key) => formatNumber(item[key]),
-          "non_investment-": (item, key) => formatNumber(item[key]),
+          assets: (item, key) => {
+            const element = document.createElement("span");
+            element.id = "total-assets";
+            return element;
+          },
+          "transfer+": (item, key) => {
+            const element = document.createElement("span");
+            element.id = "total-transfer+";
+            return element;
+          },
+          "transfer-": (item, key) => {
+            const element = document.createElement("span");
+            element.id = "total-transfer-";
+            return element;
+          },
+          "forex+": (item, key) => {
+            const element = document.createElement("span");
+            element.id = "total-forex+";
+            return element;
+          },
+          "forex-": (item, key) => {
+            const element = document.createElement("span");
+            element.id = "total-forex-";
+            return element;
+          },
+          "investment+": (item, key) => {
+            const element = document.createElement("span");
+            element.id = "total-investment+";
+            return element;
+          },
+          "investment-": (item, key) => {
+            const element = document.createElement("span");
+            element.id = "total-investment-";
+            return element;
+          },
+          "non_investment+": (item, key) => {
+            const element = document.createElement("span");
+            element.id = "total-non_investment+";
+            return element;
+          },
+          "non_investment-": (item, key) => {
+            const element = document.createElement("span");
+            element.id = "total-non_investment-";
+            return element;
+          },
         };
         const classMaps = {
           assets: "text-align-right",
@@ -85,7 +125,7 @@
           "non_investment-": "text-align-right",
         };
 
-        populateTableBody("total-assets-body", data, totalAssetsHeaders, textMaps, classMaps);
+        populateTableBody("total-assets-body", [{}], totalAssetsHeaders, textMaps, classMaps);
       }
 
       async function populateAccountsSummaryHead() {
@@ -104,9 +144,6 @@
       }
 
       async function populateAccountsSummaryBody() {
-        const nowDatetime = new Date();
-        const monthStartDatetime = new Date(Date.UTC(nowDatetime.getUTCFullYear(), nowDatetime.getUTCMonth(), 1, 0, 0, 0, 0));
-
         let currency_statistics_and_type_with_period = await fetchJSON("/api/analytics/currency_statistics_and_type_with_period", "POST", {
           start_datetime: monthStartDatetime.toISOString(),
           end_datetime: nowDatetime.toISOString(),
@@ -180,6 +217,26 @@
               document.getElementById(`fxrate-${sourceCurrency}`).textContent = formatFxrate(result);
             }),
           );
+
+          const total_assets_statistics_and_type_with_period = await fetchJSON("/api/analytics/total_assets_statistics_and_type_with_period", "POST", {
+            currency: value,
+            start_datetime: monthStartDatetime.toISOString(),
+            end_datetime: nowDatetime.toISOString(),
+          });
+          const total_assets_data = {
+            assets: total_assets_statistics_and_type_with_period.end_balance,
+            "transfer+": total_assets_statistics_and_type_with_period.transfer["+"],
+            "transfer-": total_assets_statistics_and_type_with_period.transfer["-"],
+            "forex+": total_assets_statistics_and_type_with_period.forex["+"],
+            "forex-": total_assets_statistics_and_type_with_period.forex["-"],
+            "investment+": total_assets_statistics_and_type_with_period.investment["+"],
+            "investment-": total_assets_statistics_and_type_with_period.investment["-"],
+            "non_investment+": total_assets_statistics_and_type_with_period.non_investment["+"],
+            "non_investment-": total_assets_statistics_and_type_with_period.non_investment["-"],
+          };
+          for (const [key, value] of Object.entries(total_assets_data)) {
+            document.getElementById(`total-${key}`).textContent = formatNumber(value);
+          }
         });
       }
 

@@ -1,6 +1,7 @@
 import wealth
+import fxrate
 from datetime import datetime
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 
 
 def currency_statistics_and_type_with_period(
@@ -85,5 +86,76 @@ def currency_statistics_and_type_with_period(
         # 累加账户余额
         result[currency]["start_balance"] += start_balance
         result[currency]["end_balance"] += end_balance
+
+    for value in result.values():
+        value["start_balance"] = value["start_balance"].quantize(
+            Decimal("0.01"),
+            rounding=ROUND_HALF_UP
+        )
+        value["end_balance"] = value["end_balance"].quantize(
+            Decimal("0.01"),
+            rounding=ROUND_HALF_UP
+        )
+        for category_statistics in wealth.CATEGORY_STATISTICS:
+            for category_type in wealth.CATEGORY_TYPES:
+                value[category_statistics][category_type] = (
+                    value[category_statistics][category_type].quantize(
+                        Decimal("0.01"),
+                        rounding=ROUND_HALF_UP
+                    )
+                )
+
+    return result
+
+
+def total_assets_statistics_and_type_with_period(
+    currency: str,
+    start_datetime: datetime,
+    end_datetime: datetime,
+) -> dict[str, dict] | None:
+    accounts = currency_statistics_and_type_with_period(start_datetime, end_datetime)
+
+    if accounts is None:
+        return None
+
+    # 初始化返回数据
+    result = {
+        "start_balance": Decimal("0"),
+        "end_balance": Decimal("0"),
+        **{
+            category_statistics: {
+                category_type: Decimal("0")
+                for category_type in wealth.CATEGORY_TYPES
+            }
+            for category_statistics in wealth.CATEGORY_STATISTICS
+        },
+    }
+
+    for key, value in accounts.items():
+        rate = fxrate.get_fxrate(key, currency)
+        for category_statistics in wealth.CATEGORY_STATISTICS:
+            for category_type in wealth.CATEGORY_TYPES:
+                result[category_statistics][category_type] += value[category_statistics][category_type] * rate
+
+        # 累加账户余额
+        result["start_balance"] += value["start_balance"] * rate
+        result["end_balance"] += value["end_balance"] * rate
+
+    result["start_balance"] = result["start_balance"].quantize(
+        Decimal("0.01"),
+        rounding=ROUND_HALF_UP
+    )
+    result["end_balance"] = result["end_balance"].quantize(
+        Decimal('0.01'),
+        rounding=ROUND_HALF_UP
+    )
+    for category_statistics in wealth.CATEGORY_STATISTICS:
+        for category_type in wealth.CATEGORY_TYPES:
+            result[category_statistics][category_type] = (
+                result[category_statistics][category_type].quantize(
+                    Decimal('0.01'),
+                    rounding=ROUND_HALF_UP
+                )
+            )
 
     return result
