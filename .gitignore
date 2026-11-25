@@ -222,7 +222,7 @@ __marimo__/
 /data/categories.csv
 /data/transactions.csv
 /data/accounts/**/*.csv
-/data/latest_exchange_rates.json
+/data/latest_fxrates.json
 
 # Streamlit
 .streamlit/secrets.toml

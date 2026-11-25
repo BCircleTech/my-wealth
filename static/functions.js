@@ -39,7 +39,7 @@ function syncSelectValue(selectId, callback) {
     throw new Error(`Select element "${selectId}" not found.`);
   }
 
-  const update = () => callback(select.value);
+  const update = async () => await callback(select.value);
 
   select.addEventListener("change", update);
   update();
@@ -164,6 +164,14 @@ function formatNumber(value, decimalPlaces = 2) {
     minimumFractionDigits: decimalPlaces,
     maximumFractionDigits: decimalPlaces,
   }).format(value);
+}
+
+function formatFxrate(value) {
+  return new Intl.NumberFormat("en-US", {
+    useGrouping: false,
+    minimumFractionDigits: 6,
+    maximumFractionDigits: 6,
+  }).format(Number(value));
 }
 
 function formatDateTime(value, timeZone) {

@@ -54,19 +54,18 @@
       let statisticsSupportedCurrencies = [];
       let categoryTypes = [];
       let categoryStatistics = {};
+      let fxrates = {};
+      const categoryStatisticsHeaders = ["currency", "assets", "transfer+", "transfer-", "forex+", "forex-", "investment+", "investment-", "non_investment+", "non_investment-", "fxrate"];
 
-      async function populateAccountsSummaryHeads() {
-        const headDate = Object.fromEntries(Object.entries(categoryStatistics).flatMap(([statistics, value]) => ["-", "+"].map((type) => [`${statistics}${type}`, `${value.label}${value[type]}`])));
-        const headKeys = Object.keys(headDate);
-        headKeys.unshift("currency", "assets");
-        headKeys.push("fxrate");
+      async function populateAccountsSummaryHead() {
+        const data = Object.fromEntries(Object.entries(categoryStatistics).flatMap(([statistics, value]) => ["-", "+"].map((type) => [`${statistics}${type}`, `${value.label}${value[type]}`])));
 
-        const headTextMaps = {
+        const textMaps = {
           currency: (item1, key) => {
             return "币种";
           },
           assets: (item, key) => {
-            return "资产";
+            return "总计";
           },
           fxrate: (item1, key) => {
             const element = document.createElement("span");
@@ -74,7 +73,7 @@
             return element;
           },
         };
-        populateTableHead("accounts-summary-head", headDate, headKeys, headTextMaps);
+        populateTableHead("accounts-summary-head", data, categoryStatisticsHeaders, textMaps);
       }
 
       async function populateAccountsSummaryBody() {
@@ -85,6 +84,66 @@
           start_datetime: monthStartDatetime.toISOString(),
           end_datetime: nowDatetime.toISOString(),
         });
+
+        const data = Object.entries(currency_statistics_and_type_with_period).map(([currency, values]) => ({
+          currency: currency,
+          assets: values.end_balance,
+          "transfer+": values.transfer["+"],
+          "transfer-": values.transfer["-"],
+          "forex+": values.forex["+"],
+          "forex-": values.forex["-"],
+          "investment+": values.investment["+"],
+          "investment-": values.investment["-"],
+          "non_investment+": values.non_investment["+"],
+          "non_investment-": values.non_investment["-"],
+        }));
+
+        const textMaps = {
+          "assets": (item, key) => {
+            return formatNumber(item[key]);
+          },
+          "transfer+": (item, key) => {
+            return formatNumber(item[key]);
+          },
+          "transfer-": (item, key) => {
+            return formatNumber(item[key]);
+          },
+          "forex+": (item, key) => {
+            return formatNumber(item[key]);
+          },
+          "forex-": (item, key) => {
+            return formatNumber(item[key]);
+          },
+          "investment+": (item, key) => {
+            return formatNumber(item[key]);
+          },
+          "investment-": (item, key) => {
+            return formatNumber(item[key]);
+          },
+          "non_investment+": (item, key) => {
+            return formatNumber(item[key]);
+          },
+          "non_investment-": (item, key) => {
+            return formatNumber(item[key]);
+          },
+          "fxrate": (item, key) => {
+            return formatFxrate(fxrates[item.currency]);
+          },
+        };
+        const classMaps = {
+          "assets": "text-align-right",
+          "transfer+": "text-align-right",
+          "transfer-": "text-align-right",
+          "forex+": "text-align-right",
+          "forex-": "text-align-right",
+          "investment+": "text-align-right",
+          "investment-": "text-align-right",
+          "non_investment+": "text-align-right",
+          "non_investment-": "text-align-right",
+          "fxrate": "text-align-right",
+        };
+
+        populateTableBody("accounts-summary-body", data, categoryStatisticsHeaders, textMaps, classMaps);
       }
 
       // Initialize page
@@ -96,10 +155,20 @@
 
         populateSelectOptions("statistics-currency", statisticsSupportedCurrencies);
 
-        await populateAccountsSummaryHeads();
+        await populateAccountsSummaryHead();
 
-        syncSelectValue("statistics-currency", (value) => {
+        syncSelectValue("statistics-currency", async (value) => {
           document.getElementById("fxrate").textContent = `汇率/${value}`;
+
+          fxrates = Object.fromEntries(
+            await Promise.all(
+              accountSupportedCurrencies.map(async (sourceCurrency) => {
+                const result = await fetchJSON(`/api/options/fxrate?source_currency=${sourceCurrency}&target_currency=${value}`);
+                return [sourceCurrency, result];
+              }),
+            ),
+          );
+          await populateAccountsSummaryBody();
         });
       }
 
