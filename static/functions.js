@@ -127,6 +127,38 @@ function populateTableBody(tbodyId, dataList, keys, textMaps = {}, classMaps = {
   tbody.replaceChildren(...rows);
 }
 
+/**
+ * 根据数据对象和列 key 列表，生成并填充 thead。
+ */
+function populateTableHead(theadId, data, keys, textMaps = {}, classMaps = {}) {
+  const thead = document.getElementById(theadId);
+
+  if (!(thead instanceof HTMLTableSectionElement)) {
+    throw new Error(`Thead element "${theadId}" not found.`);
+  }
+
+  const tr = document.createElement("tr");
+
+  keys.forEach((key) => {
+    const th = document.createElement("th");
+    const value = textMaps[key]?.(data, key) ?? data[key] ?? "";
+
+    if (value instanceof Node) {
+      th.appendChild(value);
+    } else {
+      th.textContent = value;
+    }
+
+    if (classMaps[key]) {
+      th.className = classMaps[key];
+    }
+
+    tr.appendChild(th);
+  });
+
+  thead.replaceChildren(tr);
+}
+
 function formatNumber(value, decimalPlaces = 2) {
   return new Intl.NumberFormat("en-US", {
     minimumFractionDigits: decimalPlaces,

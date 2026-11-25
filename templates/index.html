@@ -26,8 +26,8 @@
       <table>
         <thead>
           <tr>
-            <th scope="col">币种</th>
-            <th scope="col">总资产</th>
+            <th>币种</th>
+            <th>总资产</th>
           </tr>
         </thead>
         <tbody>
@@ -43,14 +43,8 @@
 
     <div class="margin-bottom-1rem">
       <table>
-        <thead>
-          <tr>
-            <th scope="col">币种</th>
-            <th scope="col">资产</th>
-            <th scope="col" id="fxrate"></th>
-          </tr>
-        </thead>
-        <tbody id="accounts-summary"></tbody>
+        <thead id="accounts-summary-head"></thead>
+        <tbody id="accounts-summary-body"></tbody>
       </table>
     </div>
 
@@ -61,7 +55,29 @@
       let categoryTypes = [];
       let categoryStatistics = {};
 
-      async function populateAccountsSummary() {
+      async function populateAccountsSummaryHeads() {
+        const headDate = Object.fromEntries(Object.entries(categoryStatistics).flatMap(([statistics, value]) => ["-", "+"].map((type) => [`${statistics}${type}`, `${value.label}${value[type]}`])));
+        const headKeys = Object.keys(headDate);
+        headKeys.unshift("currency", "assets");
+        headKeys.push("fxrate");
+
+        const headTextMaps = {
+          currency: (item1, key) => {
+            return "币种";
+          },
+          assets: (item, key) => {
+            return "资产";
+          },
+          fxrate: (item1, key) => {
+            const element = document.createElement("span");
+            element.id = "fxrate";
+            return element;
+          },
+        };
+        populateTableHead("accounts-summary-head", headDate, headKeys, headTextMaps);
+      }
+
+      async function populateAccountsSummaryBody() {
         const nowDatetime = new Date();
         const monthStartDatetime = new Date(Date.UTC(nowDatetime.getUTCFullYear(), nowDatetime.getUTCMonth(), 1, 0, 0, 0, 0));
 
@@ -80,7 +96,7 @@
 
         populateSelectOptions("statistics-currency", statisticsSupportedCurrencies);
 
-        await populateAccountsSummary();
+        await populateAccountsSummaryHeads();
 
         syncSelectValue("statistics-currency", (value) => {
           document.getElementById("fxrate").textContent = `汇率/${value}`;

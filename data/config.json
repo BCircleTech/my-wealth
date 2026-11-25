@@ -34,7 +34,7 @@
     },
     "non_investment": {
       "related": false,
-      "label": "非投资",
+      "label": "主动",
       "-": "支出",
       "+": "收入"
     }
