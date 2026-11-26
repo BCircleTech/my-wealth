@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>交易类别</title>
+    <title>交易类别管理</title>
     <link rel="stylesheet" href="/static/styles.css" />
     <link rel="icon" href="/static/favicon.png" type="image/png" />
     <script src="/static/functions.js" defer></script>
@@ -14,7 +14,7 @@
       <ol>
         <li><a href="/">MyWealth</a></li>
         <li>/</li>
-        <li>交易类别</li>
+        <li>交易类别管理</li>
       </ol>
     </nav>
 
@@ -26,6 +26,7 @@
               <th>名称</th>
               <th>方向</th>
               <th>分类</th>
+              <th>关联类别</th>
               <th>操作</th>
             </tr>
           </thead>
@@ -39,6 +40,9 @@
               </td>
               <td>
                 <select id="new-category-statistics-group" required></select>
+              </td>
+              <td>
+                <select id="new-category-related-category"></select>
               </td>
               <td>
                 <button type="button" onclick="submitNewCategory()">提交</button>
@@ -57,6 +61,7 @@
             <th>名称</th>
             <th>方向</th>
             <th>分类</th>
+            <th>关联类别</th>
             <th>操作</th>
           </tr>
         </thead>
@@ -76,6 +81,7 @@
       let statisticsGroups = {};
       let statisticsGroupKeys = [];
       let statisticsGroupLabels = {};
+      let categoryList = {};
       let pageNum = 1;
       let pageSize = 1;
       let totalPages = 1;
@@ -85,12 +91,26 @@
         "+": "进账",
       };
 
-      const categoryHeaders = ["id", "category_name", "amount_sign", "statistics_group", "operation"];
+      const categoryHeaders = ["id", "category_name", "amount_sign", "statistics_group", "related_category_id", "operation"];
       const categoryTextMaps = {
         amount_sign: (item, key) => amountSignLabels[item[key]],
         statistics_group: (item, key) => statisticsGroupLabels[item[key]],
+        related_category_id: (item, key) => {
+          if (item[key] === null) {
+            return "";
+          }
+          const relatedCategory = categoryList.data.find((category) => category.id === item[key]);
+          return `${amountSignLabels[relatedCategory.amount_sign]}-${relatedCategory.category_name}`;
+        },
         operation: (item, key) => {
           const container = document.createElement("div");
+
+          const editButton = document.createElement("button");
+          editButton.onclick = () => {
+            window.location.href = `/categories/details?category_id=${item.id}`;
+          };
+          editButton.textContent = "查看";
+          container.appendChild(editButton);
 
           if (item.id !== 1) {
             const button = document.createElement("button");
@@ -102,6 +122,13 @@
           return container;
         },
       };
+
+      async function populateRelatedCategoryOptions() {
+        categoryList = await fetchJSON("/api/categories/read", "POST");
+        const categoryIdList = ["", ...categoryList.data.map((category) => category.id)];
+        const categoryLabelList = Object.fromEntries([["", ""], ...categoryList.data.map((category) => [category.id, `${amountSignLabels[category.amount_sign]}-${category.category_name}`])]);
+        populateSelectOptions("new-category-related-category", categoryIdList, categoryLabelList);
+      }
 
       async function populateCategories(page = 1) {
         const result = await fetchJSON("/api/categories/read", "POST", {
@@ -124,6 +151,7 @@
             category_name: document.getElementById("new-category-name").value.trim(),
             amount_sign: document.getElementById("new-category-amount-sign").value,
             statistics_group: document.getElementById("new-category-statistics-group").value,
+            related_category_id: document.getElementById("new-category-related-category").value === "" ? null : Number(document.getElementById("new-category-related-category").value),
           },
           "new-category-form",
         );
@@ -133,6 +161,7 @@
         }
 
         alert(`创建成功[ID:${categoryId}]`);
+        await populateRelatedCategoryOptions();
         await populateCategories(Math.ceil(categoryId / pageSize));
       }
 
@@ -141,12 +170,8 @@
           category_id: id,
         });
 
-        if (categoryId === null) {
-          alert("上移失败");
-          return;
-        }
-
         alert(`上移成功[ID:${categoryId}]`);
+        await populateRelatedCategoryOptions();
         await populateCategories(Math.ceil(categoryId / pageSize));
       }
 
@@ -167,6 +192,7 @@
 
         populateSelectOptions("new-category-amount-sign", amountSigns, amountSignLabels);
         populateSelectOptions("new-category-statistics-group", statisticsGroupKeys, statisticsGroupLabels);
+        await populateRelatedCategoryOptions();
 
         await populateCategories();
       }

@@ -41,6 +41,11 @@ def categories_page():
     return render_template("categories.html")
 
 
+@app.get("/categories/details")
+def categories_details_page():
+    return render_template("categories_details.html")
+
+
 @app.get("/accounts")
 def accounts_page():
     return render_template("accounts.html")
@@ -127,6 +132,23 @@ def api_categories_read():
     )
 
 
+@app.post("/api/categories/details/read")
+def api_categories_details_read():
+    request_data = request.get_json()
+    categories_details = wealth.categories_details_read(
+        category_id=request_data.get("category_id")
+    )
+    if categories_details is None:
+        return jsonify(
+            success=False,
+        ), 400
+
+    return jsonify(
+        success=True,
+        data=categories_details,
+    )
+
+
 @app.post("/api/categories/create")
 def api_categories_create():
     request_data = request.get_json()
@@ -134,7 +156,13 @@ def api_categories_create():
         category_name=request_data.get("category_name"),
         amount_sign=request_data.get("amount_sign"),
         statistics_group=request_data.get("statistics_group"),
+        related_category_id=request_data.get("related_category_id"),
     )
+    if category_id is None:
+        return jsonify(
+            success=False,
+        ), 400
+
     return jsonify(
         success=True,
         data=category_id,
@@ -148,6 +176,7 @@ def api_categories_update():
         category_id=request_data.get("category_id"),
         category_name=request_data.get("category_name"),
         statistics_group=request_data.get("statistics_group"),
+        related_category_id=request_data.get("related_category_id"),
     )
     if category_id is None:
         return jsonify(

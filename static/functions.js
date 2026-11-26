@@ -14,19 +14,24 @@ async function fetchJSON(uri, method = "GET", data = null) {
     }
   }
 
-  const response = await fetch(uri, options);
+  try {
+    const response = await fetch(uri, options);
 
-  if (!response.ok) {
-    throw new Error(`HTTP error: ${response.status}`);
+    if (!response.ok) {
+      throw new Error(`HTTP error: ${response.status}`);
+    }
+
+    const result = await response.json();
+
+    if (!result.success) {
+      throw new Error(result.message || "API request failed.");
+    }
+
+    return result.data;
+  } catch (error) {
+    alert(`请求失败：${error.message}`);
+    throw error;
   }
-
-  const result = await response.json();
-
-  if (!result.success) {
-    throw new Error(result.message || "API request failed.");
-  }
-
-  return result.data;
 }
 
 /**

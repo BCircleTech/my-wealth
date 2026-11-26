@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>交易类别明细</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+    <link rel="icon" href="/static/favicon.png" type="image/png" />
+    <script src="/static/functions.js" defer></script>
+  </head>
+
+  <body>
+    <nav>
+      <ol>
+        <li><a href="/">MyWealth</a></li>
+        <li>/</li>
+        <li><a href="/categories">交易类别管理</a></li>
+        <li>/</li>
+        <li>交易类别明细</li>
+      </ol>
+    </nav>
+
+    <div class="margin-bottom-1rem">
+      <form id="edit-category-form">
+        <table>
+          <thead>
+            <tr>
+              <th>名称</th>
+              <th>方向</th>
+              <th>分类</th>
+              <th>关联类别</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr>
+              <td>
+                <input id="category-name" type="text" pattern="[\p{L}\p{N}]*" title="不能包含特殊符号" required />
+              </td>
+              <td>
+                <select id="category-amount-sign" disabled></select>
+              </td>
+              <td>
+                <select id="category-statistics-group" required></select>
+              </td>
+              <td>
+                <select id="category-related-category"></select>
+              </td>
+              <td>
+                <button type="button" onclick="updateCategory()">修改</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </form>
+    </div>
+
+    <script>
+      // Global variables
+      let statisticsGroups = {};
+      let statisticsGroupKeys = [];
+      let statisticsGroupLabels = {};
+      let categoryList = {};
+      let category = {};
+
+      const amountSignLabels = {
+        "-": "出账",
+        "+": "进账",
+      };
+
+      async function updateCategory() {
+        const categoryId = await submitFormJSON(
+          "/api/categories/update",
+          {
+            category_id: category.id,
+            category_name: document.getElementById("category-name").value.trim(),
+            statistics_group: document.getElementById("category-statistics-group").value,
+            related_category_id: document.getElementById("category-related-category").value === "" ? null : Number(document.getElementById("category-related-category").value),
+          },
+          "edit-category-form",
+        );
+
+        if (categoryId === null) {
+          return;
+        }
+
+        alert(`修改成功[ID:${categoryId}]`);
+        await populateCategoryOptions();
+        await populateCategoryDetails();
+      }
+
+      async function populateCategoryOptions() {
+        categoryList = await fetchJSON("/api/categories/read", "POST");
+        const categoryIdList = ["", ...categoryList.data.map((category) => category.id)];
+        const categoryLabelList = Object.fromEntries([["", ""], ...categoryList.data.map((category) => [category.id, `${amountSignLabels[category.amount_sign]}-${category.category_name}`])]);
+        populateSelectOptions("category-related-category", categoryIdList, categoryLabelList);
+      }
+
+      async function populateCategoryDetails() {
+        category = await fetchJSON("/api/categories/details/read", "POST", {
+          category_id: Number(getQueryParam("category_id")),
+        });
+
+        document.getElementById("category-name").value = category.category_name;
+        document.getElementById("category-amount-sign").value = category.amount_sign;
+        document.getElementById("category-statistics-group").value = category.statistics_group;
+        document.getElementById("category-related-category").value = category.related_category_id ?? "";
+      }
+
+      // Initialize page
+      async function initializePage() {
+        const amountSigns = await fetchJSON("/api/options/amount-signs");
+        statisticsGroups = await fetchJSON("/api/options/statistics-groups");
+        statisticsGroupKeys = Object.keys(statisticsGroups);
+        statisticsGroupLabels = Object.fromEntries(Object.entries(statisticsGroups).map(([key, value]) => [key, value.label]));
+
+        populateSelectOptions("category-amount-sign", amountSigns, amountSignLabels);
+        populateSelectOptions("category-statistics-group", statisticsGroupKeys, statisticsGroupLabels);
+        await populateCategoryOptions();
+
+        await populateCategoryDetails();
+      }
+
+      document.addEventListener("DOMContentLoaded", initializePage);
+    </script>
+  </body>
+</html>

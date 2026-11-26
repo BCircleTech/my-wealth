@@ -24,6 +24,7 @@ CATEGORY_COLUMNS = (
     "category_name-string",
     "amount_sign-string",
     "statistics_group-string",
+    "related_category_id-int",
 )
 ACCOUNT_TRANSACTION_COLUMNS = (
     "transaction_amount-money",
@@ -63,6 +64,10 @@ def reporting_currencies() -> list[str]:
     return REPORTING_CURRENCIES
 
 
+def _is_valid_account_currency(currency_code: str) -> bool:
+    return currency_code in ACCOUNT_CURRENCIES
+
+
 # Initialize data
 ACCOUNTS_DIR.mkdir(parents=True, exist_ok=True)
 if not ACCOUNTS_FILE.exists():
@@ -86,24 +91,57 @@ def categories_read(page_num: int | None = None) -> dict:
     return CATEGORIES_DB.read_multiple(page_num, PAGE_SIZE)
 
 
+def categories_details_read(category_id: int) -> dict:
+    return CATEGORIES_DB.read(category_id)
+
+
+def _validate_related_category(
+        amount_sign: str,
+        statistics_group: str,
+        related_category_id: int | None) -> bool:
+    if amount_sign not in AMOUNT_SIGNS or statistics_group not in STATISTICS_GROUPS:
+        return False
+    if related_category_id is None:
+        return True
+    if not CATEGORIES_DB.exists(related_category_id):
+        return False
+    related_category = CATEGORIES_DB.read(related_category_id)
+    if statistics_group != related_category["statistics_group"]:
+        return False
+    if not STATISTICS_GROUPS[statistics_group]["requires_related_transaction"]:
+        return False
+    if amount_sign == related_category["amount_sign"]:
+        return False
+    return True
+
+
 def categories_create(category_name: str,
                       amount_sign: str,
-                      statistics_group: str) -> int:
+                      statistics_group: str,
+                      related_category_id: int | None) -> int | None:
+    if not _validate_related_category(amount_sign, statistics_group, related_category_id):
+        return None
+
     return CATEGORIES_DB.create({
         "category_name": category_name,
         "amount_sign": amount_sign,
         "statistics_group": statistics_group,
+        "related_category_id": related_category_id,
     })
 
 
 def categories_update(category_id: int,
                       category_name: str,
-                      statistics_group: str) -> int | None:
+                      statistics_group: str,
+                      related_category_id: int | None) -> int | None:
     category = CATEGORIES_DB.read(category_id)
     if category is None:
         return None
+    if not _validate_related_category(category["amount_sign"], statistics_group, related_category_id):
+        return None
     category["category_name"] = category_name
     category["statistics_group"] = statistics_group
+    category["related_category_id"] = related_category_id
     CATEGORIES_DB.update(category_id, category)
     return category_id
 
@@ -111,6 +149,13 @@ def categories_update(category_id: int,
 def categories_move_up(category_id: int) -> int | None:
     if not CATEGORIES_DB.move_up(category_id):
         return None
+
+    for category in CATEGORIES_DB.read_multiple()["data"]:
+        if category["related_category_id"] == category_id:
+            category["related_category_id"] = category_id - 1
+        elif category["related_category_id"] == category_id - 1:
+            category["related_category_id"] = category_id
+        CATEGORIES_DB.update(category["id"], category)
 
     for account in ACCOUNTS_DB.read_multiple()["data"]:
         account_transactions_db = ACCOUNT_TRANSACTIONS_DBS[account["id"]]
@@ -146,6 +191,8 @@ def accounts_create(account_name: str,
                     opening_datetime: datetime,
                     opening_datetime_fold: bool,
                     opening_balance: Decimal) -> int | None:
+    if not _is_valid_account_currency(currency_code):
+        return None
     opening_datetime = opening_datetime.replace(tzinfo=time_zone, fold=opening_datetime_fold)
     account_id = ACCOUNTS_DB.create({
         "account_name": account_name,
@@ -169,6 +216,8 @@ def accounts_update(account_id: int,
                     time_zone: ZoneInfo) -> int | None:
     account = ACCOUNTS_DB.read(account_id)
     if account is None:
+        return None
+    if not _is_valid_account_currency(currency_code):
         return None
     account["account_name"] = account_name
     account["currency_code"] = currency_code
