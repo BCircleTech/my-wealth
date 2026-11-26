@@ -223,6 +223,7 @@ __marimo__/
 /data/transactions.csv
 /data/accounts/**/*.csv
 /data/latest_fxrates.json
+/data/latest_exchange_rates.json
 
 # Streamlit
 .streamlit/secrets.toml

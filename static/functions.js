@@ -166,7 +166,7 @@ function formatNumber(value, decimalPlaces = 2) {
   }).format(value);
 }
 
-function formatFxrate(value) {
+function formatExchangeRate(value) {
   return new Intl.NumberFormat("en-US", {
     useGrouping: false,
     minimumFractionDigits: 6,

@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from typing import Callable, Any
 from zoneinfo import ZoneInfo
 
-TYPES = {
+FIELD_TYPES = {
     'int': {
         'normalize': lambda v: None if v is None else int(v),
         'serialize': lambda v: None if v is None else str(v),
@@ -48,41 +48,41 @@ TYPES = {
 # 表头要以'列名-类型'的方式给出,并且不要包含列名为id的列,创建时会自动加上
 
 
-def create_csvdb(path: Path, headers: tuple[str, ...]) -> bool:
-    headers_with_id = ['id-int']
-    names = ['id']
-    for field in headers:
-        name, type_name = field.rsplit('-', 1)
-        if name == '' or name in names or type_name not in TYPES:
+def create_csv_database(path: Path, headers: tuple[str, ...]) -> bool:
+    headers_with_record_id = ['id-int']
+    field_names = ['id']
+    for column_definition in headers:
+        field_name, value_type = column_definition.rsplit('-', 1)
+        if field_name == '' or field_name in field_names or value_type not in FIELD_TYPES:
             return False
-        names.append(name)
-    headers_with_id.extend(headers)
-    with path.open('w', encoding='utf-8-sig', newline='') as f:
-        writer = csv.DictWriter(f, fieldnames=headers_with_id)
-        writer.writeheader()
+        field_names.append(field_name)
+    headers_with_record_id.extend(headers)
+    with path.open('w', encoding='utf-8-sig', newline='') as file_handle:
+        csv_writer = csv.DictWriter(file_handle, fieldnames=headers_with_record_id)
+        csv_writer.writeheader()
     return True
 
 
-class CSVDB:
+class CsvDatabase:
 
     def __init__(self, path: Path):
         self.path = path
 
-        with self.path.open('r', encoding='utf-8-sig', newline='') as f:
-            reader = csv.DictReader(f)
+        with self.path.open('r', encoding='utf-8-sig', newline='') as file_handle:
+            csv_reader = csv.DictReader(file_handle)
 
             # Parse schema from headers
             self.schema = {}
-            for field in reader.fieldnames:
-                name, type_name = field.rsplit('-', 1)
-                self.schema[name] = type_name
+            for column_definition in csv_reader.fieldnames:
+                field_name, value_type = column_definition.rsplit('-', 1)
+                self.schema[field_name] = value_type
 
             # Read and convert data
             self.data = {}
-            for row in reader:
+            for csv_row in csv_reader:
                 record = {
-                    name: TYPES[type_name]['deserialize'](row[f'{name}-{type_name}'])
-                    for name, type_name in self.schema.items()
+                    field_name: FIELD_TYPES[value_type]['deserialize'](csv_row[f'{field_name}-{value_type}'])
+                    for field_name, value_type in self.schema.items()
                 }
                 self.data[record['id']] = record
 
@@ -90,33 +90,33 @@ class CSVDB:
         return len(self.data)
 
     def _save(self) -> None:
-        with self.path.open('w', encoding='utf-8-sig', newline='') as f:
-            writer = csv.DictWriter(
-                f,
+        with self.path.open('w', encoding='utf-8-sig', newline='') as file_handle:
+            csv_writer = csv.DictWriter(
+                file_handle,
                 fieldnames=[
-                    f'{name}-{type_name}'
-                    for name, type_name in self.schema.items()
+                    f'{field_name}-{value_type}'
+                    for field_name, value_type in self.schema.items()
                 ]
             )
 
-            writer.writeheader()
+            csv_writer.writeheader()
 
             for record in self.data.values():
-                writer.writerow({
-                    f'{name}-{type_name}': TYPES[type_name]['serialize'](record[name])
-                    for name, type_name in self.schema.items()
+                csv_writer.writerow({
+                    f'{field_name}-{value_type}': FIELD_TYPES[value_type]['serialize'](record[field_name])
+                    for field_name, value_type in self.schema.items()
                 })
 
     def _normalize(self, record: dict[str, Any]) -> dict[str, Any]:
         return {
-            name: TYPES[type_name]['normalize'](record.get(name))
-            for name, type_name in self.schema.items()
+            field_name: FIELD_TYPES[value_type]['normalize'](record.get(field_name))
+            for field_name, value_type in self.schema.items()
         }
 
     # 判断[id]是否存在
 
-    def exists(self, id: int) -> bool:
-        return 1 <= id <= len(self.data)
+    def exists(self, record_id: int) -> bool:
+        return 1 <= record_id <= len(self.data)
 
     # 读出来的返回值,是[list],每一个记录是包含id的[dict]
 
@@ -131,8 +131,8 @@ class CSVDB:
             records = [
                 record for record in records
                 if all(
-                    func(record[key])
-                    for key, func in filters.items()
+                    predicate(record[field_name])
+                    for field_name, predicate in filters.items()
                 )
             ]
         if reverse:
@@ -162,10 +162,10 @@ class CSVDB:
 
     # 读出来的返回值,是一个包含id的[dict]
 
-    def read(self, id: int) -> dict[str, Any] | None:
-        if not self.exists(id):
+    def read(self, record_id: int) -> dict[str, Any] | None:
+        if not self.exists(record_id):
             return None
-        return deepcopy(self.data[id])
+        return deepcopy(self.data[record_id])
 
     # 给出要创建的记录的[dict]
     # 返回新增的记录的[id]
@@ -182,22 +182,22 @@ class CSVDB:
     # 给出要插入的位置[id]和要创建的记录的[dict]
     # 返回新增的记录的[id]
 
-    def insert(self, id: int, record: dict[str, Any]) -> int | None:
-        if not self.exists(id):
+    def insert(self, record_id: int, record: dict[str, Any]) -> int | None:
+        if not self.exists(record_id):
             return None
 
         record = self._normalize(record)
-        record['id'] = id
+        record['id'] = record_id
 
         self.data = {
-            key + 1 if key >= id else key: {
+            key + 1 if key >= record_id else key: {
                 **value,
-                'id': key + 1 if key >= id else key
+                'id': key + 1 if key >= record_id else key
             }
             for key, value in self.data.items()
         }
         items = list(self.data.items())
-        items.insert(id - 1, (id, record))
+        items.insert(record_id - 1, (record_id, record))
         self.data = dict(items)
         self._save()
 
@@ -205,16 +205,16 @@ class CSVDB:
 
     # 给出要删除的记录的[id]
 
-    def delete(self, id: int) -> bool:
-        if not self.exists(id):
+    def delete(self, record_id: int) -> bool:
+        if not self.exists(record_id):
             return False
 
-        self.data.pop(id)
+        self.data.pop(record_id)
 
         self.data = {
-            key - 1 if key > id else key: {
+            key - 1 if key > record_id else key: {
                 **value,
-                'id': key - 1 if key > id else key
+                'id': key - 1 if key > record_id else key
             }
             for key, value in self.data.items()
         }
@@ -224,31 +224,31 @@ class CSVDB:
 
     # 给出要修改的记录的[id]和对应的[dict]
 
-    def update(self, id: int, record: dict[str, Any]) -> bool:
-        if not self.exists(id):
+    def update(self, record_id: int, record: dict[str, Any]) -> bool:
+        if not self.exists(record_id):
             return False
 
         record = self._normalize(record)
-        record['id'] = id
+        record['id'] = record_id
 
-        self.data[id] = record
+        self.data[record_id] = record
         self._save()
         return True
 
     # 给出要上移的记录的[id]
 
-    def move_up(self, id: int) -> bool:
-        if id == 1 or not self.exists(id):
+    def move_up(self, record_id: int) -> bool:
+        if record_id == 1 or not self.exists(record_id):
             return False
 
-        record1 = deepcopy(self.data[id])
-        record2 = deepcopy(self.data[id - 1])
+        selected_record = deepcopy(self.data[record_id])
+        previous_record = deepcopy(self.data[record_id - 1])
 
-        record1['id'] = id - 1
-        record2['id'] = id
+        selected_record['id'] = record_id - 1
+        previous_record['id'] = record_id
 
-        self.data[id - 1] = record1
-        self.data[id] = record2
+        self.data[record_id - 1] = selected_record
+        self.data[record_id] = previous_record
 
         self._save()
         return True

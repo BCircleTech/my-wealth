@@ -24,7 +24,7 @@
           <thead>
             <tr>
               <th>名称</th>
-              <th>收支</th>
+              <th>方向</th>
               <th>分类</th>
               <th>操作</th>
             </tr>
@@ -35,10 +35,10 @@
                 <input id="new-category-name" type="text" pattern="[\p{L}\p{N}]*" title="不能包含特殊符号" required />
               </td>
               <td>
-                <select id="new-category-type" required></select>
+                <select id="new-category-amount-sign" required></select>
               </td>
               <td>
-                <select id="new-category-statistics" required></select>
+                <select id="new-category-statistics-group" required></select>
               </td>
               <td>
                 <button type="button" onclick="submitNewCategory()">提交</button>
@@ -55,7 +55,7 @@
           <tr>
             <th>ID</th>
             <th>名称</th>
-            <th>收支</th>
+            <th>方向</th>
             <th>分类</th>
             <th>操作</th>
           </tr>
@@ -72,23 +72,23 @@
 
     <script>
       // Global variables
-      let categoryTypes = [];
-      let categoryStatistics = {};
-      let categoryStatisticsKeys = [];
-      let categoryStatisticsLabels = {};
+      let amountSigns = [];
+      let statisticsGroups = {};
+      let statisticsGroupKeys = [];
+      let statisticsGroupLabels = {};
       let pageNum = 1;
       let pageSize = 1;
       let totalPages = 1;
 
-      const categoryTypesMap = {
+      const amountSignLabels = {
         "-": "出账",
         "+": "进账",
       };
 
-      const categoryHeaders = ["id", "name", "type", "statistics", "operation"];
+      const categoryHeaders = ["id", "category_name", "amount_sign", "statistics_group", "operation"];
       const categoryTextMaps = {
-        type: (item, key) => categoryTypesMap[item[key]],
-        statistics: (item, key) => categoryStatisticsLabels[item[key]],
+        amount_sign: (item, key) => amountSignLabels[item[key]],
+        statistics_group: (item, key) => statisticsGroupLabels[item[key]],
         operation: (item, key) => {
           const container = document.createElement("div");
 
@@ -122,8 +122,8 @@
           "/api/categories/create",
           {
             category_name: document.getElementById("new-category-name").value.trim(),
-            category_type: document.getElementById("new-category-type").value,
-            category_statistics: document.getElementById("new-category-statistics").value,
+            amount_sign: document.getElementById("new-category-amount-sign").value,
+            statistics_group: document.getElementById("new-category-statistics-group").value,
           },
           "new-category-form",
         );
@@ -137,7 +137,7 @@
       }
 
       async function moveUpCategory(id) {
-        const categoryId = await submitFormJSON("/api/categories/moveup", {
+        const categoryId = await submitFormJSON("/api/categories/move-up", {
           category_id: id,
         });
 
@@ -160,13 +160,13 @@
 
       // Initialize page
       async function initializePage() {
-        categoryTypes = await fetchJSON("/api/options/category_types");
-        categoryStatistics = await fetchJSON("/api/options/category_statistics");
-        categoryStatisticsKeys = Object.keys(categoryStatistics);
-        categoryStatisticsLabels = Object.fromEntries(Object.entries(categoryStatistics).map(([key, value]) => [key, value.label]));
+        amountSigns = await fetchJSON("/api/options/amount-signs");
+        statisticsGroups = await fetchJSON("/api/options/statistics-groups");
+        statisticsGroupKeys = Object.keys(statisticsGroups);
+        statisticsGroupLabels = Object.fromEntries(Object.entries(statisticsGroups).map(([key, value]) => [key, value.label]));
 
-        populateSelectOptions("new-category-type", categoryTypes, categoryTypesMap);
-        populateSelectOptions("new-category-statistics", categoryStatisticsKeys, categoryStatisticsLabels);
+        populateSelectOptions("new-category-amount-sign", amountSigns, amountSignLabels);
+        populateSelectOptions("new-category-statistics-group", statisticsGroupKeys, statisticsGroupLabels);
 
         await populateCategories();
       }

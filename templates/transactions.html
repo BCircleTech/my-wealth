@@ -102,50 +102,50 @@
       let totalPages = 1;
       let showRelatedFields = false;
 
-      const categoryTypesMap = {
+      const amountSignLabels = {
         "-": "出账",
         "+": "进账",
       };
 
-      const transactionHeaders = ["account", "datetime", "category", "currency", "amount", "operation"];
+      const transactionHeaders = ["account_id", "transaction_datetime", "category_id", "currency_code", "transaction_amount", "operation"];
       const transactionTextMaps = {
-        datetime: (item1, key) => {
-          const accountsMap = new Map(accountList.data.map((item2) => [item2.id, item2.timezone]));
-          return `${formatDateTime(item1[key], accountsMap.get(item1.account))} (${accountsMap.get(item1.account)})`;
+        transaction_datetime: (item, key) => {
+          const timeZonesByAccountId = new Map(accountList.data.map((account) => [account.id, account.time_zone]));
+          return `${formatDateTime(item[key], timeZonesByAccountId.get(item.account_id))} (${timeZonesByAccountId.get(item.account_id)})`;
         },
-        amount: (item, key) => {
+        transaction_amount: (item, key) => {
           return formatNumber(item[key]);
         },
-        category: (item1, key) => {
-          const categoriesMap = new Map(categoryList.data.map((item2) => [item2.id, `${categoryTypesMap[item2.type]}-${item2.name}`]));
-          return categoriesMap.get(item1[key]);
+        category_id: (item, key) => {
+          const categoriesById = new Map(categoryList.data.map((category) => [category.id, `${amountSignLabels[category.amount_sign]}-${category.category_name}`]));
+          return categoriesById.get(item[key]);
         },
-        account: (item1, key) => {
-          const accountsMap = new Map(accountList.data.map((item2) => [item2.id, `${item2.id}-${item2.institution}-${item2.name}`]));
-          return accountsMap.get(item1[key]);
+        account_id: (item, key) => {
+          const accountsById = new Map(accountList.data.map((account) => [account.id, `${account.id}-${account.financial_institution}-${account.account_name}`]));
+          return accountsById.get(item[key]);
         },
         operation: (item, key) => {
           const container = document.createElement("div");
           const editButton = document.createElement("button");
-          editButton.onclick = () => deleteTransaction(item.account, item.transaction);
+          editButton.onclick = () => deleteTransaction(item.account_id, item.transaction_id);
           editButton.textContent = "删除";
           container.appendChild(editButton);
           return container;
         },
       };
       const transactionClassMaps = {
-        amount: "text-align-right",
+        transaction_amount: "text-align-right",
       };
 
       async function populateTransactions(page = 1) {
-        let result = await fetchJSON("/api/accounts/transactions/read_all", "POST", {
+        let result = await fetchJSON("/api/accounts/transactions/read-all", "POST", {
           page_num: page,
         });
 
-        const accountCurrencyMap = new Map(accountList.data.map((item) => [item.id, item.currency]));
+        const accountCurrencyById = new Map(accountList.data.map((account) => [account.id, account.currency_code]));
 
         result.data.forEach((item) => {
-          item.currency = accountCurrencyMap.get(item.account);
+          item.currency_code = accountCurrencyById.get(item.account_id);
         });
 
         pageNum = result.page_num;
@@ -229,8 +229,8 @@
         const accountIdList = accountList.data.map((item) => item.id);
         const categoryIdList = categoryList.data.map((item) => item.id);
 
-        const accountLabelList = Object.fromEntries(accountList.data.map((item) => [item.id, `${item.id}-${item.institution}-${item.name}`]));
-        const categoryLabelList = Object.fromEntries(categoryList.data.map((item) => [item.id, `${categoryTypesMap[item.type]}-${item.name}`]));
+        const accountLabelList = Object.fromEntries(accountList.data.map((account) => [account.id, `${account.id}-${account.financial_institution}-${account.account_name}`]));
+        const categoryLabelList = Object.fromEntries(categoryList.data.map((category) => [category.id, `${amountSignLabels[category.amount_sign]}-${category.category_name}`]));
 
         populateSelectOptions("new-transaction-account", accountIdList, accountLabelList);
         populateSelectOptions("new-transaction-category", categoryIdList, categoryLabelList);
@@ -243,7 +243,7 @@
         syncSelectValue("new-transaction-category", (categoryId) => {
           const selectedCategory = categoryList.data.find((item) => item.id == categoryId);
 
-          showRelatedFields = selectedCategory.statistics === "excluded";
+          showRelatedFields = statisticsGroups[selectedCategory.statistics_group].requires_related_transaction;
 
           const relatedTransactionFields = document.querySelectorAll(".related-transaction-column");
 

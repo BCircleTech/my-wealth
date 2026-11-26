@@ -1,10 +1,10 @@
 import wealth
-import fxrate
+import exchange_rates
 from datetime import datetime
 from decimal import Decimal, ROUND_HALF_UP
 
 
-def currency_statistics_and_type_with_period(
+def aggregate_statistics_by_account_currency_and_period(
     start_datetime: datetime,
     end_datetime: datetime,
 ) -> dict[str, dict] | None:
@@ -13,14 +13,14 @@ def currency_statistics_and_type_with_period(
         return None
 
     # 读取基础数据
-    categories = wealth.read_categories()["data"]
-    accounts = wealth.read_accounts()["data"]
+    categories = wealth.categories_read()["data"]
+    account_details = wealth.accounts_read()["data"]
 
-    # category_id -> (statistics, type)
-    category_map = {
+    # category_id -> (statistics_group, amount_sign)
+    category_attributes_by_id = {
         category["id"]: (
-            category["statistics"],
-            category["type"],
+            category["statistics_group"],
+            category["amount_sign"],
         )
         for category in categories
     }
@@ -31,61 +31,61 @@ def currency_statistics_and_type_with_period(
             "start_balance": Decimal("0"),
             "end_balance": Decimal("0"),
             **{
-                category_statistics: {
-                    category_type: Decimal("0")
-                    for category_type in wealth.CATEGORY_TYPES
+                statistics_group: {
+                    amount_sign: Decimal("0")
+                    for amount_sign in wealth.AMOUNT_SIGNS
                 }
-                for category_statistics in wealth.CATEGORY_STATISTICS
+                for statistics_group in wealth.STATISTICS_GROUPS
             },
         }
-        for currency in wealth.ACCOUNT_SUPPORTED_CURRENCIES
+        for currency in wealth.ACCOUNT_CURRENCIES
     }
 
     # 遍历所有账户
-    for account in accounts:
-        account_id = account["id"]
-        currency = account["currency"]
+    for account_detail in account_details:
+        account_id = account_detail["id"]
+        currency = account_detail["currency_code"]
 
-        records = wealth.read_account_transactions(account_id)["data"]
+        transactions = wealth.accounts_transactions_read(account_id)["data"]
 
         # 开户记录：第一条记录
-        opening_balance = records[0]["balance"]
+        account_opening_balance = transactions[0]["balance_after_transaction"]
 
         # 初始化账户的期初、期末余额
-        start_balance = opening_balance
-        end_balance = opening_balance
+        period_start_balance = account_opening_balance
+        period_end_balance = account_opening_balance
 
         # 遍历账户交易记录（已经按时间升序排列）
-        for record in records:
-            record_datetime = record["datetime"]
+        for transaction in transactions:
+            transaction_datetime = transaction["transaction_datetime"]
 
             # 开始余额：
             # 严格小于开始时间的最后一条记录
-            if record_datetime < start_datetime:
-                start_balance = record["balance"]
+            if transaction_datetime < start_datetime:
+                period_start_balance = transaction["balance_after_transaction"]
 
             # 结束余额：
             # 小于或等于结束时间的最后一条记录
-            if record_datetime <= end_datetime:
-                end_balance = record["balance"]
+            if transaction_datetime <= end_datetime:
+                period_end_balance = transaction["balance_after_transaction"]
 
             # 分类金额统计：闭区间
-            if start_datetime <= record_datetime <= end_datetime:
-                amount = record["amount"]
+            if start_datetime <= transaction_datetime <= end_datetime:
+                transaction_amount = transaction["transaction_amount"]
 
                 # 开户记录不参与交易金额统计
-                if amount is None:
+                if transaction_amount is None:
                     continue
 
-                category_statistics, category_type = category_map[
-                    record["category"]
+                statistics_group, amount_sign = category_attributes_by_id[
+                    transaction["category_id"]
                 ]
 
-                result[currency][category_statistics][category_type] += amount
+                result[currency][statistics_group][amount_sign] += transaction_amount
 
         # 累加账户余额
-        result[currency]["start_balance"] += start_balance
-        result[currency]["end_balance"] += end_balance
+        result[currency]["start_balance"] += period_start_balance
+        result[currency]["end_balance"] += period_end_balance
 
     for value in result.values():
         value["start_balance"] = value["start_balance"].quantize(
@@ -96,10 +96,10 @@ def currency_statistics_and_type_with_period(
             Decimal("0.01"),
             rounding=ROUND_HALF_UP
         )
-        for category_statistics in wealth.CATEGORY_STATISTICS:
-            for category_type in wealth.CATEGORY_TYPES:
-                value[category_statistics][category_type] = (
-                    value[category_statistics][category_type].quantize(
+        for statistics_group in wealth.STATISTICS_GROUPS:
+            for amount_sign in wealth.AMOUNT_SIGNS:
+                value[statistics_group][amount_sign] = (
+                    value[statistics_group][amount_sign].quantize(
                         Decimal("0.01"),
                         rounding=ROUND_HALF_UP
                     )
@@ -108,14 +108,14 @@ def currency_statistics_and_type_with_period(
     return result
 
 
-def total_assets_statistics_and_type_with_period(
-    currency: str,
+def aggregate_total_assets_statistics_in_reporting_currency_and_period(
+    reporting_currency: str,
     start_datetime: datetime,
     end_datetime: datetime,
 ) -> dict[str, dict] | None:
-    accounts = currency_statistics_and_type_with_period(start_datetime, end_datetime)
+    currency_statistics = aggregate_statistics_by_account_currency_and_period(start_datetime, end_datetime)
 
-    if accounts is None:
+    if currency_statistics is None:
         return None
 
     # 初始化返回数据
@@ -123,23 +123,23 @@ def total_assets_statistics_and_type_with_period(
         "start_balance": Decimal("0"),
         "end_balance": Decimal("0"),
         **{
-            category_statistics: {
-                category_type: Decimal("0")
-                for category_type in wealth.CATEGORY_TYPES
+            statistics_group: {
+                amount_sign: Decimal("0")
+                for amount_sign in wealth.AMOUNT_SIGNS
             }
-            for category_statistics in wealth.CATEGORY_STATISTICS
+            for statistics_group in wealth.STATISTICS_GROUPS
         },
     }
 
-    for key, value in accounts.items():
-        rate = fxrate.get_fxrate(key, currency)
-        for category_statistics in wealth.CATEGORY_STATISTICS:
-            for category_type in wealth.CATEGORY_TYPES:
-                result[category_statistics][category_type] += value[category_statistics][category_type] * rate
+    for source_currency, currency_totals in currency_statistics.items():
+        conversion_rate = exchange_rates.get_exchange_rate(source_currency, reporting_currency)
+        for statistics_group in wealth.STATISTICS_GROUPS:
+            for amount_sign in wealth.AMOUNT_SIGNS:
+                result[statistics_group][amount_sign] += currency_totals[statistics_group][amount_sign] * conversion_rate
 
         # 累加账户余额
-        result["start_balance"] += value["start_balance"] * rate
-        result["end_balance"] += value["end_balance"] * rate
+        result["start_balance"] += currency_totals["start_balance"] * conversion_rate
+        result["end_balance"] += currency_totals["end_balance"] * conversion_rate
 
     result["start_balance"] = result["start_balance"].quantize(
         Decimal("0.01"),
@@ -149,10 +149,10 @@ def total_assets_statistics_and_type_with_period(
         Decimal('0.01'),
         rounding=ROUND_HALF_UP
     )
-    for category_statistics in wealth.CATEGORY_STATISTICS:
-        for category_type in wealth.CATEGORY_TYPES:
-            result[category_statistics][category_type] = (
-                result[category_statistics][category_type].quantize(
+    for statistics_group in wealth.STATISTICS_GROUPS:
+        for amount_sign in wealth.AMOUNT_SIGNS:
+            result[statistics_group][amount_sign] = (
+                result[statistics_group][amount_sign].quantize(
                     Decimal('0.01'),
                     rounding=ROUND_HALF_UP
                 )

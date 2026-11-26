@@ -1,7 +1,8 @@
 import wealth
 import analytics
-import fxrate
-from zoneinfo import ZoneInfo, available_timezones
+import exchange_rates
+import time_services
+from zoneinfo import ZoneInfo
 from datetime import datetime
 from decimal import Decimal
 from flask import Flask, jsonify, request, render_template
@@ -44,7 +45,7 @@ def accounts_page():
 
 
 @app.get("/accounts/details")
-def accounts_details():
+def accounts_details_page():
     return render_template("accounts_details.html")
 
 
@@ -56,53 +57,53 @@ def transactions_page():
 # Options
 
 
-@app.get("/api/options/category_types")
-def api_options_category_types():
+@app.get("/api/options/amount-signs")
+def api_options_amount_signs():
     return jsonify(
         success=True,
-        data=wealth.CATEGORY_TYPES,
+        data=wealth.amount_signs(),
     )
 
 
-@app.get("/api/options/category_statistics")
-def api_options_category_statistics():
+@app.get("/api/options/statistics-groups")
+def api_options_statistics_groups():
     return jsonify(
         success=True,
-        data=wealth.CATEGORY_STATISTICS,
+        data=wealth.statistics_groups(),
     )
 
 
-@app.get("/api/options/account_supported_currencies")
-def api_options_account_supported_currencies():
+@app.get("/api/options/account-currencies")
+def api_options_account_currencies():
     return jsonify(
         success=True,
-        data=wealth.ACCOUNT_SUPPORTED_CURRENCIES,
+        data=wealth.account_currencies(),
     )
 
 
-@app.get("/api/options/statistics_supported_currencies")
-def api_options_statistics_supported_currencies():
+@app.get("/api/options/reporting-currencies")
+def api_options_reporting_currencies():
     return jsonify(
         success=True,
-        data=wealth.STATISTICS_SUPPORTED_CURRENCIES,
+        data=wealth.reporting_currencies(),
     )
 
 
-@app.get("/api/options/iana_timezones")
-def api_options_iana_timezones():
+@app.get("/api/options/time-zones")
+def api_options_time_zones():
     return jsonify(
         success=True,
-        data=sorted(available_timezones()),
+        data=time_services.get_time_zones(),
     )
 
 
-@app.get("/api/options/fxrate")
-def api_options_fxrate():
+@app.get("/api/options/exchange-rate")
+def api_options_exchange_rate():
     source_currency = request.args.get("source_currency")
     target_currency = request.args.get("target_currency")
     return jsonify(
         success=True,
-        data=fxrate.get_fxrate(source_currency, target_currency)
+        data=exchange_rates.get_exchange_rate(source_currency, target_currency)
     )
 
 
@@ -115,7 +116,7 @@ def api_options_fxrate():
 @app.post("/api/categories/read")
 def api_categories_read():
     request_data = request.get_json() if request.content_length else None
-    categories = wealth.read_categories(
+    categories = wealth.categories_read(
         page_num=request_data.get("page_num", 1) if request_data is not None else None
     )
     return jsonify(
@@ -127,10 +128,10 @@ def api_categories_read():
 @app.post("/api/categories/create")
 def api_categories_create():
     request_data = request.get_json()
-    category_id = wealth.create_category(
+    category_id = wealth.categories_create(
         category_name=request_data.get("category_name"),
-        category_type=request_data.get("category_type"),
-        category_statistics=request_data.get("category_statistics"),
+        amount_sign=request_data.get("amount_sign"),
+        statistics_group=request_data.get("statistics_group"),
     )
     return jsonify(
         success=True,
@@ -141,10 +142,10 @@ def api_categories_create():
 @app.post("/api/categories/update")
 def api_categories_update():
     request_data = request.get_json()
-    category_id = wealth.update_category(
+    category_id = wealth.categories_update(
         category_id=request_data.get("category_id"),
         category_name=request_data.get("category_name"),
-        category_statistics=request_data.get("category_statistics"),
+        statistics_group=request_data.get("statistics_group"),
     )
     if category_id is None:
         return jsonify(
@@ -157,10 +158,10 @@ def api_categories_update():
     )
 
 
-@app.post("/api/categories/moveup")
-def api_categories_moveup():
+@app.post("/api/categories/move-up")
+def api_categories_move_up():
     request_data = request.get_json()
-    category_id = wealth.move_up_category(
+    category_id = wealth.categories_move_up(
         category_id=request_data.get("category_id")
     )
     if category_id is None:
@@ -180,7 +181,7 @@ def api_categories_moveup():
 @app.post("/api/accounts/read")
 def api_accounts_read():
     request_data = request.get_json() if request.content_length else None
-    accounts = wealth.read_accounts(
+    accounts = wealth.accounts_read(
         page_num=request_data.get("page_num", 1) if request_data is not None else None
     )
     return jsonify(
@@ -192,7 +193,7 @@ def api_accounts_read():
 @app.post("/api/accounts/details/read")
 def api_accounts_details_read():
     request_data = request.get_json()
-    account_details = wealth.read_account_details(
+    account_details = wealth.accounts_details_read(
         account_id=request_data.get("account_id")
     )
     if account_details is None:
@@ -209,12 +210,12 @@ def api_accounts_details_read():
 @app.post("/api/accounts/create")
 def api_accounts_create():
     request_data = request.get_json()
-    account_id = wealth.create_account(
+    account_id = wealth.accounts_create(
         account_name=request_data.get("account_name"),
-        account_currency=request_data.get("account_currency"),
-        account_institution=request_data.get("account_institution"),
-        account_timezone=ZoneInfo(
-            request_data.get("account_timezone")
+        currency_code=request_data.get("currency_code"),
+        financial_institution=request_data.get("financial_institution"),
+        time_zone=ZoneInfo(
+            request_data.get("time_zone")
         ),
         opening_datetime=datetime.fromisoformat(
             request_data.get("opening_datetime")
@@ -238,13 +239,13 @@ def api_accounts_create():
 @app.post("/api/accounts/update")
 def api_accounts_update():
     request_data = request.get_json()
-    account_id = wealth.update_account(
+    account_id = wealth.accounts_update(
         account_id=request_data.get("account_id"),
         account_name=request_data.get("account_name"),
-        account_currency=request_data.get("account_currency"),
-        account_institution=request_data.get("account_institution"),
-        account_timezone=ZoneInfo(
-            request_data.get("account_timezone")
+        currency_code=request_data.get("currency_code"),
+        financial_institution=request_data.get("financial_institution"),
+        time_zone=ZoneInfo(
+            request_data.get("time_zone")
         ),
     )
     if account_id is None:
@@ -258,10 +259,10 @@ def api_accounts_update():
     )
 
 
-@app.post("/api/accounts/moveup")
-def api_accounts_moveup():
+@app.post("/api/accounts/move-up")
+def api_accounts_move_up():
     request_data = request.get_json()
-    account_id = wealth.move_up_account(
+    account_id = wealth.accounts_move_up(
         account_id=request_data.get("account_id")
     )
     if account_id is None:
@@ -281,7 +282,7 @@ def api_accounts_moveup():
 @app.post("/api/accounts/transactions/read")
 def api_accounts_transactions_read():
     request_data = request.get_json()
-    account_transactions = wealth.read_account_transactions(
+    account_transactions = wealth.accounts_transactions_read(
         account_id=request_data.get("account_id"),
         page_num=request_data.get("page_num", 1),
     )
@@ -299,7 +300,7 @@ def api_accounts_transactions_read():
 @app.post("/api/accounts/transactions/delete")
 def api_accounts_transactions_delete():
     request_data = request.get_json()
-    deleted_transaction = wealth.delete_account_transaction(
+    deleted_transaction = wealth.accounts_transactions_delete(
         account_id=request_data.get("account_id"),
         transaction_id=request_data.get("transaction_id"),
     )
@@ -319,7 +320,7 @@ def api_accounts_transactions_create():
     request_data = request.get_json()
 
     transaction = (
-        wealth.create_account_transaction(
+        wealth.accounts_transactions_create(
             transaction_datetime=datetime.fromisoformat(
                 request_data.get("transaction_datetime")
             ),
@@ -348,10 +349,10 @@ def api_accounts_transactions_create():
     )
 
 
-@app.post("/api/accounts/transactions/read_all")
+@app.post("/api/accounts/transactions/read-all")
 def api_accounts_transactions_read_all():
     request_data = request.get_json()
-    account_transactions = wealth.read_all_account_transactions(
+    account_transactions = wealth.accounts_transactions_read_all(
         page_num=request_data.get("page_num", 1)
     )
     return jsonify(
@@ -362,10 +363,10 @@ def api_accounts_transactions_read_all():
 
 # Analytics
 
-@app.post("/api/analytics/currency_statistics_and_type_with_period")
-def api_analytics_currency_statistics_and_type_with_period():
+@app.post("/api/analytics/statistics-by-account-currency-and-period")
+def api_analytics_statistics_by_account_currency_and_period():
     request_data = request.get_json()
-    result = analytics.currency_statistics_and_type_with_period(
+    result = analytics.aggregate_statistics_by_account_currency_and_period(
         start_datetime=datetime.fromisoformat(
             request_data.get("start_datetime")
         ),
@@ -384,11 +385,11 @@ def api_analytics_currency_statistics_and_type_with_period():
     )
 
 
-@app.post("/api/analytics/total_assets_statistics_and_type_with_period")
-def api_analytics_total_assets_statistics_and_type_with_period():
+@app.post("/api/analytics/total-assets-statistics-in-reporting-currency-and-period")
+def api_analytics_total_assets_statistics_in_reporting_currency_and_period():
     request_data = request.get_json()
-    result = analytics.total_assets_statistics_and_type_with_period(
-        currency=request_data.get("currency"),
+    result = analytics.aggregate_total_assets_statistics_in_reporting_currency_and_period(
+        reporting_currency=request_data.get("reporting_currency"),
         start_datetime=datetime.fromisoformat(
             request_data.get("start_datetime")
         ),

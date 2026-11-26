@@ -80,38 +80,38 @@
 
     <script>
       // Global variables
-      let accountSupportedCurrencies = [];
-      let ianaTimezones = [];
+      let accountCurrencies = [];
+      let timeZones = [];
       let categoryList = [];
       let account = {};
       let pageNum = 1;
       let pageSize = 1;
       let totalPages = 1;
 
-      const categoryTypesMap = {
+      const amountSignLabels = {
         "-": "出账",
         "+": "进账",
       };
 
-      const transactionHeaders = ["id", "datetime", "category", "amount", "balance"];
+      const transactionHeaders = ["id", "transaction_datetime", "category_id", "transaction_amount", "balance_after_transaction"];
       const transactionTextMaps = {
-        datetime: (item1, key) => {
-          return formatDateTime(item1[key], account.timezone);
+        transaction_datetime: (item1, key) => {
+          return formatDateTime(item1[key], account.time_zone);
         },
-        category: (item1, key) => {
-          const categoriesMap = new Map(categoryList.data.map((item2) => [item2.id, `${categoryTypesMap[item2.type]}-${item2.name}`]));
-          return categoriesMap.get(item1[key]);
+        category_id: (item1, key) => {
+          const categoriesById = new Map(categoryList.data.map((category) => [category.id, `${amountSignLabels[category.amount_sign]}-${category.category_name}`]));
+          return categoriesById.get(item1[key]);
         },
-        amount: (item, key) => {
+        transaction_amount: (item, key) => {
           return formatNumber(item[key]);
         },
-        balance: (item, key) => {
+        balance_after_transaction: (item, key) => {
           return formatNumber(item[key]);
         },
       };
       const transactionClassMaps = {
-        amount: "text-align-right",
-        balance: "text-align-right",
+        transaction_amount: "text-align-right",
+        balance_after_transaction: "text-align-right",
       };
 
       async function populateTransactions(page = 1) {
@@ -138,9 +138,9 @@
           {
             account_id: account.id,
             account_name: document.getElementById("account-name").value.trim(),
-            account_currency: document.getElementById("account-currency").value,
-            account_institution: document.getElementById("account-institution").value.trim(),
-            account_timezone: document.getElementById("account-timezone").value,
+            currency_code: document.getElementById("account-currency").value,
+            financial_institution: document.getElementById("account-institution").value.trim(),
+            time_zone: document.getElementById("account-timezone").value,
           },
           "edit-account-form",
         );
@@ -166,20 +166,20 @@
           account_id: Number(getQueryParam("account_id")),
         });
 
-        document.getElementById("account-name").value = account.name;
-        document.getElementById("account-institution").value = account.institution;
-        document.getElementById("account-currency").value = account.currency;
-        document.getElementById("account-timezone").value = account.timezone;
+        document.getElementById("account-name").value = account.account_name;
+        document.getElementById("account-institution").value = account.financial_institution;
+        document.getElementById("account-currency").value = account.currency_code;
+        document.getElementById("account-timezone").value = account.time_zone;
       }
 
       // Initialize page
       async function initializePage() {
-        accountSupportedCurrencies = await fetchJSON("/api/options/account_supported_currencies");
-        ianaTimezones = await fetchJSON("/api/options/iana_timezones");
+        accountCurrencies = await fetchJSON("/api/options/account-currencies");
+        timeZones = await fetchJSON("/api/options/time-zones");
         categoryList = await fetchJSON("/api/categories/read", "POST");
 
-        populateSelectOptions("account-currency", accountSupportedCurrencies);
-        populateSelectOptions("account-timezone", ianaTimezones);
+        populateSelectOptions("account-currency", accountCurrencies);
+        populateSelectOptions("account-timezone", timeZones);
 
         await populateAccountDetails();
         await populateTransactions();

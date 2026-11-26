@@ -1,4 +1,4 @@
-# Personal Centre
+# MyWealth
 
 ## Deploy on Windows
 
@@ -36,11 +36,11 @@ unavailable.
 Create a task in Windows Task Scheduler and add an **At startup** trigger. In
 the **Action** tab, choose **Start a program** and fill in:
 
-| Field | Value |
-| --- | --- |
+| Field          | Value                                                                                   |
+| -------------- | --------------------------------------------------------------------------------------- |
 | Program/script | Full path to `waitress-serve.exe` in the Python environment where Waitress is installed |
-| Add arguments | `--host=127.0.0.1 --port=80 --threads=1 main:app` |
-| Start in | `C:\Program Files\PersonalCentre` |
+| Add arguments  | `--host=127.0.0.1 --port=80 --threads=1 main:app`                                       |
+| Start in       | `C:\Program Files\PersonalCentre`                                                       |
 
 Use the full executable path rather than just `waitress-serve.exe`; find it with
 `where.exe waitress-serve` in the corresponding Python environment. Set the

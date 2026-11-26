@@ -90,15 +90,15 @@
 
     <script>
       // Global variables
-      let accountSupportedCurrencies = [];
-      let ianaTimezones = [];
+      let accountCurrencies = [];
+      let timeZones = [];
       let pageNum = 1;
       let pageSize = 1;
       let totalPages = 1;
 
-      const accountHeaders = ["id", "name", "institution", "timezone", "currency", "balance", "operation"];
+      const accountHeaders = ["id", "account_name", "financial_institution", "time_zone", "currency_code", "current_balance", "operation"];
       const accountTextMaps = {
-        balance: (item, key) => {
+        current_balance: (item, key) => {
           return formatNumber(item[key]);
         },
         operation: (item, key) => {
@@ -122,7 +122,7 @@
         },
       };
       const accountClassMaps = {
-        balance: "text-align-right",
+        current_balance: "text-align-right",
       };
 
       async function populateAccounts(page = 1) {
@@ -148,9 +148,9 @@
           "/api/accounts/create",
           {
             account_name: document.getElementById("new-account-name").value.trim(),
-            account_currency: document.getElementById("new-account-currency").value,
-            account_institution: document.getElementById("new-account-institution").value.trim(),
-            account_timezone: document.getElementById("new-account-timezone").value,
+            currency_code: document.getElementById("new-account-currency").value,
+            financial_institution: document.getElementById("new-account-institution").value.trim(),
+            time_zone: document.getElementById("new-account-timezone").value,
             opening_datetime: document.getElementById("new-opening-datetime").value,
             opening_datetime_fold: document.getElementById("new-opening-datetime-fold").checked,
             opening_balance: document.getElementById("new-opening-balance").value,
@@ -167,7 +167,7 @@
       }
 
       async function moveUpAccount(id) {
-        const accountId = await submitFormJSON("/api/accounts/moveup", {
+        const accountId = await submitFormJSON("/api/accounts/move-up", {
           account_id: id,
         });
 
@@ -190,11 +190,11 @@
 
       // Initialize page
       async function initializePage() {
-        accountSupportedCurrencies = await fetchJSON("/api/options/account_supported_currencies");
-        ianaTimezones = await fetchJSON("/api/options/iana_timezones");
+        accountCurrencies = await fetchJSON("/api/options/account-currencies");
+        timeZones = await fetchJSON("/api/options/time-zones");
 
-        populateSelectOptions("new-account-currency", accountSupportedCurrencies);
-        populateSelectOptions("new-account-timezone", ianaTimezones);
+        populateSelectOptions("new-account-currency", accountCurrencies);
+        populateSelectOptions("new-account-timezone", timeZones);
 
         await populateAccounts();
       }
