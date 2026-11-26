@@ -95,7 +95,7 @@ def categories_details_read(category_id: int) -> dict:
     return CATEGORIES_DB.read(category_id)
 
 
-def _validate_related_category(
+def _validate_category(
         amount_sign: str,
         statistics_group: str,
         related_category_id: int | None) -> bool:
@@ -119,15 +119,17 @@ def categories_create(category_name: str,
                       amount_sign: str,
                       statistics_group: str,
                       related_category_id: int | None) -> int | None:
-    if not _validate_related_category(amount_sign, statistics_group, related_category_id):
+    if not _validate_category(amount_sign, statistics_group, related_category_id):
         return None
 
-    return CATEGORIES_DB.create({
+    category_id = CATEGORIES_DB.create({
         "category_name": category_name,
         "amount_sign": amount_sign,
         "statistics_group": statistics_group,
-        "related_category_id": related_category_id,
+        "related_category_id": None,
     })
+    _set_category_relation(category_id, related_category_id)
+    return category_id
 
 
 def categories_update(category_id: int,
@@ -137,13 +139,57 @@ def categories_update(category_id: int,
     category = CATEGORIES_DB.read(category_id)
     if category is None:
         return None
-    if not _validate_related_category(category["amount_sign"], statistics_group, related_category_id):
+    if related_category_id == category_id:
+        return None
+    if not _validate_category(category["amount_sign"], statistics_group, related_category_id):
         return None
     category["category_name"] = category_name
     category["statistics_group"] = statistics_group
+    CATEGORIES_DB.update(category_id, category)
+    _set_category_relation(category_id, related_category_id)
+    return category_id
+
+
+def _set_category_relation(category_id: int,
+                           related_category_id: int | None) -> None:
+    category = CATEGORIES_DB.read(category_id)
+    main_previous_related_category_id = category["related_category_id"]
+
+    if main_previous_related_category_id == related_category_id:
+        return
+
+    if main_previous_related_category_id is not None:
+        _disconnect_category_relation(category_id, main_previous_related_category_id)
+
+    if related_category_id is None:
+        return
+
+    related_category = CATEGORIES_DB.read(related_category_id)
+    target_previous_related_category_id = related_category["related_category_id"]
+    if target_previous_related_category_id is not None:
+        _disconnect_category_relation(related_category_id, target_previous_related_category_id)
+
+    _connect_category_relation(category_id, related_category_id)
+
+
+def _connect_category_relation(category_id: int, related_category_id: int) -> None:
+    category = CATEGORIES_DB.read(category_id)
     category["related_category_id"] = related_category_id
     CATEGORIES_DB.update(category_id, category)
-    return category_id
+
+    related_category = CATEGORIES_DB.read(related_category_id)
+    related_category["related_category_id"] = category_id
+    CATEGORIES_DB.update(related_category_id, related_category)
+
+
+def _disconnect_category_relation(category_id: int, related_category_id: int) -> None:
+    category = CATEGORIES_DB.read(category_id)
+    category["related_category_id"] = None
+    CATEGORIES_DB.update(category_id, category)
+
+    related_category = CATEGORIES_DB.read(related_category_id)
+    related_category["related_category_id"] = None
+    CATEGORIES_DB.update(related_category_id, related_category)
 
 
 def categories_move_up(category_id: int) -> int | None:

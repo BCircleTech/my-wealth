@@ -141,7 +141,7 @@ def api_categories_details_read():
     if categories_details is None:
         return jsonify(
             success=False,
-        ), 400
+        )
 
     return jsonify(
         success=True,
@@ -161,7 +161,7 @@ def api_categories_create():
     if category_id is None:
         return jsonify(
             success=False,
-        ), 400
+        )
 
     return jsonify(
         success=True,
@@ -181,7 +181,7 @@ def api_categories_update():
     if category_id is None:
         return jsonify(
             success=False,
-        ), 400
+        )
 
     return jsonify(
         success=True,
@@ -198,7 +198,7 @@ def api_categories_move_up():
     if category_id is None:
         return jsonify(
             success=False,
-        ), 400
+        )
 
     return jsonify(
         success=True,
@@ -230,7 +230,7 @@ def api_accounts_details_read():
     if account_details is None:
         return jsonify(
             success=False,
-        ), 400
+        )
 
     return jsonify(
         success=True,
@@ -259,7 +259,7 @@ def api_accounts_create():
     if account_id is None:
         return jsonify(
             success=False,
-        ), 400
+        )
 
     return jsonify(
         success=True,
@@ -282,7 +282,7 @@ def api_accounts_update():
     if account_id is None:
         return jsonify(
             success=False,
-        ), 400
+        )
 
     return jsonify(
         success=True,
@@ -299,7 +299,7 @@ def api_accounts_move_up():
     if account_id is None:
         return jsonify(
             success=False,
-        ), 400
+        )
 
     return jsonify(
         success=True,
@@ -320,7 +320,7 @@ def api_accounts_transactions_read():
     if account_transactions is None:
         return jsonify(
             success=False,
-        ), 400
+        )
 
     return jsonify(
         success=True,
@@ -338,7 +338,7 @@ def api_accounts_transactions_delete():
     if deleted_transaction is None:
         return jsonify(
             success=False,
-        ), 400
+        )
 
     return jsonify(
         success=True,
@@ -372,7 +372,7 @@ def api_accounts_transactions_create():
     if transaction["main_transaction"]["transaction_id"] is None and transaction["related_transaction"]["transaction_id"] is None:
         return jsonify(
             success=False,
-        ), 400
+        )
 
     return jsonify(
         success=True,
@@ -408,7 +408,7 @@ def api_analytics_statistics_by_account_currency_and_period():
     if result is None:
         return jsonify(
             success=False,
-        ), 400
+        )
 
     return jsonify(
         success=True,
@@ -431,7 +431,7 @@ def api_analytics_total_assets_statistics_in_reporting_currency_and_period():
     if result is None:
         return jsonify(
             success=False,
-        ), 400
+        )
 
     return jsonify(
         success=True,
