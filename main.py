@@ -11,6 +11,8 @@ from flask.json.provider import DefaultJSONProvider
 
 class CustomJSONProvider(DefaultJSONProvider):
 
+    sort_keys = False
+
     @staticmethod
     def default(value):
         if isinstance(value, Decimal):
