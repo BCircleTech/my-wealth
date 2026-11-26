@@ -5,6 +5,17 @@ from copy import deepcopy
 from datetime import datetime, timezone
 from typing import Callable, Any
 from zoneinfo import ZoneInfo
+from threading import RLock, Lock
+
+
+def _synchronized(method):
+    def wrapper(self, *args, **kwargs):
+        with self._lock:
+            return method(self, *args, **kwargs)
+    return wrapper
+
+
+_CREATE_DATABASE_LOCK = Lock()
 
 FIELD_TYPES = {
     'int': {
@@ -49,23 +60,25 @@ FIELD_TYPES = {
 
 
 def create_csv_database(path: Path, headers: tuple[str, ...]) -> bool:
-    headers_with_record_id = ['id-int']
-    field_names = ['id']
-    for column_definition in headers:
-        field_name, value_type = column_definition.rsplit('-', 1)
-        if field_name == '' or field_name in field_names or value_type not in FIELD_TYPES:
-            return False
-        field_names.append(field_name)
-    headers_with_record_id.extend(headers)
-    with path.open('w', encoding='utf-8-sig', newline='') as file_handle:
-        csv_writer = csv.DictWriter(file_handle, fieldnames=headers_with_record_id)
-        csv_writer.writeheader()
-    return True
+    with _CREATE_DATABASE_LOCK:
+        headers_with_record_id = ['id-int']
+        field_names = ['id']
+        for column_definition in headers:
+            field_name, value_type = column_definition.rsplit('-', 1)
+            if field_name == '' or field_name in field_names or value_type not in FIELD_TYPES:
+                return False
+            field_names.append(field_name)
+        headers_with_record_id.extend(headers)
+        with path.open('w', encoding='utf-8-sig', newline='') as file_handle:
+            csv_writer = csv.DictWriter(file_handle, fieldnames=headers_with_record_id)
+            csv_writer.writeheader()
+        return True
 
 
 class CsvDatabase:
 
     def __init__(self, path: Path):
+        self._lock = RLock()
         self.path = path
 
         with self.path.open('r', encoding='utf-8-sig', newline='') as file_handle:
@@ -86,6 +99,7 @@ class CsvDatabase:
                 }
                 self.data[record['id']] = record
 
+    @_synchronized
     def __len__(self) -> int:
         return len(self.data)
 
@@ -115,11 +129,13 @@ class CsvDatabase:
 
     # 判断[id]是否存在
 
+    @_synchronized
     def exists(self, record_id: int) -> bool:
         return 1 <= record_id <= len(self.data)
 
     # 读出来的返回值,是[list],每一个记录是包含id的[dict]
 
+    @_synchronized
     def read_multiple(self,
                       page_num: int | None = None,
                       page_size: int | None = None,
@@ -162,6 +178,7 @@ class CsvDatabase:
 
     # 读出来的返回值,是一个包含id的[dict]
 
+    @_synchronized
     def read(self, record_id: int) -> dict[str, Any] | None:
         if not self.exists(record_id):
             return None
@@ -170,6 +187,7 @@ class CsvDatabase:
     # 给出要创建的记录的[dict]
     # 返回新增的记录的[id]
 
+    @_synchronized
     def create(self, record: dict[str, Any]) -> int:
         record = self._normalize(record)
         record['id'] = len(self.data) + 1
@@ -182,6 +200,7 @@ class CsvDatabase:
     # 给出要插入的位置[id]和要创建的记录的[dict]
     # 返回新增的记录的[id]
 
+    @_synchronized
     def insert(self, record_id: int, record: dict[str, Any]) -> int | None:
         if not self.exists(record_id):
             return None
@@ -205,6 +224,7 @@ class CsvDatabase:
 
     # 给出要删除的记录的[id]
 
+    @_synchronized
     def delete(self, record_id: int) -> bool:
         if not self.exists(record_id):
             return False
@@ -224,6 +244,7 @@ class CsvDatabase:
 
     # 给出要修改的记录的[id]和对应的[dict]
 
+    @_synchronized
     def update(self, record_id: int, record: dict[str, Any]) -> bool:
         if not self.exists(record_id):
             return False
@@ -237,6 +258,7 @@ class CsvDatabase:
 
     # 给出要上移的记录的[id]
 
+    @_synchronized
     def move_up(self, record_id: int) -> bool:
         if record_id == 1 or not self.exists(record_id):
             return False
