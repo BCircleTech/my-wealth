@@ -20,24 +20,28 @@
   "statistics_groups": {
     "transfer": {
       "requires_related_transaction": true,
+      "requires_related_currency": false,
       "label": "转账",
       "-": "转出",
       "+": "转入"
     },
     "forex": {
       "requires_related_transaction": true,
+      "requires_related_currency": true,
       "label": "换汇",
       "-": "汇出",
       "+": "汇入"
     },
     "investment": {
       "requires_related_transaction": false,
+      "requires_related_currency": false,
       "label": "投资",
       "-": "亏损",
       "+": "盈利"
     },
     "non_investment": {
       "requires_related_transaction": false,
+      "requires_related_currency": false,
       "label": "主动",
       "-": "支出",
       "+": "收入"

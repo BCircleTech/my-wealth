@@ -137,6 +137,40 @@
         populateTableBody("accounts-summary-body", data, accountsSummaryHeaders, textMaps, classMaps);
       }
 
+      async function updateStatisticsCurrency(value) {
+        document.getElementById("exchange-rate").textContent = `汇率/${value}`;
+
+        accountCurrencies.forEach((sourceCurrency) => {
+          document.getElementById(`exchange-rate-${sourceCurrency}`).textContent = "...";
+        });
+
+        totalAssetsHeaders
+          .filter((value) => value !== "currency")
+          .forEach((value) => {
+            document.getElementById(`total-${value}`).textContent = "...";
+          });
+
+        await Promise.all(
+          accountCurrencies.map(async (sourceCurrency) => {
+            const result = await fetchJSON(`/api/options/exchange-rate?source_currency=${sourceCurrency}&target_currency=${value}`);
+            document.getElementById(`exchange-rate-${sourceCurrency}`).textContent = formatExchangeRate(result);
+          }),
+        );
+
+        const totalAssetsStatistics = await fetchJSON("/api/analytics/total-assets-statistics-in-reporting-currency-and-period", "POST", {
+          reporting_currency: value,
+          start_datetime: monthStartDatetime.toISOString(),
+          end_datetime: nowDatetime.toISOString(),
+        });
+        const totalAssetsData = {
+          assets: totalAssetsStatistics.end_balance,
+          ...Object.fromEntries(Object.keys(statisticsGroups).flatMap((key) => amountSigns.map((amountSign) => [`${key}${amountSign}`, totalAssetsStatistics[key][amountSign]]))),
+        };
+        for (const [key, value] of Object.entries(totalAssetsData)) {
+          document.getElementById(`total-${key}`).textContent = formatNumber(value);
+        }
+      }
+
       // Initialize page
       async function initializePage() {
         accountCurrencies = await fetchJSON("/api/options/account-currencies");
@@ -155,39 +189,7 @@
 
         populateSelectOptions("statistics-currency", reportingCurrencies);
 
-        syncSelectValue("statistics-currency", async (value) => {
-          document.getElementById("exchange-rate").textContent = `汇率/${value}`;
-
-          accountCurrencies.forEach((sourceCurrency) => {
-            document.getElementById(`exchange-rate-${sourceCurrency}`).textContent = "...";
-          });
-
-          totalAssetsHeaders
-            .filter((value) => value !== "currency")
-            .forEach((value) => {
-              document.getElementById(`total-${value}`).textContent = "...";
-            });
-
-          await Promise.all(
-            accountCurrencies.map(async (sourceCurrency) => {
-              const result = await fetchJSON(`/api/options/exchange-rate?source_currency=${sourceCurrency}&target_currency=${value}`);
-              document.getElementById(`exchange-rate-${sourceCurrency}`).textContent = formatExchangeRate(result);
-            }),
-          );
-
-          const totalAssetsStatistics = await fetchJSON("/api/analytics/total-assets-statistics-in-reporting-currency-and-period", "POST", {
-            reporting_currency: value,
-            start_datetime: monthStartDatetime.toISOString(),
-            end_datetime: nowDatetime.toISOString(),
-          });
-          const totalAssetsData = {
-            assets: totalAssetsStatistics.end_balance,
-            ...Object.fromEntries(Object.keys(statisticsGroups).flatMap((key) => amountSigns.map((amountSign) => [`${key}${amountSign}`, totalAssetsStatistics[key][amountSign]]))),
-          };
-          for (const [key, value] of Object.entries(totalAssetsData)) {
-            document.getElementById(`total-${key}`).textContent = formatNumber(value);
-          }
-        });
+        syncSelectValue("statistics-currency", updateStatisticsCurrency);
       }
 
       document.addEventListener("DOMContentLoaded", initializePage);
