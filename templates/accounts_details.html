@@ -88,10 +88,7 @@
       let pageSize = 1;
       let totalPages = 1;
 
-      const amountSignLabels = {
-        "-": "出账",
-        "+": "进账",
-      };
+      let amountSignLabels = {};
 
       const transactionHeaders = ["id", "transaction_datetime", "category_id", "transaction_amount", "balance_after_transaction"];
       const transactionTextMaps = {
@@ -177,6 +174,7 @@
         accountCurrencies = await fetchJSON("/api/options/account-currencies");
         timeZones = await fetchJSON("/api/options/time-zones");
         categoryList = await fetchJSON("/api/categories/read", "POST");
+        amountSignLabels = await fetchJSON("/api/options/amount-sign-labels");
 
         populateSelectOptions("account-currency", accountCurrencies);
         populateSelectOptions("account-timezone", timeZones);

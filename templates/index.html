@@ -53,7 +53,7 @@
       async function populateTotalAssetsHead() {
         const data = Object.fromEntries(
           Object.entries(statisticsGroups).flatMap(([statisticsGroup, groupDetails]) =>
-            ["-", "+"].map((amountSign) => [`${statisticsGroup}${amountSign}`, `${groupDetails.label}${groupDetails[amountSign]}`]),
+            amountSigns.map((amountSign) => [`${statisticsGroup}${amountSign}`, `${groupDetails.label}${groupDetails[amountSign]}`]),
           ),
         );
 
@@ -96,7 +96,7 @@
       async function populateAccountsSummaryHead() {
         const data = Object.fromEntries(
           Object.entries(statisticsGroups).flatMap(([statisticsGroup, groupDetails]) =>
-            ["-", "+"].map((amountSign) => [`${statisticsGroup}${amountSign}`, `${groupDetails.label}${groupDetails[amountSign]}`]),
+            amountSigns.map((amountSign) => [`${statisticsGroup}${amountSign}`, `${groupDetails.label}${groupDetails[amountSign]}`]),
           ),
         );
 
@@ -121,14 +121,7 @@
         const data = Object.entries(currencyStatistics).map(([currency, values]) => ({
           currency: currency,
           assets: values.end_balance,
-          "transfer+": values.transfer["+"],
-          "transfer-": values.transfer["-"],
-          "forex+": values.forex["+"],
-          "forex-": values.forex["-"],
-          "investment+": values.investment["+"],
-          "investment-": values.investment["-"],
-          "non_investment+": values.non_investment["+"],
-          "non_investment-": values.non_investment["-"],
+          ...Object.fromEntries(Object.keys(statisticsGroups).flatMap((statisticsGroup) => amountSigns.map((amountSign) => [`${statisticsGroup}${amountSign}`, values[statisticsGroup][amountSign]]))),
         }));
 
         const textMaps = {
@@ -151,7 +144,7 @@
         amountSigns = await fetchJSON("/api/options/amount-signs");
         statisticsGroups = await fetchJSON("/api/options/statistics-groups");
 
-        statisticsHeaders = Object.keys(statisticsGroups).flatMap((key) => [`${key}+`, `${key}-`]);
+        statisticsHeaders = Object.keys(statisticsGroups).flatMap((key) => amountSigns.map((amountSign) => `${key}${amountSign}`));
         accountsSummaryHeaders = ["currency", "assets", ...statisticsHeaders, "exchange_rate"];
         totalAssetsHeaders = ["currency", "assets", ...statisticsHeaders];
 
@@ -189,12 +182,7 @@
           });
           const totalAssetsData = {
             assets: totalAssetsStatistics.end_balance,
-            ...Object.fromEntries(
-              Object.keys(statisticsGroups).flatMap((key) => [
-                [`${key}+`, totalAssetsStatistics[key]["+"]],
-                [`${key}-`, totalAssetsStatistics[key]["-"]],
-              ]),
-            ),
+            ...Object.fromEntries(Object.keys(statisticsGroups).flatMap((key) => amountSigns.map((amountSign) => [`${key}${amountSign}`, totalAssetsStatistics[key][amountSign]]))),
           };
           for (const [key, value] of Object.entries(totalAssetsData)) {
             document.getElementById(`total-${key}`).textContent = formatNumber(value);

@@ -72,6 +72,14 @@ def api_options_amount_signs():
     )
 
 
+@app.get("/api/options/amount-sign-labels")
+def api_options_amount_sign_labels():
+    return jsonify(
+        success=True,
+        data=wealth.amount_sign_labels(),
+    )
+
+
 @app.get("/api/options/statistics-groups")
 def api_options_statistics_groups():
     return jsonify(

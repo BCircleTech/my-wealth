@@ -46,10 +46,15 @@ PAGE_SIZE = APP_CONFIG["page_size"]
 ACCOUNT_CURRENCIES = APP_CONFIG["account_currencies"]
 REPORTING_CURRENCIES = APP_CONFIG["reporting_currencies"]
 STATISTICS_GROUPS = APP_CONFIG["statistics_groups"]
+AMOUNT_SIGN_LABELS = APP_CONFIG["amount_sign_labels"]
 
 
 def amount_signs() -> tuple[str, ...]:
     return AMOUNT_SIGNS
+
+
+def amount_sign_labels() -> dict[str, str]:
+    return AMOUNT_SIGN_LABELS
 
 
 def statistics_groups() -> dict:

@@ -103,10 +103,7 @@
       let totalPages = 1;
       let showRelatedFields = false;
 
-      const amountSignLabels = {
-        "-": "出账",
-        "+": "进账",
-      };
+      let amountSignLabels = {};
 
       const transactionHeaders = ["account_id", "transaction_datetime", "category_id", "currency_code", "transaction_amount", "operation"];
       const transactionTextMaps = {
@@ -225,6 +222,7 @@
         accountList = await fetchJSON("/api/accounts/read", "POST");
         categoryList = await fetchJSON("/api/categories/read", "POST");
         statisticsGroups = await fetchJSON("/api/options/statistics-groups");
+        amountSignLabels = await fetchJSON("/api/options/amount-sign-labels");
 
         const accountIdList = accountList.data.map((item) => item.id);
         const categoryIdList = categoryList.data.map((item) => item.id);
@@ -236,7 +234,6 @@
         populateSelectOptions("new-transaction-category", categoryIdList, categoryLabelList);
 
         populateSelectOptions("new-transaction-related-account", accountIdList, accountLabelList);
-        populateSelectOptions("new-transaction-related-category", categoryIdList, categoryLabelList);
 
         await populateTransactions();
 
@@ -244,6 +241,26 @@
           const selectedCategory = categoryList.data.find((item) => item.id == categoryId);
 
           showRelatedFields = statisticsGroups[selectedCategory.statistics_group].requires_related_transaction;
+
+          const relatedCategorySelect = document.getElementById("new-transaction-related-category");
+          const relatedCategoryId = selectedCategory.related_category_id;
+          const allowedRelatedCategories = categoryList.data.filter(
+            (category) =>
+              category.statistics_group === selectedCategory.statistics_group &&
+              statisticsGroups[category.statistics_group].requires_related_transaction &&
+              category.amount_sign !== selectedCategory.amount_sign &&
+              (category.related_category_id == null || Number(category.id) === Number(relatedCategoryId)),
+          );
+          const allowedRelatedCategoryIds = allowedRelatedCategories.map((category) => category.id);
+          const allowedRelatedCategoryLabels = Object.fromEntries(allowedRelatedCategories.map((category) => [category.id, `${amountSignLabels[category.amount_sign]}-${category.category_name}`]));
+          populateSelectOptions("new-transaction-related-category", allowedRelatedCategoryIds, allowedRelatedCategoryLabels);
+
+          if (showRelatedFields && relatedCategoryId != null) {
+            relatedCategorySelect.value = relatedCategoryId;
+            relatedCategorySelect.disabled = true;
+          } else {
+            relatedCategorySelect.disabled = false;
+          }
 
           const relatedTransactionFields = document.querySelectorAll(".related-transaction-column");
 

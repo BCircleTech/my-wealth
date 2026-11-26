@@ -86,10 +86,7 @@
       let pageSize = 1;
       let totalPages = 1;
 
-      const amountSignLabels = {
-        "-": "出账",
-        "+": "进账",
-      };
+      let amountSignLabels = {};
 
       const categoryHeaders = ["id", "category_name", "amount_sign", "statistics_group", "related_category_id", "operation"];
       const categoryTextMaps = {
@@ -186,6 +183,7 @@
       // Initialize page
       async function initializePage() {
         amountSigns = await fetchJSON("/api/options/amount-signs");
+        amountSignLabels = await fetchJSON("/api/options/amount-sign-labels");
         statisticsGroups = await fetchJSON("/api/options/statistics-groups");
         statisticsGroupKeys = Object.keys(statisticsGroups);
         statisticsGroupLabels = Object.fromEntries(Object.entries(statisticsGroups).map(([key, value]) => [key, value.label]));
