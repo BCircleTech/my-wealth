@@ -160,31 +160,43 @@ function populateTableHead(theadId, data, keys, textMaps = {}, classMaps = {}) {
 }
 
 function formatNumber(value, decimalPlaces = 2) {
-  return new Intl.NumberFormat("en-US", {
-    minimumFractionDigits: decimalPlaces,
-    maximumFractionDigits: decimalPlaces,
-  }).format(value);
+  if (value !== null) {
+    return new Intl.NumberFormat("en-US", {
+      minimumFractionDigits: decimalPlaces,
+      maximumFractionDigits: decimalPlaces,
+    }).format(value);
+  } else {
+    return "";
+  }
 }
 
 function formatExchangeRate(value) {
-  return new Intl.NumberFormat("en-US", {
-    useGrouping: false,
-    minimumFractionDigits: 6,
-    maximumFractionDigits: 6,
-  }).format(Number(value));
+  if (value !== null) {
+    return new Intl.NumberFormat("en-US", {
+      useGrouping: false,
+      minimumFractionDigits: 6,
+      maximumFractionDigits: 6,
+    }).format(Number(value));
+  } else {
+    return "";
+  }
 }
 
 function formatDateTime(value, timeZone) {
-  return new Intl.DateTimeFormat("zh-CN", {
-    timeZone: timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-  }).format(new Date(value));
+  if (value !== null) {
+    return new Intl.DateTimeFormat("zh-CN", {
+      timeZone: timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+    }).format(new Date(value));
+  } else {
+    return "";
+  }
 }
 
 function getQueryParam(name, uri = window.location.href) {

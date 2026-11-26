@@ -97,6 +97,7 @@
       // Global variables
       let accountList = [];
       let categoryList = [];
+      let statisticsGroups = {};
       let pageNum = 1;
       let pageSize = 1;
       let totalPages = 1;
@@ -182,6 +183,9 @@
           };
         }
         const transaction = await submitFormJSON("/api/accounts/transactions/create", data, "new-transaction-form");
+        if (transaction === null) {
+          return;
+        }
 
         let alertMessageMain = "null";
         let alertMessageRelated = "null";
@@ -225,6 +229,7 @@
       async function initializePage() {
         accountList = await fetchJSON("/api/accounts/read", "POST");
         categoryList = await fetchJSON("/api/categories/read", "POST");
+        statisticsGroups = await fetchJSON("/api/options/statistics-groups");
 
         const accountIdList = accountList.data.map((item) => item.id);
         const categoryIdList = categoryList.data.map((item) => item.id);
