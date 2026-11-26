@@ -46,8 +46,9 @@
       const nowDatetime = new Date();
       const monthStartDatetime = new Date(Date.UTC(nowDatetime.getUTCFullYear(), nowDatetime.getUTCMonth(), 1, 0, 0, 0, 0));
 
-      const accountsSummaryHeaders = ["currency", "assets", "transfer+", "transfer-", "forex+", "forex-", "investment+", "investment-", "non_investment+", "non_investment-", "exchange_rate"];
-      const totalAssetsHeaders = ["currency", "assets", "transfer+", "transfer-", "forex+", "forex-", "investment+", "investment-", "non_investment+", "non_investment-"];
+      let statisticsHeaders = [];
+      let accountsSummaryHeaders = [];
+      let totalAssetsHeaders = [];
 
       async function populateTotalAssetsHead() {
         const data = Object.fromEntries(
@@ -76,58 +77,18 @@
             element.id = "total-assets";
             return element;
           },
-          "transfer+": (item, key) => {
-            const element = document.createElement("span");
-            element.id = "total-transfer+";
-            return element;
-          },
-          "transfer-": (item, key) => {
-            const element = document.createElement("span");
-            element.id = "total-transfer-";
-            return element;
-          },
-          "forex+": (item, key) => {
-            const element = document.createElement("span");
-            element.id = "total-forex+";
-            return element;
-          },
-          "forex-": (item, key) => {
-            const element = document.createElement("span");
-            element.id = "total-forex-";
-            return element;
-          },
-          "investment+": (item, key) => {
-            const element = document.createElement("span");
-            element.id = "total-investment+";
-            return element;
-          },
-          "investment-": (item, key) => {
-            const element = document.createElement("span");
-            element.id = "total-investment-";
-            return element;
-          },
-          "non_investment+": (item, key) => {
-            const element = document.createElement("span");
-            element.id = "total-non_investment+";
-            return element;
-          },
-          "non_investment-": (item, key) => {
-            const element = document.createElement("span");
-            element.id = "total-non_investment-";
-            return element;
-          },
+          ...Object.fromEntries(
+            statisticsHeaders.map((key) => [
+              key,
+              (item, key) => {
+                const element = document.createElement("span");
+                element.id = `total-${key}`;
+                return element;
+              },
+            ]),
+          ),
         };
-        const classMaps = {
-          assets: "text-align-right",
-          "transfer+": "text-align-right",
-          "transfer-": "text-align-right",
-          "forex+": "text-align-right",
-          "forex-": "text-align-right",
-          "investment+": "text-align-right",
-          "investment-": "text-align-right",
-          "non_investment+": "text-align-right",
-          "non_investment-": "text-align-right",
-        };
+        const classMaps = Object.fromEntries([["assets", "text-align-right"], ...statisticsHeaders.map((key) => [key, "text-align-right"])]);
 
         populateTableBody("total-assets-body", [{}], totalAssetsHeaders, textMaps, classMaps);
       }
@@ -171,34 +132,15 @@
         }));
 
         const textMaps = {
-          "assets": (item, key) => formatNumber(item[key]),
-          "transfer+": (item, key) => formatNumber(item[key]),
-          "transfer-": (item, key) => formatNumber(item[key]),
-          "forex+": (item, key) => formatNumber(item[key]),
-          "forex-": (item, key) => formatNumber(item[key]),
-          "investment+": (item, key) => formatNumber(item[key]),
-          "investment-": (item, key) => formatNumber(item[key]),
-          "non_investment+": (item, key) => formatNumber(item[key]),
-          "non_investment-": (item, key) => formatNumber(item[key]),
-          "exchange_rate": (item, key) => {
+          assets: (item, key) => formatNumber(item[key]),
+          ...Object.fromEntries(statisticsHeaders.map((key) => [key, (item, key) => formatNumber(item[key])])),
+          exchange_rate: (item, key) => {
             const element = document.createElement("span");
             element.id = `exchange-rate-${item.currency}`;
             return element;
           },
         };
-        const classMaps = {
-          "assets": "text-align-right",
-          "transfer+": "text-align-right",
-          "transfer-": "text-align-right",
-          "forex+": "text-align-right",
-          "forex-": "text-align-right",
-          "investment+": "text-align-right",
-          "investment-": "text-align-right",
-          "non_investment+": "text-align-right",
-          "non_investment-": "text-align-right",
-          "exchange_rate": "text-align-right",
-        };
-
+        const classMaps = Object.fromEntries([["assets", "text-align-right"], ...statisticsHeaders.map((key) => [key, "text-align-right"]), ["exchange_rate", "text-align-right"]]);
         populateTableBody("accounts-summary-body", data, accountsSummaryHeaders, textMaps, classMaps);
       }
 
@@ -208,6 +150,10 @@
         reportingCurrencies = await fetchJSON("/api/options/reporting-currencies");
         amountSigns = await fetchJSON("/api/options/amount-signs");
         statisticsGroups = await fetchJSON("/api/options/statistics-groups");
+
+        statisticsHeaders = Object.keys(statisticsGroups).flatMap((key) => [`${key}+`, `${key}-`]);
+        accountsSummaryHeaders = ["currency", "assets", ...statisticsHeaders, "exchange_rate"];
+        totalAssetsHeaders = ["currency", "assets", ...statisticsHeaders];
 
         await populateAccountsSummaryHead();
         await populateAccountsSummaryBody();
@@ -243,14 +189,12 @@
           });
           const totalAssetsData = {
             assets: totalAssetsStatistics.end_balance,
-            "transfer+": totalAssetsStatistics.transfer["+"],
-            "transfer-": totalAssetsStatistics.transfer["-"],
-            "forex+": totalAssetsStatistics.forex["+"],
-            "forex-": totalAssetsStatistics.forex["-"],
-            "investment+": totalAssetsStatistics.investment["+"],
-            "investment-": totalAssetsStatistics.investment["-"],
-            "non_investment+": totalAssetsStatistics.non_investment["+"],
-            "non_investment-": totalAssetsStatistics.non_investment["-"],
+            ...Object.fromEntries(
+              Object.keys(statisticsGroups).flatMap((key) => [
+                [`${key}+`, totalAssetsStatistics[key]["+"]],
+                [`${key}-`, totalAssetsStatistics[key]["-"]],
+              ]),
+            ),
           };
           for (const [key, value] of Object.entries(totalAssetsData)) {
             document.getElementById(`total-${key}`).textContent = formatNumber(value);

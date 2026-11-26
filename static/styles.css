@@ -7,11 +7,14 @@ nav ol {
     padding: 0;
 }
 
-table,
+table {
+  border-collapse: collapse;
+}
+
 th,
 td {
   border: 1px solid black;
-  border-collapse: collapse;
+  padding: 8px 12px;
 }
 
 .margin-bottom-1rem {
