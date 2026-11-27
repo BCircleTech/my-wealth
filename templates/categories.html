@@ -77,70 +77,11 @@
 
     <script>
       // Global variables
-      let amountSigns = [];
-      let statisticsGroups = {};
-      let statisticsGroupKeys = [];
-      let statisticsGroupLabels = {};
-      let categoryList = {};
+
       let pageNum = 1;
       let pageSize = 1;
-      let totalPages = 1;
 
-      let amountSignLabels = {};
-
-      const categoryHeaders = ["id", "category_name", "amount_sign", "statistics_group", "related_category_id", "operation"];
-      const categoryTextMaps = {
-        amount_sign: (item, key) => amountSignLabels[item[key]],
-        statistics_group: (item, key) => statisticsGroupLabels[item[key]],
-        related_category_id: (item, key) => {
-          if (item[key] === null) {
-            return "";
-          }
-          const relatedCategory = categoryList.data.find((category) => category.id === item[key]);
-          return `${amountSignLabels[relatedCategory.amount_sign]}-${relatedCategory.category_name}`;
-        },
-        operation: (item, key) => {
-          const container = document.createElement("div");
-
-          const editButton = document.createElement("button");
-          editButton.onclick = () => {
-            window.location.href = `/categories/details?category_id=${item.id}`;
-          };
-          editButton.textContent = "查看";
-          container.appendChild(editButton);
-
-          if (item.id !== 1) {
-            const button = document.createElement("button");
-            button.onclick = () => moveUpCategory(item.id);
-            button.textContent = "上移";
-            container.appendChild(button);
-          }
-
-          return container;
-        },
-      };
-
-      async function populateRelatedCategoryOptions() {
-        categoryList = await fetchJSON("/api/categories/read", "POST");
-        const categoryIdList = ["", ...categoryList.data.map((category) => category.id)];
-        const categoryLabelList = Object.fromEntries([["", ""], ...categoryList.data.map((category) => [category.id, `${amountSignLabels[category.amount_sign]}-${category.category_name}`])]);
-        populateSelectOptions("new-category-related-category", categoryIdList, categoryLabelList);
-      }
-
-      async function populateCategories(page = 1) {
-        const result = await fetchJSON("/api/categories/read", "POST", {
-          page_num: page,
-        });
-        pageNum = result.page_num;
-        pageSize = result.page_size;
-        totalPages = result.total_pages;
-        document.getElementById("page-info").textContent = `${pageNum}/${totalPages}`;
-        document.getElementById("previous-page").disabled = pageNum <= 1;
-        document.getElementById("next-page").disabled = pageNum >= totalPages;
-        populateTableBody("categories-list", result.data, categoryHeaders, categoryTextMaps);
-      }
-
-      // Create category
+      /********************************************************/
       async function submitNewCategory() {
         const categoryId = await submitFormJSON(
           "/api/categories/create",
@@ -158,43 +99,119 @@
         }
 
         alert(`创建成功[ID:${categoryId}]`);
-        await populateRelatedCategoryOptions();
+        await populateNewCategoryRelatedCategory();
         await populateCategories(Math.ceil(categoryId / pageSize));
       }
 
+      /********************************************************/
       async function moveUpCategory(id) {
         const categoryId = await submitFormJSON("/api/categories/move-up", {
           category_id: id,
         });
 
         alert(`上移成功[ID:${categoryId}]`);
-        await populateRelatedCategoryOptions();
+        await populateNewCategoryRelatedCategory();
         await populateCategories(Math.ceil(categoryId / pageSize));
       }
 
+      /********************************************************/
       async function previousPage() {
         await populateCategories(pageNum - 1);
       }
 
+      /********************************************************/
       async function nextPage() {
         await populateCategories(pageNum + 1);
       }
 
-      // Initialize page
-      async function initializePage() {
-        amountSigns = await fetchJSON("/api/options/amount-signs");
-        amountSignLabels = await fetchJSON("/api/options/amount-sign-labels");
-        statisticsGroups = await fetchJSON("/api/options/statistics-groups");
-        statisticsGroupKeys = Object.keys(statisticsGroups);
-        statisticsGroupLabels = Object.fromEntries(Object.entries(statisticsGroups).map(([key, value]) => [key, value.label]));
+      /********************************************************/
+      async function populateNewCategoryAmountSign() {
+        const amountSigns = await fetchJSON("/api/options/amount-signs");
+        const amountSignLabels = await fetchJSON("/api/options/amount-sign-labels");
 
         populateSelectOptions("new-category-amount-sign", amountSigns, amountSignLabels);
-        populateSelectOptions("new-category-statistics-group", statisticsGroupKeys, statisticsGroupLabels);
-        await populateRelatedCategoryOptions();
+      }
 
+      /********************************************************/
+      async function populateNewCategoryStatisticsGroup() {
+        const statisticsGroups = await fetchJSON("/api/options/statistics-groups");
+
+        const statisticsGroupKeys = Object.keys(statisticsGroups);
+        const statisticsGroupLabels = Object.fromEntries(Object.entries(statisticsGroups).map(([key, value]) => [key, value.label]));
+
+        populateSelectOptions("new-category-statistics-group", statisticsGroupKeys, statisticsGroupLabels);
+      }
+
+      /********************************************************/
+      async function populateNewCategoryRelatedCategory() {
+        const amountSignLabels = await fetchJSON("/api/options/amount-sign-labels");
+        const categoryList = await fetchJSON("/api/categories/read", "POST");
+
+        const categoryIdList = ["", ...categoryList.data.map((category) => category.id)];
+        const categoryLabelList = Object.fromEntries([["", ""], ...categoryList.data.map((category) => [category.id, `${amountSignLabels[category.amount_sign]}-${category.category_name}`])]);
+
+        populateSelectOptions("new-category-related-category", categoryIdList, categoryLabelList);
+      }
+
+      /********************************************************/
+      async function populateCategories(page = 1) {
+        const amountSignLabels = await fetchJSON("/api/options/amount-sign-labels");
+        const statisticsGroups = await fetchJSON("/api/options/statistics-groups");
+        const categoryList = await fetchJSON("/api/categories/read", "POST");
+        const result = await fetchJSON("/api/categories/read", "POST", { page_num: page });
+
+        pageNum = result.page_num;
+        pageSize = result.page_size;
+        const totalPages = result.total_pages;
+        document.getElementById("page-info").textContent = `${pageNum}/${totalPages}`;
+        document.getElementById("previous-page").disabled = pageNum <= 1;
+        document.getElementById("next-page").disabled = pageNum >= totalPages;
+
+        const statisticsGroupLabels = Object.fromEntries(Object.entries(statisticsGroups).map(([key, value]) => [key, value.label]));
+        const categoryHeaders = ["id", "category_name", "amount_sign", "statistics_group", "related_category_id", "operation"];
+        const categoryTextMaps = {
+          amount_sign: (item, key) => amountSignLabels[item[key]],
+          statistics_group: (item, key) => statisticsGroupLabels[item[key]],
+          related_category_id: (item, key) => {
+            if (item[key] === null) {
+              return "";
+            }
+            const relatedCategory = categoryList.data.find((category) => category.id === item[key]);
+            return `${amountSignLabels[relatedCategory.amount_sign]}-${relatedCategory.category_name}`;
+          },
+          operation: (item, key) => {
+            const container = document.createElement("div");
+
+            const editButton = document.createElement("button");
+            editButton.onclick = () => {
+              window.location.href = `/categories/details?category_id=${item.id}`;
+            };
+            editButton.textContent = "查看";
+            container.appendChild(editButton);
+
+            if (item.id !== 1) {
+              const button = document.createElement("button");
+              button.onclick = () => moveUpCategory(item.id);
+              button.textContent = "上移";
+              container.appendChild(button);
+            }
+
+            return container;
+          },
+        };
+
+        populateTableBody("categories-list", result.data, categoryHeaders, categoryTextMaps);
+      }
+
+      /********************************************************/
+      async function initializePage() {
+        await populateNewCategoryAmountSign();
+        await populateNewCategoryStatisticsGroup();
+        await populateNewCategoryRelatedCategory();
         await populateCategories();
       }
 
+      /********************************************************/
       document.addEventListener("DOMContentLoaded", initializePage);
     </script>
   </body>
