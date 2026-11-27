@@ -145,10 +145,17 @@
       /********************************************************/
       async function populateNewCategoryRelatedCategory() {
         const amountSignLabels = await fetchJSON("/api/options/amount-sign-labels");
+        const statisticsGroups = await fetchJSON("/api/options/statistics-groups");
         const categoryList = await fetchJSON("/api/categories/read", "POST");
 
-        const categoryIdList = ["", ...categoryList.data.map((category) => category.id)];
-        const categoryLabelList = Object.fromEntries([["", ""], ...categoryList.data.map((category) => [category.id, `${amountSignLabels[category.amount_sign]}-${category.category_name}`])]);
+        const amountSign = document.getElementById("new-category-amount-sign").value;
+        const statisticsGroup = document.getElementById("new-category-statistics-group").value;
+        const allowedRelatedCategories = categoryList.data.filter(
+          (category) => category.statistics_group === statisticsGroup && category.amount_sign !== amountSign && statisticsGroups[category.statistics_group].requires_related_transaction,
+        );
+
+        const categoryIdList = ["", ...allowedRelatedCategories.map((category) => category.id)];
+        const categoryLabelList = Object.fromEntries([["", ""], ...allowedRelatedCategories.map((category) => [category.id, `${amountSignLabels[category.amount_sign]}-${category.category_name}`])]);
 
         populateSelectOptions("new-category-related-category", categoryIdList, categoryLabelList);
       }
@@ -207,8 +214,10 @@
       async function initializePage() {
         await populateNewCategoryAmountSign();
         await populateNewCategoryStatisticsGroup();
-        await populateNewCategoryRelatedCategory();
         await populateCategories();
+
+        syncElementValue("new-category-amount-sign", "change", populateNewCategoryRelatedCategory);
+        syncElementValue("new-category-statistics-group", "change", populateNewCategoryRelatedCategory);
       }
 
       /********************************************************/
