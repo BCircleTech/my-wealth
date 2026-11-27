@@ -35,18 +35,18 @@ async function fetchJSON(uri, method = "GET", data = null) {
 }
 
 /**
- * 监听 select 选项变化，并执行指定回调函数。
+ * 监听具有 value 属性的元素事件，并执行指定回调函数。
  */
-function syncSelectValue(selectId, callback) {
-  const select = document.getElementById(selectId);
+function syncElementValue(elementId, eventName, callback) {
+  const element = document.getElementById(elementId);
 
-  if (!(select instanceof HTMLSelectElement)) {
-    throw new Error(`Select element "${selectId}" not found.`);
+  if (!element || typeof element.addEventListener !== "function" || !("value" in element)) {
+    throw new Error(`Value-bearing event target "${elementId}" not found.`);
   }
 
-  const update = async () => await callback(select.value);
+  const update = async () => await callback(element.value);
 
-  select.addEventListener("change", update);
+  element.addEventListener(eventName, update);
   update();
 }
 

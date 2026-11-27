@@ -156,8 +156,10 @@
 
       function updateRelatedTransactionFields(categoryId) {
         const selectedCategory = categoryList.data.find((item) => item.id == categoryId);
+        const amount = document.getElementById("new-transaction-amount").value;
 
         updateRelatedAccountOptions(document.getElementById("new-transaction-account").value);
+        updateRelatedAmount(amount);
 
         const allowedRelatedCategories = categoryList.data.filter(
           (category) =>
@@ -190,6 +192,18 @@
             input.required = showRelatedFields;
           }
         });
+      }
+
+      function updateRelatedAmount(amount) {
+        const mainCategory = categoryList.data.find((category) => category.id == document.getElementById("new-transaction-category").value);
+        const relatedAmountInput = document.getElementById("new-transaction-related-amount");
+        const requiresSameCurrencyRelatedTransaction =
+          statisticsGroups[mainCategory.statistics_group].requires_related_transaction && !statisticsGroups[mainCategory.statistics_group].requires_related_currency;
+
+        relatedAmountInput.disabled = requiresSameCurrencyRelatedTransaction;
+        if (requiresSameCurrencyRelatedTransaction) {
+          relatedAmountInput.value = amount;
+        }
       }
 
       async function populateTransactions(page = 1) {
@@ -292,8 +306,9 @@
 
         await populateTransactions();
 
-        syncSelectValue("new-transaction-account", updateRelatedAccountOptions);
-        syncSelectValue("new-transaction-category", updateRelatedTransactionFields);
+        syncElementValue("new-transaction-amount", "input", updateRelatedAmount);
+        syncElementValue("new-transaction-account", "change", updateRelatedAccountOptions);
+        syncElementValue("new-transaction-category", "change", updateRelatedTransactionFields);
       }
 
       document.addEventListener("DOMContentLoaded", initializePage);

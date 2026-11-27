@@ -189,7 +189,7 @@
 
         populateSelectOptions("statistics-currency", reportingCurrencies);
 
-        syncSelectValue("statistics-currency", updateStatisticsCurrency);
+        syncElementValue("statistics-currency", "change", updateStatisticsCurrency);
       }
 
       document.addEventListener("DOMContentLoaded", initializePage);
