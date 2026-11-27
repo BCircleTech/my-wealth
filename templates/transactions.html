@@ -44,7 +44,7 @@
                 <input id="new-transaction-datetime-fold" type="checkbox" />
               </td>
               <td>
-                <input id="new-transaction-amount" type="number" min="0" step="0.01" required />
+                <input id="new-transaction-amount" type="number" min="0.01" step="0.01" required />
               </td>
               <td>
                 <select id="new-transaction-category" required></select>
@@ -53,7 +53,7 @@
                 <select id="new-transaction-account" required></select>
               </td>
               <td class="related-transaction-column" hidden>
-                <input id="new-transaction-related-amount" type="number" min="0" step="0.01" required />
+                <input id="new-transaction-related-amount" type="number" min="0.01" step="0.01" required />
               </td>
               <td class="related-transaction-column" hidden>
                 <select id="new-transaction-related-category" required></select>
@@ -112,7 +112,7 @@
           return `${formatDateTime(item[key], timeZonesByAccountId.get(item.account_id))} (${timeZonesByAccountId.get(item.account_id)})`;
         },
         transaction_amount: (item, key) => {
-          return formatNumber(item[key]);
+          return formatMoney(item[key]);
         },
         category_id: (item, key) => {
           const categoriesById = new Map(categoryList.data.map((category) => [category.id, `${amountSignLabels[category.amount_sign]}-${category.category_name}`]));

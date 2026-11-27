@@ -125,8 +125,8 @@
         }));
 
         const textMaps = {
-          assets: (item, key) => formatNumber(item[key]),
-          ...Object.fromEntries(statisticsHeaders.map((key) => [key, (item, key) => formatNumber(item[key])])),
+          assets: (item, key) => formatMoney(item[key]),
+          ...Object.fromEntries(statisticsHeaders.map((key) => [key, (item, key) => formatMoney(item[key])])),
           exchange_rate: (item, key) => {
             const element = document.createElement("span");
             element.id = `exchange-rate-${item.currency}`;
@@ -167,7 +167,7 @@
           ...Object.fromEntries(Object.keys(statisticsGroups).flatMap((key) => amountSigns.map((amountSign) => [`${key}${amountSign}`, totalAssetsStatistics[key][amountSign]]))),
         };
         for (const [key, value] of Object.entries(totalAssetsData)) {
-          document.getElementById(`total-${key}`).textContent = formatNumber(value);
+          document.getElementById(`total-${key}`).textContent = formatMoney(value);
         }
       }
 

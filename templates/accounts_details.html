@@ -100,10 +100,10 @@
           return categoriesById.get(item1[key]);
         },
         transaction_amount: (item, key) => {
-          return formatNumber(item[key]);
+          return formatMoney(item[key]);
         },
         balance_after_transaction: (item, key) => {
-          return formatNumber(item[key]);
+          return formatMoney(item[key]);
         },
       };
       const transactionClassMaps = {

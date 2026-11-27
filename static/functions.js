@@ -44,10 +44,40 @@ function syncElementValue(elementId, eventName, callback) {
     throw new Error(`Value-bearing event target "${elementId}" not found.`);
   }
 
-  const update = async () => await callback(element.value);
+  const update = () => callback(element.value);
 
   element.addEventListener(eventName, update);
   update();
+}
+
+/**
+ * 验证并提交指定表单的数据。
+ */
+async function submitFormJSON(uri, data, formId = null, onSubmitComplete = null) {
+  let form = null;
+  if (formId !== null) {
+    form = document.getElementById(formId);
+
+    if (!(form instanceof HTMLFormElement)) {
+      throw new Error(`Form element "${formId}" not found.`);
+    }
+
+    if (!form.reportValidity()) {
+      return null;
+    }
+  }
+
+  const result = await fetchJSON(uri, "POST", data);
+
+  if (form !== null) {
+    form.reset();
+  }
+
+  if (onSubmitComplete !== null) {
+    await onSubmitComplete();
+  }
+
+  return result;
 }
 
 /**
@@ -68,32 +98,6 @@ function populateSelectOptions(selectId, options, labels = {}) {
       return option;
     }),
   );
-}
-
-/**
- * 验证并提交指定表单的数据。
- */
-async function submitFormJSON(uri, data, formId = null) {
-  let form = null;
-  if (formId !== null) {
-    form = document.getElementById(formId);
-
-    if (!(form instanceof HTMLFormElement)) {
-      throw new Error(`Form element "${formId}" not found.`);
-    }
-
-    if (!form.reportValidity()) {
-      return null;
-    }
-  }
-
-  const result = await fetchJSON(uri, "POST", data);
-
-  if (formId !== null) {
-    form.reset();
-  }
-
-  return result;
 }
 
 /**
@@ -164,7 +168,7 @@ function populateTableHead(theadId, data, keys, textMaps = {}, classMaps = {}) {
   thead.replaceChildren(tr);
 }
 
-function formatNumber(value, decimalPlaces = 2) {
+function formatMoney(value, decimalPlaces = 2) {
   if (value !== null) {
     return new Intl.NumberFormat("en-US", {
       minimumFractionDigits: decimalPlaces,

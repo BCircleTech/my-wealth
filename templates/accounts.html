@@ -99,7 +99,7 @@
       const accountHeaders = ["id", "account_name", "financial_institution", "time_zone", "currency_code", "current_balance", "operation"];
       const accountTextMaps = {
         current_balance: (item, key) => {
-          return formatNumber(item[key]);
+          return formatMoney(item[key]);
         },
         operation: (item, key) => {
           const container = document.createElement("div");
