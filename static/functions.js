@@ -69,7 +69,7 @@ async function submitFormJSON(uri, data, formId = null, onSubmitComplete = null)
 
   const result = await fetchJSON(uri, "POST", data);
 
-  if (form !== null) {
+  if (formId !== null) {
     form.reset();
   }
 
