@@ -37,20 +37,14 @@
     </div>
 
     <script>
-      // Global variables
-      let accountCurrencies = [];
-      let reportingCurrencies = [];
-      let amountSigns = [];
-      let statisticsGroups = {};
-
-      const nowDatetime = new Date();
-      const monthStartDatetime = new Date(Date.UTC(nowDatetime.getUTCFullYear(), nowDatetime.getUTCMonth(), 1, 0, 0, 0, 0));
-
-      let statisticsHeaders = [];
-      let accountsSummaryHeaders = [];
-      let totalAssetsHeaders = [];
-
+      /********************************************************/
       async function populateTotalAssetsHead() {
+        const amountSigns = await fetchJSONWithForm("/api/options/amount-signs");
+        const statisticsGroups = await fetchJSONWithForm("/api/options/statistics-groups");
+
+        const statisticsHeaders = Object.keys(statisticsGroups).flatMap((key) => amountSigns.map((amountSign) => `${key}${amountSign}`));
+        const totalAssetsHeaders = ["currency", "assets", ...statisticsHeaders];
+
         const data = Object.fromEntries(
           Object.entries(statisticsGroups).flatMap(([statisticsGroup, groupDetails]) =>
             amountSigns.map((amountSign) => [`${statisticsGroup}${amountSign}`, `${groupDetails.label}${groupDetails[amountSign]}`]),
@@ -65,7 +59,14 @@
         populateTableHead("total-assets-head", data, totalAssetsHeaders, textMaps);
       }
 
+      /********************************************************/
       async function populateTotalAssetsBody() {
+        const amountSigns = await fetchJSONWithForm("/api/options/amount-signs");
+        const statisticsGroups = await fetchJSONWithForm("/api/options/statistics-groups");
+
+        const statisticsHeaders = Object.keys(statisticsGroups).flatMap((key) => amountSigns.map((amountSign) => `${key}${amountSign}`));
+        const totalAssetsHeaders = ["currency", "assets", ...statisticsHeaders];
+
         const textMaps = {
           currency: (item, key) => {
             const element = document.createElement("select");
@@ -88,12 +89,20 @@
             ]),
           ),
         };
+
         const classMaps = Object.fromEntries([["assets", "text-align-right"], ...statisticsHeaders.map((key) => [key, "text-align-right"])]);
 
         populateTableBody("total-assets-body", [{}], totalAssetsHeaders, textMaps, classMaps);
       }
 
+      /********************************************************/
       async function populateAccountsSummaryHead() {
+        const amountSigns = await fetchJSONWithForm("/api/options/amount-signs");
+        const statisticsGroups = await fetchJSONWithForm("/api/options/statistics-groups");
+
+        const statisticsHeaders = Object.keys(statisticsGroups).flatMap((key) => amountSigns.map((amountSign) => `${key}${amountSign}`));
+        const accountsSummaryHeaders = ["currency", "assets", ...statisticsHeaders, "exchange_rate"];
+
         const data = Object.fromEntries(
           Object.entries(statisticsGroups).flatMap(([statisticsGroup, groupDetails]) =>
             amountSigns.map((amountSign) => [`${statisticsGroup}${amountSign}`, `${groupDetails.label}${groupDetails[amountSign]}`]),
@@ -109,14 +118,25 @@
             return element;
           },
         };
+
         populateTableHead("accounts-summary-head", data, accountsSummaryHeaders, textMaps);
       }
 
+      /********************************************************/
       async function populateAccountsSummaryBody() {
-        let currencyStatistics = await fetchJSONWithForm("/api/analytics/statistics-by-account-currency-and-period", "POST", {
+        const amountSigns = await fetchJSONWithForm("/api/options/amount-signs");
+        const statisticsGroups = await fetchJSONWithForm("/api/options/statistics-groups");
+
+        const nowDatetime = new Date();
+        const monthStartDatetime = new Date(Date.UTC(nowDatetime.getUTCFullYear(), nowDatetime.getUTCMonth(), 1, 0, 0, 0, 0));
+
+        const currencyStatistics = await fetchJSONWithForm("/api/analytics/statistics-by-account-currency-and-period", "POST", {
           start_datetime: monthStartDatetime.toISOString(),
           end_datetime: nowDatetime.toISOString(),
         });
+
+        const statisticsHeaders = Object.keys(statisticsGroups).flatMap((key) => amountSigns.map((amountSign) => `${key}${amountSign}`));
+        const accountsSummaryHeaders = ["currency", "assets", ...statisticsHeaders, "exchange_rate"];
 
         const data = Object.entries(currencyStatistics).map(([currency, values]) => ({
           currency: currency,
@@ -134,16 +154,33 @@
           },
         };
         const classMaps = Object.fromEntries([["assets", "text-align-right"], ...statisticsHeaders.map((key) => [key, "text-align-right"]), ["exchange_rate", "text-align-right"]]);
+
         populateTableBody("accounts-summary-body", data, accountsSummaryHeaders, textMaps, classMaps);
       }
 
+      /********************************************************/
       async function updateStatisticsCurrency(value) {
+        const accountCurrencies = await fetchJSONWithForm("/api/options/account-currencies");
+        const amountSigns = await fetchJSONWithForm("/api/options/amount-signs");
+        const statisticsGroups = await fetchJSONWithForm("/api/options/statistics-groups");
+
+        const nowDatetime = new Date();
+        const monthStartDatetime = new Date(Date.UTC(nowDatetime.getUTCFullYear(), nowDatetime.getUTCMonth(), 1, 0, 0, 0, 0));
+
+        const totalAssetsStatistics = await fetchJSONWithForm("/api/analytics/total-assets-statistics-in-reporting-currency-and-period", "POST", {
+          reporting_currency: value,
+          start_datetime: monthStartDatetime.toISOString(),
+          end_datetime: nowDatetime.toISOString(),
+        });
+
         document.getElementById("exchange-rate").textContent = `汇率/${value}`;
 
         accountCurrencies.forEach((sourceCurrency) => {
           document.getElementById(`exchange-rate-${sourceCurrency}`).textContent = "...";
         });
 
+        const statisticsHeaders = Object.keys(statisticsGroups).flatMap((key) => amountSigns.map((amountSign) => `${key}${amountSign}`));
+        const totalAssetsHeaders = ["currency", "assets", ...statisticsHeaders];
         totalAssetsHeaders
           .filter((value) => value !== "currency")
           .forEach((value) => {
@@ -157,11 +194,6 @@
           }),
         );
 
-        const totalAssetsStatistics = await fetchJSONWithForm("/api/analytics/total-assets-statistics-in-reporting-currency-and-period", "POST", {
-          reporting_currency: value,
-          start_datetime: monthStartDatetime.toISOString(),
-          end_datetime: nowDatetime.toISOString(),
-        });
         const totalAssetsData = {
           assets: totalAssetsStatistics.end_balance,
           ...Object.fromEntries(Object.keys(statisticsGroups).flatMap((key) => amountSigns.map((amountSign) => [`${key}${amountSign}`, totalAssetsStatistics[key][amountSign]]))),
@@ -171,16 +203,9 @@
         }
       }
 
-      // Initialize page
+      /********************************************************/
       async function initializePage() {
-        accountCurrencies = await fetchJSONWithForm("/api/options/account-currencies");
-        reportingCurrencies = await fetchJSONWithForm("/api/options/reporting-currencies");
-        amountSigns = await fetchJSONWithForm("/api/options/amount-signs");
-        statisticsGroups = await fetchJSONWithForm("/api/options/statistics-groups");
-
-        statisticsHeaders = Object.keys(statisticsGroups).flatMap((key) => amountSigns.map((amountSign) => `${key}${amountSign}`));
-        accountsSummaryHeaders = ["currency", "assets", ...statisticsHeaders, "exchange_rate"];
-        totalAssetsHeaders = ["currency", "assets", ...statisticsHeaders];
+        const reportingCurrencies = await fetchJSONWithForm("/api/options/reporting-currencies");
 
         await populateAccountsSummaryHead();
         await populateAccountsSummaryBody();
@@ -192,6 +217,7 @@
         syncElementValue("statistics-currency", "change", updateStatisticsCurrency);
       }
 
+      /********************************************************/
       document.addEventListener("DOMContentLoaded", initializePage);
     </script>
   </body>

@@ -32,7 +32,6 @@
               <th>操作</th>
             </tr>
           </thead>
-
           <tbody>
             <tr>
               <td>
@@ -57,21 +56,13 @@
     </div>
 
     <script>
-      // Global variables
-      let statisticsGroups = {};
-      let statisticsGroupKeys = [];
-      let statisticsGroupLabels = {};
-      let categoryList = {};
-      let category = {};
-
-      let amountSignLabels = {};
-
+      /********************************************************/
       async function updateCategory() {
         const categoryId = await fetchJSONWithForm(
           "/api/categories/update",
           "POST",
           {
-            category_id: category.id,
+            category_id: Number(getQueryParam("category_id")),
             category_name: document.getElementById("category-name").value.trim(),
             statistics_group: document.getElementById("category-statistics-group").value,
             related_category_id: document.getElementById("category-related-category").value === "" ? null : Number(document.getElementById("category-related-category").value),
@@ -84,43 +75,78 @@
         }
 
         alert(`修改成功[ID:${categoryId}]`);
-        await populateCategoryOptions();
         await populateCategoryDetails();
       }
 
-      async function populateCategoryOptions() {
-        categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
-        const categoryIdList = ["", ...categoryList.data.map((category) => category.id)];
-        const categoryLabelList = Object.fromEntries([["", ""], ...categoryList.data.map((category) => [category.id, `${amountSignLabels[category.amount_sign]}-${category.category_name}`])]);
-        populateSelectOptions("category-related-category", categoryIdList, categoryLabelList);
+      /********************************************************/
+      async function populateCategoryAmountSign() {
+        const amountSigns = await fetchJSONWithForm("/api/options/amount-signs");
+        const amountSignLabels = await fetchJSONWithForm("/api/options/amount-sign-labels");
+
+        populateSelectOptions("category-amount-sign", amountSigns, amountSignLabels);
       }
 
+      /********************************************************/
+      async function populateCategoryStatisticsGroup() {
+        const statisticsGroups = await fetchJSONWithForm("/api/options/statistics-groups");
+
+        const statisticsGroupKeys = Object.keys(statisticsGroups);
+        const statisticsGroupLabels = Object.fromEntries(Object.entries(statisticsGroups).map(([key, value]) => [key, value.label]));
+
+        populateSelectOptions("category-statistics-group", statisticsGroupKeys, statisticsGroupLabels);
+      }
+
+      /********************************************************/
+      async function populateCategoryRelatedCategory() {
+        const amountSignLabels = await fetchJSONWithForm("/api/options/amount-sign-labels");
+        const statisticsGroups = await fetchJSONWithForm("/api/options/statistics-groups");
+        const categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
+
+        const amountSign = document.getElementById("category-amount-sign").value;
+        const statisticsGroup = document.getElementById("category-statistics-group").value;
+        const allowedRelatedCategories = categoryList.data.filter(
+          (category) => category.statistics_group === statisticsGroup && category.amount_sign !== amountSign && statisticsGroups[category.statistics_group].requires_related_transaction,
+        );
+
+        const categoryIdList = ["", ...allowedRelatedCategories.map((category) => category.id)];
+        const categoryLabelList = Object.fromEntries([["", ""], ...allowedRelatedCategories.map((category) => [category.id, `${amountSignLabels[category.amount_sign]}-${category.category_name}`])]);
+        const relatedCategorySelect = document.getElementById("category-related-category");
+        const relatedCategoryId = relatedCategorySelect.value;
+
+        populateSelectOptions("category-related-category", categoryIdList, categoryLabelList);
+
+        if (categoryIdList.some((categoryId) => String(categoryId) === relatedCategoryId)) {
+          relatedCategorySelect.value = relatedCategoryId;
+        }
+      }
+
+      /********************************************************/
       async function populateCategoryDetails() {
-        category = await fetchJSONWithForm("/api/categories/details/read", "POST", {
+        const category = await fetchJSONWithForm("/api/categories/details/read", "POST", {
           category_id: Number(getQueryParam("category_id")),
         });
 
         document.getElementById("category-name").value = category.category_name;
         document.getElementById("category-amount-sign").value = category.amount_sign;
         document.getElementById("category-statistics-group").value = category.statistics_group;
+
+        await populateCategoryRelatedCategory();
+
         document.getElementById("category-related-category").value = category.related_category_id ?? "";
       }
 
-      // Initialize page
+      /********************************************************/
       async function initializePage() {
-        const amountSigns = await fetchJSONWithForm("/api/options/amount-signs");
-        amountSignLabels = await fetchJSONWithForm("/api/options/amount-sign-labels");
-        statisticsGroups = await fetchJSONWithForm("/api/options/statistics-groups");
-        statisticsGroupKeys = Object.keys(statisticsGroups);
-        statisticsGroupLabels = Object.fromEntries(Object.entries(statisticsGroups).map(([key, value]) => [key, value.label]));
-
-        populateSelectOptions("category-amount-sign", amountSigns, amountSignLabels);
-        populateSelectOptions("category-statistics-group", statisticsGroupKeys, statisticsGroupLabels);
-        await populateCategoryOptions();
-
+        await populateCategoryAmountSign();
+        await populateCategoryStatisticsGroup();
         await populateCategoryDetails();
+
+        syncElementValue("edit-category-form", "reset", populateCategoryRelatedCategory);
+        syncElementValue("category-amount-sign", "change", populateCategoryRelatedCategory);
+        syncElementValue("category-statistics-group", "change", populateCategoryRelatedCategory);
       }
 
+      /********************************************************/
       document.addEventListener("DOMContentLoaded", initializePage);
     </script>
   </body>

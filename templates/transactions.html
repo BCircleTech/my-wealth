@@ -34,7 +34,6 @@
               <th>操作</th>
             </tr>
           </thead>
-
           <tbody>
             <tr>
               <td>
@@ -82,7 +81,6 @@
             <th>操作</th>
           </tr>
         </thead>
-
         <tbody id="transactions-list"></tbody>
       </table>
     </div>
@@ -95,47 +93,103 @@
 
     <script>
       // Global variables
-      let accountList = [];
-      let categoryList = [];
-      let statisticsGroups = {};
+
       let pageNum = 1;
       let pageSize = 1;
-      let totalPages = 1;
-      let showRelatedFields = false;
 
-      let amountSignLabels = {};
+      /********************************************************/
+      async function submitNewTransaction() {
+        const categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
+        const statisticsGroups = await fetchJSONWithForm("/api/options/statistics-groups");
 
-      const transactionHeaders = ["account_id", "transaction_datetime", "category_id", "currency_code", "transaction_amount", "operation"];
-      const transactionTextMaps = {
-        transaction_datetime: (item, key) => {
-          const timeZonesByAccountId = new Map(accountList.data.map((account) => [account.id, account.time_zone]));
-          return `${formatDateTime(item[key], timeZonesByAccountId.get(item.account_id))} (${timeZonesByAccountId.get(item.account_id)})`;
-        },
-        transaction_amount: (item, key) => {
-          return formatMoney(item[key]);
-        },
-        category_id: (item, key) => {
-          const categoriesById = new Map(categoryList.data.map((category) => [category.id, `${amountSignLabels[category.amount_sign]}-${category.category_name}`]));
-          return categoriesById.get(item[key]);
-        },
-        account_id: (item, key) => {
-          const accountsById = new Map(accountList.data.map((account) => [account.id, `${account.id}-${account.financial_institution}-${account.account_name}`]));
-          return accountsById.get(item[key]);
-        },
-        operation: (item, key) => {
-          const container = document.createElement("div");
-          const editButton = document.createElement("button");
-          editButton.onclick = () => deleteTransaction(item.account_id, item.transaction_id);
-          editButton.textContent = "删除";
-          container.appendChild(editButton);
-          return container;
-        },
-      };
-      const transactionClassMaps = {
-        transaction_amount: "text-align-right",
-      };
+        const mainData = {
+          transaction_datetime: document.getElementById("new-transaction-datetime").value,
+          transaction_datetime_fold: document.getElementById("new-transaction-datetime-fold").checked,
+          main_amount: document.getElementById("new-transaction-amount").value,
+          main_category_id: Number(document.getElementById("new-transaction-category").value),
+          main_account_id: Number(document.getElementById("new-transaction-account").value),
+        };
+        const relatedData = {
+          related_amount: document.getElementById("new-transaction-related-amount").value,
+          related_category_id: Number(document.getElementById("new-transaction-related-category").value),
+          related_account_id: Number(document.getElementById("new-transaction-related-account").value),
+        };
+        const mainCategory = categoryList.data.find((category) => category.id === mainData.main_category_id);
+        const requiresRelatedTransaction = statisticsGroups[mainCategory.statistics_group].requires_related_transaction;
 
-      function updateRelatedAccountOptions(mainAccountId) {
+        let data = mainData;
+        if (requiresRelatedTransaction) {
+          data = {
+            ...mainData,
+            ...relatedData,
+          };
+        }
+
+        const transaction = await fetchJSONWithForm("/api/accounts/transactions/create", "POST", data, "new-transaction-form");
+
+        if (transaction === null) {
+          return;
+        }
+
+        const mainTransactionId = `${transaction.main_transaction.account_id}-${transaction.main_transaction.transaction_id}`;
+        if (transaction.related_transaction.transaction_id === null) {
+          alert(`创建成功[ID:${mainTransactionId}]`);
+        } else {
+          const relatedTransactionId = `${transaction.related_transaction.account_id}-${transaction.related_transaction.transaction_id}`;
+          alert(`创建成功[ID:${mainTransactionId},${relatedTransactionId}]`);
+        }
+        await populateTransactions();
+      }
+
+      /********************************************************/
+      async function deleteTransaction(accountId, transactionId) {
+        const deletedTransaction = await fetchJSONWithForm("/api/accounts/transactions/delete", "POST", {
+          account_id: accountId,
+          transaction_id: transactionId,
+        });
+
+        alert(`删除成功[ID:${deletedTransaction.account_id}-${deletedTransaction.transaction_id}]`);
+        await populateTransactions();
+      }
+
+      /********************************************************/
+      async function previousPage() {
+        await populateTransactions(pageNum - 1);
+      }
+
+      /********************************************************/
+      async function nextPage() {
+        await populateTransactions(pageNum + 1);
+      }
+
+      /********************************************************/
+      async function populateNewTransactionAccount() {
+        const accountList = await fetchJSONWithForm("/api/accounts/read", "POST");
+
+        const accountIdList = accountList.data.map((account) => account.id);
+        const accountLabelList = Object.fromEntries(accountList.data.map((account) => [account.id, `${account.id}-${account.financial_institution}-${account.account_name}`]));
+
+        populateSelectOptions("new-transaction-account", accountIdList, accountLabelList);
+      }
+
+      /********************************************************/
+      async function populateNewTransactionCategory() {
+        const categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
+        const amountSignLabels = await fetchJSONWithForm("/api/options/amount-sign-labels");
+
+        const categoryIdList = categoryList.data.map((category) => category.id);
+        const categoryLabelList = Object.fromEntries(categoryList.data.map((category) => [category.id, `${amountSignLabels[category.amount_sign]}-${category.category_name}`]));
+
+        populateSelectOptions("new-transaction-category", categoryIdList, categoryLabelList);
+      }
+
+      /********************************************************/
+      async function populateNewTransactionRelatedAccount() {
+        const accountList = await fetchJSONWithForm("/api/accounts/read", "POST");
+        const categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
+        const statisticsGroups = await fetchJSONWithForm("/api/options/statistics-groups");
+
+        const mainAccountId = document.getElementById("new-transaction-account").value;
         const mainCategoryId = document.getElementById("new-transaction-category").value;
         const mainAccount = accountList.data.find((account) => account.id == mainAccountId);
         const mainCategory = categoryList.data.find((category) => category.id == mainCategoryId);
@@ -149,17 +203,27 @@
         const allowedRelatedAccounts = accountList.data.filter(
           (account) => account.id != mainAccount.id && (requiresDifferentCurrency ? account.currency_code !== mainAccount.currency_code : account.currency_code === mainAccount.currency_code),
         );
+
         const allowedRelatedAccountIds = allowedRelatedAccounts.map((account) => account.id);
         const allowedRelatedAccountLabels = Object.fromEntries(allowedRelatedAccounts.map((account) => [account.id, `${account.id}-${account.financial_institution}-${account.account_name}`]));
+        const relatedAccountSelect = document.getElementById("new-transaction-related-account");
+        const relatedAccountId = relatedAccountSelect.value;
+
         populateSelectOptions("new-transaction-related-account", allowedRelatedAccountIds, allowedRelatedAccountLabels);
+
+        if (allowedRelatedAccountIds.some((accountId) => String(accountId) === relatedAccountId)) {
+          relatedAccountSelect.value = relatedAccountId;
+        }
       }
 
-      function updateRelatedTransactionFields(categoryId) {
-        const selectedCategory = categoryList.data.find((item) => item.id == categoryId);
-        const amount = document.getElementById("new-transaction-amount").value;
+      /********************************************************/
+      async function populateNewTransactionRelatedCategory() {
+        const categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
+        const statisticsGroups = await fetchJSONWithForm("/api/options/statistics-groups");
+        const amountSignLabels = await fetchJSONWithForm("/api/options/amount-sign-labels");
 
-        updateRelatedAccountOptions(document.getElementById("new-transaction-account").value);
-        updateRelatedAmount(amount);
+        const categoryId = document.getElementById("new-transaction-category").value;
+        const selectedCategory = categoryList.data.find((item) => item.id == categoryId);
 
         const allowedRelatedCategories = categoryList.data.filter(
           (category) =>
@@ -171,146 +235,134 @@
 
         const allowedRelatedCategoryIds = allowedRelatedCategories.map((category) => category.id);
         const allowedRelatedCategoryLabels = Object.fromEntries(allowedRelatedCategories.map((category) => [category.id, `${amountSignLabels[category.amount_sign]}-${category.category_name}`]));
+        const relatedCategorySelect = document.getElementById("new-transaction-related-category");
+        const relatedCategoryId = relatedCategorySelect.value;
+
         populateSelectOptions("new-transaction-related-category", allowedRelatedCategoryIds, allowedRelatedCategoryLabels);
 
-        const relatedCategoryId = selectedCategory.related_category_id;
-        const relatedCategorySelect = document.getElementById("new-transaction-related-category");
-        showRelatedFields = statisticsGroups[selectedCategory.statistics_group].requires_related_transaction;
-        if (showRelatedFields && relatedCategoryId != null) {
+        if (allowedRelatedCategoryIds.some((categoryId) => String(categoryId) === relatedCategoryId)) {
           relatedCategorySelect.value = relatedCategoryId;
+        }
+
+        const fixedRelatedCategoryId = selectedCategory.related_category_id;
+        const requiresRelatedTransaction = statisticsGroups[selectedCategory.statistics_group].requires_related_transaction;
+        if (requiresRelatedTransaction && fixedRelatedCategoryId != null) {
+          relatedCategorySelect.value = fixedRelatedCategoryId;
           relatedCategorySelect.disabled = true;
         } else {
           relatedCategorySelect.disabled = false;
         }
-
-        const relatedTransactionFields = document.querySelectorAll(".related-transaction-column");
-
-        relatedTransactionFields.forEach((field) => {
-          field.hidden = !showRelatedFields;
-          const input = field.querySelector("input, select");
-          if (input) {
-            input.required = showRelatedFields;
-          }
-        });
       }
 
-      function updateRelatedAmount(amount) {
-        const mainCategory = categoryList.data.find((category) => category.id == document.getElementById("new-transaction-category").value);
-        const relatedAmountInput = document.getElementById("new-transaction-related-amount");
-        const requiresSameCurrencyRelatedTransaction =
-          statisticsGroups[mainCategory.statistics_group].requires_related_transaction && !statisticsGroups[mainCategory.statistics_group].requires_related_currency;
+      /********************************************************/
+      async function updateRelatedTransactionAmount() {
+        const categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
+        const statisticsGroups = await fetchJSONWithForm("/api/options/statistics-groups");
 
-        relatedAmountInput.disabled = requiresSameCurrencyRelatedTransaction;
+        const mainCategoryId = document.getElementById("new-transaction-category").value;
+        const mainAmount = document.getElementById("new-transaction-amount").value;
+        const relatedAmount = document.getElementById("new-transaction-related-amount");
+        const mainCategory = categoryList.data.find((category) => category.id == mainCategoryId);
+        const statisticsGroup = statisticsGroups[mainCategory.statistics_group];
+        const requiresSameCurrencyRelatedTransaction = statisticsGroup.requires_related_transaction && !statisticsGroup.requires_related_currency;
+
+        relatedAmount.disabled = requiresSameCurrencyRelatedTransaction;
         if (requiresSameCurrencyRelatedTransaction) {
-          relatedAmountInput.value = amount;
+          relatedAmount.value = mainAmount;
         }
       }
 
+      /********************************************************/
+      async function updateRelatedTransactionFields() {
+        const categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
+        const statisticsGroups = await fetchJSONWithForm("/api/options/statistics-groups");
+
+        const categoryId = document.getElementById("new-transaction-category").value;
+        const selectedCategory = categoryList.data.find((category) => category.id == categoryId);
+        const requiresRelatedTransaction = statisticsGroups[selectedCategory.statistics_group].requires_related_transaction;
+        const relatedTransactionFields = document.querySelectorAll(".related-transaction-column");
+
+        relatedTransactionFields.forEach((field) => {
+          field.hidden = !requiresRelatedTransaction;
+          const input = field.querySelector("input, select");
+          if (input) {
+            input.required = requiresRelatedTransaction;
+          }
+        });
+
+        await populateNewTransactionRelatedCategory();
+        await populateNewTransactionRelatedAccount();
+        await updateRelatedTransactionAmount();
+      }
+
+      /********************************************************/
       async function populateTransactions(page = 1) {
-        let result = await fetchJSONWithForm("/api/accounts/transactions/read-all", "POST", {
+        const accountList = await fetchJSONWithForm("/api/accounts/read", "POST");
+        const categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
+        const amountSignLabels = await fetchJSONWithForm("/api/options/amount-sign-labels");
+        const result = await fetchJSONWithForm("/api/accounts/transactions/read-all", "POST", {
           page_num: page,
         });
 
-        const accountCurrencyById = new Map(accountList.data.map((account) => [account.id, account.currency_code]));
-
+        const accountCurrencyById = Object.fromEntries(accountList.data.map((account) => [account.id, account.currency_code]));
         result.data.forEach((item) => {
-          item.currency_code = accountCurrencyById.get(item.account_id);
+          item.currency_code = accountCurrencyById[item.account_id];
         });
 
         pageNum = result.page_num;
         pageSize = result.page_size;
-        totalPages = result.total_pages;
-
+        const totalPages = result.total_pages;
         document.getElementById("page-info").textContent = `${pageNum}/${totalPages}`;
-
         document.getElementById("previous-page").disabled = pageNum <= 1;
         document.getElementById("next-page").disabled = pageNum >= totalPages;
+
+        const transactionHeaders = ["account_id", "transaction_datetime", "category_id", "currency_code", "transaction_amount", "operation"];
+        const transactionTextMaps = {
+          transaction_datetime: (item, key) => {
+            const timeZone = accountList.data.find((account) => account.id === item.account_id).time_zone;
+            return `${formatDateTime(item[key], timeZone)} (${timeZone})`;
+          },
+          transaction_amount: (item, key) => formatMoney(item[key]),
+          category_id: (item, key) => {
+            const category = categoryList.data.find((category) => category.id === item[key]);
+            return `${amountSignLabels[category.amount_sign]}-${category.category_name}`;
+          },
+          account_id: (item, key) => {
+            const account = accountList.data.find((account) => account.id === item[key]);
+            return `${account.id}-${account.financial_institution}-${account.account_name}`;
+          },
+          operation: (item, key) => {
+            const container = document.createElement("div");
+
+            const deleteButton = document.createElement("button");
+            deleteButton.onclick = () => deleteTransaction(item.account_id, item.transaction_id);
+            deleteButton.textContent = "删除";
+            container.appendChild(deleteButton);
+
+            return container;
+          },
+        };
+        const transactionClassMaps = {
+          transaction_amount: "text-align-right",
+        };
 
         populateTableBody("transactions-list", result.data, transactionHeaders, transactionTextMaps, transactionClassMaps);
       }
 
-      // Create transaction
-      async function submitNewTransaction() {
-        const mainData = {
-          transaction_datetime: document.getElementById("new-transaction-datetime").value,
-          transaction_datetime_fold: document.getElementById("new-transaction-datetime-fold").checked,
-          main_amount: document.getElementById("new-transaction-amount").value,
-          main_category_id: Number(document.getElementById("new-transaction-category").value),
-          main_account_id: Number(document.getElementById("new-transaction-account").value),
-        };
-        const relatedData = {
-          related_amount: document.getElementById("new-transaction-related-amount").value,
-          related_category_id: Number(document.getElementById("new-transaction-related-category").value),
-          related_account_id: Number(document.getElementById("new-transaction-related-account").value),
-        };
-        let data = mainData;
-        if (showRelatedFields) {
-          data = {
-            ...mainData,
-            ...relatedData,
-          };
-        }
-        const transaction = await fetchJSONWithForm("/api/accounts/transactions/create", "POST", data, "new-transaction-form");
-        if (transaction === null) {
-          return;
-        }
-
-        let alertMessageMain = "null";
-        let alertMessageRelated = "null";
-        if (transaction.main_transaction.transaction_id === null && transaction.related_transaction.transaction_id === null) {
-          return;
-        } else {
-          alertMessageMain = `${transaction.main_transaction.account_id}-${transaction.main_transaction.transaction_id}`;
-          if (transaction.related_transaction.transaction_id !== null) {
-            alertMessageRelated = `${transaction.related_transaction.account_id}-${transaction.related_transaction.transaction_id}`;
-          }
-        }
-
-        alert(`创建成功[ID:${alertMessageMain},${alertMessageRelated}]`);
-        populateTransactions();
-      }
-
-      async function deleteTransaction(accountId, transactionId) {
-        const deletedTransaction = await fetchJSONWithForm("/api/accounts/transactions/delete", "POST", {
-          account_id: accountId,
-          transaction_id: transactionId,
-        });
-
-        alert(`删除成功[ID:${deletedTransaction.account_id}-${deletedTransaction.transaction_id}]`);
-        populateTransactions();
-      }
-
-      async function previousPage() {
-        await populateTransactions(pageNum - 1);
-      }
-
-      async function nextPage() {
-        await populateTransactions(pageNum + 1);
-      }
-
-      // Initialize page
+      /********************************************************/
       async function initializePage() {
-        accountList = await fetchJSONWithForm("/api/accounts/read", "POST");
-        categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
-        statisticsGroups = await fetchJSONWithForm("/api/options/statistics-groups");
-        amountSignLabels = await fetchJSONWithForm("/api/options/amount-sign-labels");
-
-        const accountIdList = accountList.data.map((item) => item.id);
-        const categoryIdList = categoryList.data.map((item) => item.id);
-
-        const accountLabelList = Object.fromEntries(accountList.data.map((account) => [account.id, `${account.id}-${account.financial_institution}-${account.account_name}`]));
-        const categoryLabelList = Object.fromEntries(categoryList.data.map((category) => [category.id, `${amountSignLabels[category.amount_sign]}-${category.category_name}`]));
-
-        populateSelectOptions("new-transaction-account", accountIdList, accountLabelList);
-        populateSelectOptions("new-transaction-category", categoryIdList, categoryLabelList);
-
+        await populateNewTransactionAccount();
+        await populateNewTransactionCategory();
+        await updateRelatedTransactionFields();
         await populateTransactions();
 
-        syncElementValue("new-transaction-amount", "input", updateRelatedAmount);
-        syncElementValue("new-transaction-account", "change", updateRelatedAccountOptions);
+        syncElementValue("new-transaction-form", "reset", updateRelatedTransactionFields);
+        syncElementValue("new-transaction-amount", "input", updateRelatedTransactionAmount);
+        syncElementValue("new-transaction-account", "change", populateNewTransactionRelatedAccount);
         syncElementValue("new-transaction-category", "change", updateRelatedTransactionFields);
       }
 
+      /********************************************************/
       document.addEventListener("DOMContentLoaded", initializePage);
     </script>
   </body>

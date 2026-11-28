@@ -90,59 +90,11 @@
 
     <script>
       // Global variables
-      let accountCurrencies = [];
-      let timeZones = [];
+
       let pageNum = 1;
       let pageSize = 1;
-      let totalPages = 1;
 
-      const accountHeaders = ["id", "account_name", "financial_institution", "time_zone", "currency_code", "current_balance", "operation"];
-      const accountTextMaps = {
-        current_balance: (item, key) => {
-          return formatMoney(item[key]);
-        },
-        operation: (item, key) => {
-          const container = document.createElement("div");
-
-          const editButton = document.createElement("button");
-          editButton.onclick = () => {
-            window.location.href = `/accounts/details?account_id=${item.id}`;
-          };
-          editButton.textContent = "查看";
-          container.appendChild(editButton);
-
-          if (item.id !== 1) {
-            const moveUpButton = document.createElement("button");
-            moveUpButton.onclick = () => moveUpAccount(item.id);
-            moveUpButton.textContent = "上移";
-            container.appendChild(moveUpButton);
-          }
-
-          return container;
-        },
-      };
-      const accountClassMaps = {
-        current_balance: "text-align-right",
-      };
-
-      async function populateAccounts(page = 1) {
-        const result = await fetchJSONWithForm("/api/accounts/read", "POST", {
-          page_num: page,
-        });
-
-        pageNum = result.page_num;
-        pageSize = result.page_size;
-        totalPages = result.total_pages;
-
-        document.getElementById("page-info").textContent = `${pageNum}/${totalPages}`;
-
-        document.getElementById("previous-page").disabled = pageNum <= 1;
-        document.getElementById("next-page").disabled = pageNum >= totalPages;
-
-        populateTableBody("accounts-list", result.data, accountHeaders, accountTextMaps, accountClassMaps);
-      }
-
-      // Create account
+      /********************************************************/
       async function submitNewAccount() {
         const accountId = await fetchJSONWithForm(
           "/api/accounts/create",
@@ -167,6 +119,7 @@
         await populateAccounts(Math.ceil(accountId / pageSize));
       }
 
+      /********************************************************/
       async function moveUpAccount(id) {
         const accountId = await fetchJSONWithForm("/api/accounts/move-up", "POST", {
           account_id: id,
@@ -176,25 +129,81 @@
         await populateAccounts(Math.ceil(accountId / pageSize));
       }
 
+      /********************************************************/
       async function previousPage() {
         await populateAccounts(pageNum - 1);
       }
 
+      /********************************************************/
       async function nextPage() {
         await populateAccounts(pageNum + 1);
       }
 
-      // Initialize page
-      async function initializePage() {
-        accountCurrencies = await fetchJSONWithForm("/api/options/account-currencies");
-        timeZones = await fetchJSONWithForm("/api/options/time-zones");
+      /********************************************************/
+      async function populateNewAccountCurrency() {
+        const accountCurrencies = await fetchJSONWithForm("/api/options/account-currencies");
 
         populateSelectOptions("new-account-currency", accountCurrencies);
-        populateSelectOptions("new-account-timezone", timeZones);
+      }
 
+      /********************************************************/
+      async function populateNewAccountTimeZone() {
+        const timeZones = await fetchJSONWithForm("/api/options/time-zones");
+
+        populateSelectOptions("new-account-timezone", timeZones);
+      }
+
+      /********************************************************/
+      async function populateAccounts(page = 1) {
+        const result = await fetchJSONWithForm("/api/accounts/read", "POST", {
+          page_num: page,
+        });
+
+        pageNum = result.page_num;
+        pageSize = result.page_size;
+        const totalPages = result.total_pages;
+        document.getElementById("page-info").textContent = `${pageNum}/${totalPages}`;
+        document.getElementById("previous-page").disabled = pageNum <= 1;
+        document.getElementById("next-page").disabled = pageNum >= totalPages;
+
+        const accountHeaders = ["id", "account_name", "financial_institution", "time_zone", "currency_code", "current_balance", "operation"];
+        const accountTextMaps = {
+          current_balance: (item, key) => formatMoney(item[key]),
+          operation: (item, key) => {
+            const container = document.createElement("div");
+
+            const editButton = document.createElement("button");
+            editButton.onclick = () => {
+              window.location.href = `/accounts/details?account_id=${item.id}`;
+            };
+            editButton.textContent = "查看";
+            container.appendChild(editButton);
+
+            if (item.id !== 1) {
+              const moveUpButton = document.createElement("button");
+              moveUpButton.onclick = () => moveUpAccount(item.id);
+              moveUpButton.textContent = "上移";
+              container.appendChild(moveUpButton);
+            }
+
+            return container;
+          },
+        };
+        const accountClassMaps = {
+          current_balance: "text-align-right",
+        };
+
+        populateTableBody("accounts-list", result.data, accountHeaders, accountTextMaps, accountClassMaps);
+      }
+
+      /********************************************************/
+      async function initializePage() {
+        await populateNewAccountCurrency();
+        await populateNewAccountTimeZone();
         await populateAccounts();
       }
 
+      /********************************************************/
       document.addEventListener("DOMContentLoaded", initializePage);
     </script>
   </body>

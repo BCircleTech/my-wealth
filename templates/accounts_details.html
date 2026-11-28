@@ -32,7 +32,6 @@
               <th>操作</th>
             </tr>
           </thead>
-
           <tbody>
             <tr>
               <td>
@@ -67,7 +66,6 @@
             <th>余额</th>
           </tr>
         </thead>
-
         <tbody id="transactions-list"></tbody>
       </table>
     </div>
@@ -80,61 +78,17 @@
 
     <script>
       // Global variables
-      let accountCurrencies = [];
-      let timeZones = [];
-      let categoryList = [];
-      let account = {};
+
       let pageNum = 1;
       let pageSize = 1;
-      let totalPages = 1;
 
-      let amountSignLabels = {};
-
-      const transactionHeaders = ["id", "transaction_datetime", "category_id", "transaction_amount", "balance_after_transaction"];
-      const transactionTextMaps = {
-        transaction_datetime: (item1, key) => {
-          return formatDateTime(item1[key], account.time_zone);
-        },
-        category_id: (item1, key) => {
-          const categoriesById = new Map(categoryList.data.map((category) => [category.id, `${amountSignLabels[category.amount_sign]}-${category.category_name}`]));
-          return categoriesById.get(item1[key]);
-        },
-        transaction_amount: (item, key) => {
-          return formatMoney(item[key]);
-        },
-        balance_after_transaction: (item, key) => {
-          return formatMoney(item[key]);
-        },
-      };
-      const transactionClassMaps = {
-        transaction_amount: "text-align-right",
-        balance_after_transaction: "text-align-right",
-      };
-
-      async function populateTransactions(page = 1) {
-        let result = await fetchJSONWithForm("/api/accounts/transactions/read", "POST", {
-          account_id: account.id,
-          page_num: page,
-        });
-
-        pageNum = result.page_num;
-        pageSize = result.page_size;
-        totalPages = result.total_pages;
-
-        document.getElementById("page-info").textContent = `${pageNum}/${totalPages}`;
-
-        document.getElementById("previous-page").disabled = pageNum <= 1;
-        document.getElementById("next-page").disabled = pageNum >= totalPages;
-
-        populateTableBody("transactions-list", result.data, transactionHeaders, transactionTextMaps, transactionClassMaps);
-      }
-
+      /********************************************************/
       async function updateAccount() {
         const accountId = await fetchJSONWithForm(
           "/api/accounts/update",
           "POST",
           {
-            account_id: account.id,
+            account_id: Number(getQueryParam("account_id")),
             account_name: document.getElementById("account-name").value.trim(),
             currency_code: document.getElementById("account-currency").value,
             financial_institution: document.getElementById("account-institution").value.trim(),
@@ -149,18 +103,36 @@
 
         alert(`修改成功[ID:${accountId}]`);
         await populateAccountDetails();
+        await populateTransactions(pageNum);
       }
 
+      /********************************************************/
       async function previousPage() {
         await populateTransactions(pageNum - 1);
       }
 
+      /********************************************************/
       async function nextPage() {
         await populateTransactions(pageNum + 1);
       }
 
+      /********************************************************/
+      async function populateAccountCurrency() {
+        const accountCurrencies = await fetchJSONWithForm("/api/options/account-currencies");
+
+        populateSelectOptions("account-currency", accountCurrencies);
+      }
+
+      /********************************************************/
+      async function populateAccountTimeZone() {
+        const timeZones = await fetchJSONWithForm("/api/options/time-zones");
+
+        populateSelectOptions("account-timezone", timeZones);
+      }
+
+      /********************************************************/
       async function populateAccountDetails() {
-        account = await fetchJSONWithForm("/api/accounts/details/read", "POST", {
+        const account = await fetchJSONWithForm("/api/accounts/details/read", "POST", {
           account_id: Number(getQueryParam("account_id")),
         });
 
@@ -170,20 +142,55 @@
         document.getElementById("account-timezone").value = account.time_zone;
       }
 
-      // Initialize page
+      /********************************************************/
+      async function populateTransactions(page = 1) {
+        const account = await fetchJSONWithForm("/api/accounts/details/read", "POST", {
+          account_id: Number(getQueryParam("account_id")),
+        });
+        const categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
+        const amountSignLabels = await fetchJSONWithForm("/api/options/amount-sign-labels");
+        const result = await fetchJSONWithForm("/api/accounts/transactions/read", "POST", {
+          account_id: Number(getQueryParam("account_id")),
+          page_num: page,
+        });
+
+        pageNum = result.page_num;
+        pageSize = result.page_size;
+        const totalPages = result.total_pages;
+        document.getElementById("page-info").textContent = `${pageNum}/${totalPages}`;
+        document.getElementById("previous-page").disabled = pageNum <= 1;
+        document.getElementById("next-page").disabled = pageNum >= totalPages;
+
+        const transactionHeaders = ["id", "transaction_datetime", "category_id", "transaction_amount", "balance_after_transaction"];
+        const transactionTextMaps = {
+          transaction_datetime: (item, key) => formatDateTime(item[key], account.time_zone),
+          category_id: (item, key) => {
+            const category = categoryList.data.find((category) => category.id === item[key]);
+            if (!category) {
+              return "";
+            }
+            return `${amountSignLabels[category.amount_sign]}-${category.category_name}`;
+          },
+          transaction_amount: (item, key) => formatMoney(item[key]),
+          balance_after_transaction: (item, key) => formatMoney(item[key]),
+        };
+        const transactionClassMaps = {
+          transaction_amount: "text-align-right",
+          balance_after_transaction: "text-align-right",
+        };
+
+        populateTableBody("transactions-list", result.data, transactionHeaders, transactionTextMaps, transactionClassMaps);
+      }
+
+      /********************************************************/
       async function initializePage() {
-        accountCurrencies = await fetchJSONWithForm("/api/options/account-currencies");
-        timeZones = await fetchJSONWithForm("/api/options/time-zones");
-        categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
-        amountSignLabels = await fetchJSONWithForm("/api/options/amount-sign-labels");
-
-        populateSelectOptions("account-currency", accountCurrencies);
-        populateSelectOptions("account-timezone", timeZones);
-
+        await populateAccountCurrency();
+        await populateAccountTimeZone();
         await populateAccountDetails();
         await populateTransactions();
       }
 
+      /********************************************************/
       document.addEventListener("DOMContentLoaded", initializePage);
     </script>
   </body>

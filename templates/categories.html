@@ -155,8 +155,14 @@
 
         const categoryIdList = ["", ...allowedRelatedCategories.map((category) => category.id)];
         const categoryLabelList = Object.fromEntries([["", ""], ...allowedRelatedCategories.map((category) => [category.id, `${amountSignLabels[category.amount_sign]}-${category.category_name}`])]);
+        const relatedCategorySelect = document.getElementById("new-category-related-category");
+        const relatedCategoryId = relatedCategorySelect.value;
 
         populateSelectOptions("new-category-related-category", categoryIdList, categoryLabelList);
+
+        if (categoryIdList.some((categoryId) => String(categoryId) === relatedCategoryId)) {
+          relatedCategorySelect.value = relatedCategoryId;
+        }
       }
 
       /********************************************************/
