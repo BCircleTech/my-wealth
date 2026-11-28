@@ -67,8 +67,9 @@
       let amountSignLabels = {};
 
       async function updateCategory() {
-        const categoryId = await submitFormJSON(
+        const categoryId = await fetchJSONWithForm(
           "/api/categories/update",
+          "POST",
           {
             category_id: category.id,
             category_name: document.getElementById("category-name").value.trim(),
@@ -88,14 +89,14 @@
       }
 
       async function populateCategoryOptions() {
-        categoryList = await fetchJSON("/api/categories/read", "POST");
+        categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
         const categoryIdList = ["", ...categoryList.data.map((category) => category.id)];
         const categoryLabelList = Object.fromEntries([["", ""], ...categoryList.data.map((category) => [category.id, `${amountSignLabels[category.amount_sign]}-${category.category_name}`])]);
         populateSelectOptions("category-related-category", categoryIdList, categoryLabelList);
       }
 
       async function populateCategoryDetails() {
-        category = await fetchJSON("/api/categories/details/read", "POST", {
+        category = await fetchJSONWithForm("/api/categories/details/read", "POST", {
           category_id: Number(getQueryParam("category_id")),
         });
 
@@ -107,9 +108,9 @@
 
       // Initialize page
       async function initializePage() {
-        const amountSigns = await fetchJSON("/api/options/amount-signs");
-        amountSignLabels = await fetchJSON("/api/options/amount-sign-labels");
-        statisticsGroups = await fetchJSON("/api/options/statistics-groups");
+        const amountSigns = await fetchJSONWithForm("/api/options/amount-signs");
+        amountSignLabels = await fetchJSONWithForm("/api/options/amount-sign-labels");
+        statisticsGroups = await fetchJSONWithForm("/api/options/statistics-groups");
         statisticsGroupKeys = Object.keys(statisticsGroups);
         statisticsGroupLabels = Object.fromEntries(Object.entries(statisticsGroups).map(([key, value]) => [key, value.label]));
 

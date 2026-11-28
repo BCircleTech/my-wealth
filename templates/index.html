@@ -113,7 +113,7 @@
       }
 
       async function populateAccountsSummaryBody() {
-        let currencyStatistics = await fetchJSON("/api/analytics/statistics-by-account-currency-and-period", "POST", {
+        let currencyStatistics = await fetchJSONWithForm("/api/analytics/statistics-by-account-currency-and-period", "POST", {
           start_datetime: monthStartDatetime.toISOString(),
           end_datetime: nowDatetime.toISOString(),
         });
@@ -152,12 +152,12 @@
 
         await Promise.all(
           accountCurrencies.map(async (sourceCurrency) => {
-            const result = await fetchJSON(`/api/options/exchange-rate?source_currency=${sourceCurrency}&target_currency=${value}`);
+            const result = await fetchJSONWithForm(`/api/options/exchange-rate?source_currency=${sourceCurrency}&target_currency=${value}`);
             document.getElementById(`exchange-rate-${sourceCurrency}`).textContent = formatExchangeRate(result);
           }),
         );
 
-        const totalAssetsStatistics = await fetchJSON("/api/analytics/total-assets-statistics-in-reporting-currency-and-period", "POST", {
+        const totalAssetsStatistics = await fetchJSONWithForm("/api/analytics/total-assets-statistics-in-reporting-currency-and-period", "POST", {
           reporting_currency: value,
           start_datetime: monthStartDatetime.toISOString(),
           end_datetime: nowDatetime.toISOString(),
@@ -173,10 +173,10 @@
 
       // Initialize page
       async function initializePage() {
-        accountCurrencies = await fetchJSON("/api/options/account-currencies");
-        reportingCurrencies = await fetchJSON("/api/options/reporting-currencies");
-        amountSigns = await fetchJSON("/api/options/amount-signs");
-        statisticsGroups = await fetchJSON("/api/options/statistics-groups");
+        accountCurrencies = await fetchJSONWithForm("/api/options/account-currencies");
+        reportingCurrencies = await fetchJSONWithForm("/api/options/reporting-currencies");
+        amountSigns = await fetchJSONWithForm("/api/options/amount-signs");
+        statisticsGroups = await fetchJSONWithForm("/api/options/statistics-groups");
 
         statisticsHeaders = Object.keys(statisticsGroups).flatMap((key) => amountSigns.map((amountSign) => `${key}${amountSign}`));
         accountsSummaryHeaders = ["currency", "assets", ...statisticsHeaders, "exchange_rate"];

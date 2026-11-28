@@ -126,7 +126,7 @@
       };
 
       async function populateAccounts(page = 1) {
-        const result = await fetchJSON("/api/accounts/read", "POST", {
+        const result = await fetchJSONWithForm("/api/accounts/read", "POST", {
           page_num: page,
         });
 
@@ -144,8 +144,9 @@
 
       // Create account
       async function submitNewAccount() {
-        const accountId = await submitFormJSON(
+        const accountId = await fetchJSONWithForm(
           "/api/accounts/create",
+          "POST",
           {
             account_name: document.getElementById("new-account-name").value.trim(),
             currency_code: document.getElementById("new-account-currency").value,
@@ -167,7 +168,7 @@
       }
 
       async function moveUpAccount(id) {
-        const accountId = await submitFormJSON("/api/accounts/move-up", {
+        const accountId = await fetchJSONWithForm("/api/accounts/move-up", "POST", {
           account_id: id,
         });
 
@@ -185,8 +186,8 @@
 
       // Initialize page
       async function initializePage() {
-        accountCurrencies = await fetchJSON("/api/options/account-currencies");
-        timeZones = await fetchJSON("/api/options/time-zones");
+        accountCurrencies = await fetchJSONWithForm("/api/options/account-currencies");
+        timeZones = await fetchJSONWithForm("/api/options/time-zones");
 
         populateSelectOptions("new-account-currency", accountCurrencies);
         populateSelectOptions("new-account-timezone", timeZones);

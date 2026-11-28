@@ -207,7 +207,7 @@
       }
 
       async function populateTransactions(page = 1) {
-        let result = await fetchJSON("/api/accounts/transactions/read-all", "POST", {
+        let result = await fetchJSONWithForm("/api/accounts/transactions/read-all", "POST", {
           page_num: page,
         });
 
@@ -250,7 +250,7 @@
             ...relatedData,
           };
         }
-        const transaction = await submitFormJSON("/api/accounts/transactions/create", data, "new-transaction-form");
+        const transaction = await fetchJSONWithForm("/api/accounts/transactions/create", "POST", data, "new-transaction-form");
         if (transaction === null) {
           return;
         }
@@ -271,7 +271,7 @@
       }
 
       async function deleteTransaction(accountId, transactionId) {
-        const deletedTransaction = await submitFormJSON("/api/accounts/transactions/delete", {
+        const deletedTransaction = await fetchJSONWithForm("/api/accounts/transactions/delete", "POST", {
           account_id: accountId,
           transaction_id: transactionId,
         });
@@ -290,10 +290,10 @@
 
       // Initialize page
       async function initializePage() {
-        accountList = await fetchJSON("/api/accounts/read", "POST");
-        categoryList = await fetchJSON("/api/categories/read", "POST");
-        statisticsGroups = await fetchJSON("/api/options/statistics-groups");
-        amountSignLabels = await fetchJSON("/api/options/amount-sign-labels");
+        accountList = await fetchJSONWithForm("/api/accounts/read", "POST");
+        categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
+        statisticsGroups = await fetchJSONWithForm("/api/options/statistics-groups");
+        amountSignLabels = await fetchJSONWithForm("/api/options/amount-sign-labels");
 
         const accountIdList = accountList.data.map((item) => item.id);
         const categoryIdList = categoryList.data.map((item) => item.id);

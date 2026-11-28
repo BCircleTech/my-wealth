@@ -112,7 +112,7 @@
       };
 
       async function populateTransactions(page = 1) {
-        let result = await fetchJSON("/api/accounts/transactions/read", "POST", {
+        let result = await fetchJSONWithForm("/api/accounts/transactions/read", "POST", {
           account_id: account.id,
           page_num: page,
         });
@@ -130,8 +130,9 @@
       }
 
       async function updateAccount() {
-        const accountId = await submitFormJSON(
+        const accountId = await fetchJSONWithForm(
           "/api/accounts/update",
+          "POST",
           {
             account_id: account.id,
             account_name: document.getElementById("account-name").value.trim(),
@@ -159,7 +160,7 @@
       }
 
       async function populateAccountDetails() {
-        account = await fetchJSON("/api/accounts/details/read", "POST", {
+        account = await fetchJSONWithForm("/api/accounts/details/read", "POST", {
           account_id: Number(getQueryParam("account_id")),
         });
 
@@ -171,10 +172,10 @@
 
       // Initialize page
       async function initializePage() {
-        accountCurrencies = await fetchJSON("/api/options/account-currencies");
-        timeZones = await fetchJSON("/api/options/time-zones");
-        categoryList = await fetchJSON("/api/categories/read", "POST");
-        amountSignLabels = await fetchJSON("/api/options/amount-sign-labels");
+        accountCurrencies = await fetchJSONWithForm("/api/options/account-currencies");
+        timeZones = await fetchJSONWithForm("/api/options/time-zones");
+        categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
+        amountSignLabels = await fetchJSONWithForm("/api/options/amount-sign-labels");
 
         populateSelectOptions("account-currency", accountCurrencies);
         populateSelectOptions("account-timezone", timeZones);

@@ -51,9 +51,9 @@ function syncElementValue(elementId, eventName, callback) {
 }
 
 /**
- * 验证并提交指定表单的数据。
+ * 请求 JSON 数据，并在指定时验证、重置表单。
  */
-async function submitFormJSON(uri, data, formId = null, onSubmitComplete = null) {
+async function fetchJSONWithForm(uri, method = "GET", data = null, formId = null) {
   let form = null;
   if (formId !== null) {
     form = document.getElementById(formId);
@@ -67,14 +67,10 @@ async function submitFormJSON(uri, data, formId = null, onSubmitComplete = null)
     }
   }
 
-  const result = await fetchJSON(uri, "POST", data);
+  const result = await fetchJSON(uri, method, data);
 
   if (formId !== null) {
     form.reset();
-  }
-
-  if (onSubmitComplete !== null) {
-    await onSubmitComplete();
   }
 
   return result;
