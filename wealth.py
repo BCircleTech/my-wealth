@@ -69,6 +69,10 @@ def reporting_currencies() -> list[str]:
     return REPORTING_CURRENCIES
 
 
+def page_size() -> int:
+    return PAGE_SIZE
+
+
 def _is_valid_account_currency(currency_code: str) -> bool:
     return currency_code in ACCOUNT_CURRENCIES
 

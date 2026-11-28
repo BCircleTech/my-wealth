@@ -173,7 +173,6 @@
         const result = await fetchJSONWithForm("/api/categories/read", "POST", { page_num: page });
 
         pageNum = result.page_num;
-        pageSize = result.page_size;
         const totalPages = result.total_pages;
         document.getElementById("page-info").textContent = `${pageNum}/${totalPages}`;
         document.getElementById("previous-page").disabled = pageNum <= 1;
@@ -217,6 +216,7 @@
 
       /********************************************************/
       async function initializePage() {
+        pageSize = await fetchJSON("/api/options/page-size");
         await populateNewCategoryAmountSign();
         await populateNewCategoryStatisticsGroup();
         await populateCategories();

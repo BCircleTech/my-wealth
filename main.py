@@ -64,6 +64,14 @@ def transactions_page():
 # Options
 
 
+@app.get("/api/options/page-size")
+def api_options_page_size():
+    return jsonify(
+        success=True,
+        data=wealth.page_size(),
+    )
+
+
 @app.get("/api/options/amount-signs")
 def api_options_amount_signs():
     return jsonify(
