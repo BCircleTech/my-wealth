@@ -40,13 +40,25 @@ async function fetchJSON(uri, method = "GET", data = null) {
 function syncElementValue(elementId, eventName, callback) {
   const element = document.getElementById(elementId);
 
-  if (!element || typeof element.addEventListener !== "function" || !("value" in element)) {
-    throw new Error(`Value-bearing event target "${elementId}" not found.`);
+  if (!element || typeof element.addEventListener !== "function") {
+    throw new Error(`Event target "${elementId}" not found.`);
   }
 
-  const update = () => callback(element.value);
+  const update = () => {
+    if ("value" in element) {
+      callback(element.value);
+    } else {
+      callback();
+    }
+  };
 
-  element.addEventListener(eventName, update);
+  element.addEventListener(eventName, (event) => {
+    if (eventName === "reset") {
+      setTimeout(update, 0);
+    } else {
+      update();
+    }
+  });
   update();
 }
 

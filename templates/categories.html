@@ -100,7 +100,6 @@
         }
 
         alert(`创建成功[ID:${categoryId}]`);
-        await populateNewCategoryRelatedCategory();
         await populateCategories(Math.ceil(categoryId / pageSize));
       }
 
@@ -111,7 +110,6 @@
         });
 
         alert(`上移成功[ID:${categoryId}]`);
-        await populateNewCategoryRelatedCategory();
         await populateCategories(Math.ceil(categoryId / pageSize));
       }
 
@@ -217,6 +215,7 @@
         await populateNewCategoryStatisticsGroup();
         await populateCategories();
 
+        syncElementValue("new-category-form", "reset", populateNewCategoryRelatedCategory);
         syncElementValue("new-category-amount-sign", "change", populateNewCategoryRelatedCategory);
         syncElementValue("new-category-statistics-group", "change", populateNewCategoryRelatedCategory);
       }
