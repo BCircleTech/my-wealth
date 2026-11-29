@@ -98,10 +98,11 @@
       let pageSize = 1;
       let statisticsGroups;
       let amountSignLabels;
+      let accountList;
+      let categoryList;
 
       /********************************************************/
       async function submitNewTransaction() {
-        const categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
         const mainData = {
           transaction_datetime: document.getElementById("new-transaction-datetime").value,
           transaction_datetime_fold: document.getElementById("new-transaction-datetime-fold").checked,
@@ -164,8 +165,6 @@
 
       /********************************************************/
       async function populateNewTransactionAccount() {
-        const accountList = await fetchJSONWithForm("/api/accounts/read", "POST");
-
         const accountIdList = accountList.data.map((account) => account.id);
         const accountLabelList = Object.fromEntries(accountList.data.map((account) => [account.id, `${account.id}-${account.financial_institution}-${account.account_name}`]));
 
@@ -174,7 +173,6 @@
 
       /********************************************************/
       async function populateNewTransactionCategory() {
-        const categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
         const categoryIdList = categoryList.data.map((category) => category.id);
         const categoryLabelList = Object.fromEntries(categoryList.data.map((category) => [category.id, `${amountSignLabels[category.amount_sign]}-${category.category_name}`]));
 
@@ -183,8 +181,6 @@
 
       /********************************************************/
       async function populateNewTransactionRelatedAccount() {
-        const accountList = await fetchJSONWithForm("/api/accounts/read", "POST");
-        const categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
         const mainAccountId = document.getElementById("new-transaction-account").value;
         const mainCategoryId = document.getElementById("new-transaction-category").value;
         const mainAccount = accountList.data.find((account) => account.id == mainAccountId);
@@ -214,7 +210,6 @@
 
       /********************************************************/
       async function populateNewTransactionRelatedCategory() {
-        const categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
         const categoryId = document.getElementById("new-transaction-category").value;
         const selectedCategory = categoryList.data.find((item) => item.id == categoryId);
 
@@ -249,7 +244,6 @@
 
       /********************************************************/
       async function updateRelatedTransactionAmount() {
-        const categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
         const mainCategoryId = document.getElementById("new-transaction-category").value;
         const mainAmount = document.getElementById("new-transaction-amount").value;
         const relatedAmount = document.getElementById("new-transaction-related-amount");
@@ -265,7 +259,6 @@
 
       /********************************************************/
       async function updateRelatedTransactionFields() {
-        const categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
         const categoryId = document.getElementById("new-transaction-category").value;
         const selectedCategory = categoryList.data.find((category) => category.id == categoryId);
         const requiresRelatedTransaction = statisticsGroups[selectedCategory.statistics_group].requires_related_transaction;
@@ -286,8 +279,6 @@
 
       /********************************************************/
       async function populateTransactions(page = 1) {
-        const accountList = await fetchJSONWithForm("/api/accounts/read", "POST");
-        const categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
         const result = await fetchJSONWithForm("/api/accounts/transactions/read-all", "POST", {
           page_num: page,
         });
@@ -341,6 +332,8 @@
         pageSize = await fetchJSONWithForm("/api/options/page-size");
         statisticsGroups = await fetchJSONWithForm("/api/options/statistics-groups");
         amountSignLabels = await fetchJSONWithForm("/api/options/amount-sign-labels");
+        accountList = await fetchJSONWithForm("/api/accounts/read", "POST");
+        categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
         await populateNewTransactionAccount();
         await populateNewTransactionCategory();
         await updateRelatedTransactionFields();

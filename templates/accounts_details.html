@@ -84,6 +84,8 @@
       let accountCurrencies;
       let timeZones;
       let amountSignLabels;
+      let accountDetails;
+      let categoryList;
 
       /********************************************************/
       async function updateAccount() {
@@ -104,6 +106,9 @@
         }
 
         alert(`修改成功[ID:${accountId}]`);
+        accountDetails = await fetchJSONWithForm("/api/accounts/details/read", "POST", {
+          account_id: Number(getQueryParam("account_id")),
+        });
         await populateAccountDetails();
         await populateTransactions(pageNum);
       }
@@ -130,22 +135,14 @@
 
       /********************************************************/
       async function populateAccountDetails() {
-        const account = await fetchJSONWithForm("/api/accounts/details/read", "POST", {
-          account_id: Number(getQueryParam("account_id")),
-        });
-
-        document.getElementById("account-name").value = account.account_name;
-        document.getElementById("account-institution").value = account.financial_institution;
-        document.getElementById("account-currency").value = account.currency_code;
-        document.getElementById("account-timezone").value = account.time_zone;
+        document.getElementById("account-name").value = accountDetails.account_name;
+        document.getElementById("account-institution").value = accountDetails.financial_institution;
+        document.getElementById("account-currency").value = accountDetails.currency_code;
+        document.getElementById("account-timezone").value = accountDetails.time_zone;
       }
 
       /********************************************************/
       async function populateTransactions(page = 1) {
-        const account = await fetchJSONWithForm("/api/accounts/details/read", "POST", {
-          account_id: Number(getQueryParam("account_id")),
-        });
-        const categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
         const result = await fetchJSONWithForm("/api/accounts/transactions/read", "POST", {
           account_id: Number(getQueryParam("account_id")),
           page_num: page,
@@ -159,7 +156,7 @@
 
         const transactionHeaders = ["id", "transaction_datetime", "category_id", "transaction_amount", "balance_after_transaction"];
         const transactionTextMaps = {
-          transaction_datetime: (item, key) => formatDateTime(item[key], account.time_zone),
+          transaction_datetime: (item, key) => formatDateTime(item[key], accountDetails.time_zone),
           category_id: (item, key) => {
             const category = categoryList.data.find((category) => category.id === item[key]);
             if (!category) {
@@ -184,6 +181,10 @@
         accountCurrencies = await fetchJSONWithForm("/api/options/account-currencies");
         timeZones = await fetchJSONWithForm("/api/options/time-zones");
         amountSignLabels = await fetchJSONWithForm("/api/options/amount-sign-labels");
+        categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
+        accountDetails = await fetchJSONWithForm("/api/accounts/details/read", "POST", {
+          account_id: Number(getQueryParam("account_id")),
+        });
         await populateAccountCurrency();
         await populateAccountTimeZone();
         await populateAccountDetails();

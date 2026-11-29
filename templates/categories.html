@@ -83,6 +83,7 @@
       let amountSigns;
       let amountSignLabels;
       let statisticsGroups;
+      let categoryList;
 
       /********************************************************/
       async function submitNewCategory() {
@@ -103,6 +104,7 @@
         }
 
         alert(`创建成功[ID:${categoryId}]`);
+        categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
         await populateCategories(Math.ceil(categoryId / pageSize));
       }
 
@@ -113,6 +115,7 @@
         });
 
         alert(`上移成功[ID:${categoryId}]`);
+        categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
         await populateCategories(Math.ceil(categoryId / pageSize));
       }
 
@@ -141,8 +144,6 @@
 
       /********************************************************/
       async function populateNewCategoryRelatedCategory() {
-        const categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
-
         const amountSign = document.getElementById("new-category-amount-sign").value;
         const statisticsGroup = document.getElementById("new-category-statistics-group").value;
         const allowedRelatedCategories = categoryList.data.filter(
@@ -163,7 +164,6 @@
 
       /********************************************************/
       async function populateCategories(page = 1) {
-        const categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
         const result = await fetchJSONWithForm("/api/categories/read", "POST", { page_num: page });
 
         pageNum = result.page_num;
@@ -214,6 +214,7 @@
         amountSigns = await fetchJSONWithForm("/api/options/amount-signs");
         amountSignLabels = await fetchJSONWithForm("/api/options/amount-sign-labels");
         statisticsGroups = await fetchJSONWithForm("/api/options/statistics-groups");
+        categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
         await populateNewCategoryAmountSign();
         await populateNewCategoryStatisticsGroup();
         await populateCategories();

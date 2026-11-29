@@ -60,6 +60,7 @@
       let amountSigns;
       let amountSignLabels;
       let statisticsGroups;
+      let categoryList;
 
       async function updateCategory() {
         const categoryId = await fetchJSONWithForm(
@@ -79,6 +80,7 @@
         }
 
         alert(`修改成功[ID:${categoryId}]`);
+        categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
         await populateCategoryDetails();
       }
 
@@ -97,8 +99,6 @@
 
       /********************************************************/
       async function populateCategoryRelatedCategory() {
-        const categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
-
         const amountSign = document.getElementById("category-amount-sign").value;
         const statisticsGroup = document.getElementById("category-statistics-group").value;
         const allowedRelatedCategories = categoryList.data.filter(
@@ -137,6 +137,7 @@
         amountSigns = await fetchJSONWithForm("/api/options/amount-signs");
         amountSignLabels = await fetchJSONWithForm("/api/options/amount-sign-labels");
         statisticsGroups = await fetchJSONWithForm("/api/options/statistics-groups");
+        categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
         await populateCategoryAmountSign();
         await populateCategoryStatisticsGroup();
         await populateCategoryDetails();
