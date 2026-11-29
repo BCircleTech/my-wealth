@@ -28,6 +28,11 @@ app = Flask(__name__)
 app.json = CustomJSONProvider(app)
 
 
+@app.before_request
+def start_utc_time_sync():
+    time_services.start_utc_sync()
+
+
 # Web
 
 
