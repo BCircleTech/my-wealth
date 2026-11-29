@@ -41,7 +41,7 @@
                 <input id="account-institution" type="text" pattern="[\p{L}\p{N}]*" title="不能包含特殊符号" required />
               </td>
               <td>
-                <select id="account-currency" required></select>
+                <select id="account-currency" disabled></select>
               </td>
               <td>
                 <select id="account-timezone" required></select>
@@ -81,6 +81,9 @@
 
       let pageNum = 1;
       let pageSize = 1;
+      let accountCurrencies;
+      let timeZones;
+      let amountSignLabels;
 
       /********************************************************/
       async function updateAccount() {
@@ -90,7 +93,6 @@
           {
             account_id: Number(getQueryParam("account_id")),
             account_name: document.getElementById("account-name").value.trim(),
-            currency_code: document.getElementById("account-currency").value,
             financial_institution: document.getElementById("account-institution").value.trim(),
             time_zone: document.getElementById("account-timezone").value,
           },
@@ -118,15 +120,11 @@
 
       /********************************************************/
       async function populateAccountCurrency() {
-        const accountCurrencies = await fetchJSONWithForm("/api/options/account-currencies");
-
         populateSelectOptions("account-currency", accountCurrencies);
       }
 
       /********************************************************/
       async function populateAccountTimeZone() {
-        const timeZones = await fetchJSONWithForm("/api/options/time-zones");
-
         populateSelectOptions("account-timezone", timeZones);
       }
 
@@ -148,7 +146,6 @@
           account_id: Number(getQueryParam("account_id")),
         });
         const categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
-        const amountSignLabels = await fetchJSONWithForm("/api/options/amount-sign-labels");
         const result = await fetchJSONWithForm("/api/accounts/transactions/read", "POST", {
           account_id: Number(getQueryParam("account_id")),
           page_num: page,
@@ -183,7 +180,10 @@
 
       /********************************************************/
       async function initializePage() {
-        pageSize = await fetchJSON("/api/options/page-size");
+        pageSize = await fetchJSONWithForm("/api/options/page-size");
+        accountCurrencies = await fetchJSONWithForm("/api/options/account-currencies");
+        timeZones = await fetchJSONWithForm("/api/options/time-zones");
+        amountSignLabels = await fetchJSONWithForm("/api/options/amount-sign-labels");
         await populateAccountCurrency();
         await populateAccountTimeZone();
         await populateAccountDetails();

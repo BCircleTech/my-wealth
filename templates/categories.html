@@ -80,6 +80,9 @@
 
       let pageNum = 1;
       let pageSize = 1;
+      let amountSigns;
+      let amountSignLabels;
+      let statisticsGroups;
 
       /********************************************************/
       async function submitNewCategory() {
@@ -125,16 +128,11 @@
 
       /********************************************************/
       async function populateNewCategoryAmountSign() {
-        const amountSigns = await fetchJSONWithForm("/api/options/amount-signs");
-        const amountSignLabels = await fetchJSONWithForm("/api/options/amount-sign-labels");
-
         populateSelectOptions("new-category-amount-sign", amountSigns, amountSignLabels);
       }
 
       /********************************************************/
       async function populateNewCategoryStatisticsGroup() {
-        const statisticsGroups = await fetchJSONWithForm("/api/options/statistics-groups");
-
         const statisticsGroupKeys = Object.keys(statisticsGroups);
         const statisticsGroupLabels = Object.fromEntries(Object.entries(statisticsGroups).map(([key, value]) => [key, value.label]));
 
@@ -143,8 +141,6 @@
 
       /********************************************************/
       async function populateNewCategoryRelatedCategory() {
-        const amountSignLabels = await fetchJSONWithForm("/api/options/amount-sign-labels");
-        const statisticsGroups = await fetchJSONWithForm("/api/options/statistics-groups");
         const categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
 
         const amountSign = document.getElementById("new-category-amount-sign").value;
@@ -167,8 +163,6 @@
 
       /********************************************************/
       async function populateCategories(page = 1) {
-        const amountSignLabels = await fetchJSONWithForm("/api/options/amount-sign-labels");
-        const statisticsGroups = await fetchJSONWithForm("/api/options/statistics-groups");
         const categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
         const result = await fetchJSONWithForm("/api/categories/read", "POST", { page_num: page });
 
@@ -216,7 +210,10 @@
 
       /********************************************************/
       async function initializePage() {
-        pageSize = await fetchJSON("/api/options/page-size");
+        pageSize = await fetchJSONWithForm("/api/options/page-size");
+        amountSigns = await fetchJSONWithForm("/api/options/amount-signs");
+        amountSignLabels = await fetchJSONWithForm("/api/options/amount-sign-labels");
+        statisticsGroups = await fetchJSONWithForm("/api/options/statistics-groups");
         await populateNewCategoryAmountSign();
         await populateNewCategoryStatisticsGroup();
         await populateCategories();

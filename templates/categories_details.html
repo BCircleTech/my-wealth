@@ -57,6 +57,10 @@
 
     <script>
       /********************************************************/
+      let amountSigns;
+      let amountSignLabels;
+      let statisticsGroups;
+
       async function updateCategory() {
         const categoryId = await fetchJSONWithForm(
           "/api/categories/update",
@@ -80,16 +84,11 @@
 
       /********************************************************/
       async function populateCategoryAmountSign() {
-        const amountSigns = await fetchJSONWithForm("/api/options/amount-signs");
-        const amountSignLabels = await fetchJSONWithForm("/api/options/amount-sign-labels");
-
         populateSelectOptions("category-amount-sign", amountSigns, amountSignLabels);
       }
 
       /********************************************************/
       async function populateCategoryStatisticsGroup() {
-        const statisticsGroups = await fetchJSONWithForm("/api/options/statistics-groups");
-
         const statisticsGroupKeys = Object.keys(statisticsGroups);
         const statisticsGroupLabels = Object.fromEntries(Object.entries(statisticsGroups).map(([key, value]) => [key, value.label]));
 
@@ -98,8 +97,6 @@
 
       /********************************************************/
       async function populateCategoryRelatedCategory() {
-        const amountSignLabels = await fetchJSONWithForm("/api/options/amount-sign-labels");
-        const statisticsGroups = await fetchJSONWithForm("/api/options/statistics-groups");
         const categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
 
         const amountSign = document.getElementById("category-amount-sign").value;
@@ -137,6 +134,9 @@
 
       /********************************************************/
       async function initializePage() {
+        amountSigns = await fetchJSONWithForm("/api/options/amount-signs");
+        amountSignLabels = await fetchJSONWithForm("/api/options/amount-sign-labels");
+        statisticsGroups = await fetchJSONWithForm("/api/options/statistics-groups");
         await populateCategoryAmountSign();
         await populateCategoryStatisticsGroup();
         await populateCategoryDetails();

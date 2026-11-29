@@ -37,11 +37,14 @@
     </div>
 
     <script>
+      // Global resource variables
+      let amountSigns;
+      let statisticsGroups;
+      let accountCurrencies;
+      let reportingCurrencies;
+
       /********************************************************/
       async function populateTotalAssetsHead() {
-        const amountSigns = await fetchJSONWithForm("/api/options/amount-signs");
-        const statisticsGroups = await fetchJSONWithForm("/api/options/statistics-groups");
-
         const statisticsHeaders = Object.keys(statisticsGroups).flatMap((key) => amountSigns.map((amountSign) => `${key}${amountSign}`));
         const totalAssetsHeaders = ["currency", "assets", ...statisticsHeaders];
 
@@ -61,9 +64,6 @@
 
       /********************************************************/
       async function populateTotalAssetsBody() {
-        const amountSigns = await fetchJSONWithForm("/api/options/amount-signs");
-        const statisticsGroups = await fetchJSONWithForm("/api/options/statistics-groups");
-
         const statisticsHeaders = Object.keys(statisticsGroups).flatMap((key) => amountSigns.map((amountSign) => `${key}${amountSign}`));
         const totalAssetsHeaders = ["currency", "assets", ...statisticsHeaders];
 
@@ -97,9 +97,6 @@
 
       /********************************************************/
       async function populateAccountsSummaryHead() {
-        const amountSigns = await fetchJSONWithForm("/api/options/amount-signs");
-        const statisticsGroups = await fetchJSONWithForm("/api/options/statistics-groups");
-
         const statisticsHeaders = Object.keys(statisticsGroups).flatMap((key) => amountSigns.map((amountSign) => `${key}${amountSign}`));
         const accountsSummaryHeaders = ["currency", "assets", ...statisticsHeaders, "exchange_rate"];
 
@@ -124,9 +121,6 @@
 
       /********************************************************/
       async function populateAccountsSummaryBody() {
-        const amountSigns = await fetchJSONWithForm("/api/options/amount-signs");
-        const statisticsGroups = await fetchJSONWithForm("/api/options/statistics-groups");
-
         const nowDatetime = new Date();
         const monthStartDatetime = new Date(Date.UTC(nowDatetime.getUTCFullYear(), nowDatetime.getUTCMonth(), 1, 0, 0, 0, 0));
 
@@ -160,10 +154,6 @@
 
       /********************************************************/
       async function updateStatisticsCurrency(value) {
-        const accountCurrencies = await fetchJSONWithForm("/api/options/account-currencies");
-        const amountSigns = await fetchJSONWithForm("/api/options/amount-signs");
-        const statisticsGroups = await fetchJSONWithForm("/api/options/statistics-groups");
-
         const nowDatetime = new Date();
         const monthStartDatetime = new Date(Date.UTC(nowDatetime.getUTCFullYear(), nowDatetime.getUTCMonth(), 1, 0, 0, 0, 0));
 
@@ -205,7 +195,10 @@
 
       /********************************************************/
       async function initializePage() {
-        const reportingCurrencies = await fetchJSONWithForm("/api/options/reporting-currencies");
+        amountSigns = await fetchJSONWithForm("/api/options/amount-signs");
+        statisticsGroups = await fetchJSONWithForm("/api/options/statistics-groups");
+        accountCurrencies = await fetchJSONWithForm("/api/options/account-currencies");
+        reportingCurrencies = await fetchJSONWithForm("/api/options/reporting-currencies");
 
         await populateAccountsSummaryHead();
         await populateAccountsSummaryBody();

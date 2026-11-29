@@ -93,6 +93,8 @@
 
       let pageNum = 1;
       let pageSize = 1;
+      let accountCurrencies;
+      let timeZones;
 
       /********************************************************/
       async function submitNewAccount() {
@@ -141,15 +143,11 @@
 
       /********************************************************/
       async function populateNewAccountCurrency() {
-        const accountCurrencies = await fetchJSONWithForm("/api/options/account-currencies");
-
         populateSelectOptions("new-account-currency", accountCurrencies);
       }
 
       /********************************************************/
       async function populateNewAccountTimeZone() {
-        const timeZones = await fetchJSONWithForm("/api/options/time-zones");
-
         populateSelectOptions("new-account-timezone", timeZones);
       }
 
@@ -197,7 +195,9 @@
 
       /********************************************************/
       async function initializePage() {
-        pageSize = await fetchJSON("/api/options/page-size");
+        pageSize = await fetchJSONWithForm("/api/options/page-size");
+        accountCurrencies = await fetchJSONWithForm("/api/options/account-currencies");
+        timeZones = await fetchJSONWithForm("/api/options/time-zones");
         await populateNewAccountCurrency();
         await populateNewAccountTimeZone();
         await populateAccounts();
