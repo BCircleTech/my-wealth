@@ -168,7 +168,7 @@
 
         pageNum = result.page_num;
         const totalPages = result.total_pages;
-        document.getElementById("page-info").textContent = `${pageNum}/${totalPages}`;
+        document.getElementById("page-info").textContent = totalPages === 0 ? "无数据" : `${pageNum}/${totalPages}`;
         document.getElementById("previous-page").disabled = pageNum <= 1;
         document.getElementById("next-page").disabled = pageNum >= totalPages;
 
