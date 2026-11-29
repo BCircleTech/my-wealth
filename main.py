@@ -289,7 +289,6 @@ def api_accounts_update():
     account_id = wealth.accounts_update(
         account_id=request_data.get("account_id"),
         account_name=request_data.get("account_name"),
-        currency_code=request_data.get("currency_code"),
         financial_institution=request_data.get("financial_institution"),
         time_zone=ZoneInfo(
             request_data.get("time_zone")
@@ -385,7 +384,7 @@ def api_accounts_transactions_create():
         )
     )
 
-    if transaction["main_transaction"]["transaction_id"] is None and transaction["related_transaction"]["transaction_id"] is None:
+    if transaction is None:
         return jsonify(
             success=False,
         )

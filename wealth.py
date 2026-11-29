@@ -73,10 +73,6 @@ def page_size() -> int:
     return PAGE_SIZE
 
 
-def _is_valid_account_currency(currency_code: str) -> bool:
-    return currency_code in ACCOUNT_CURRENCIES
-
-
 # Initialize data
 ACCOUNTS_DIR.mkdir(parents=True, exist_ok=True)
 if not ACCOUNTS_FILE.exists():
@@ -246,7 +242,7 @@ def accounts_create(account_name: str,
                     opening_datetime: datetime,
                     opening_datetime_fold: bool,
                     opening_balance: Decimal) -> int | None:
-    if not _is_valid_account_currency(currency_code):
+    if not currency_code in ACCOUNT_CURRENCIES:
         return None
     opening_datetime = opening_datetime.replace(tzinfo=time_zone, fold=opening_datetime_fold)
     account_id = ACCOUNTS_DB.create({
@@ -266,16 +262,12 @@ def accounts_create(account_name: str,
 
 def accounts_update(account_id: int,
                     account_name: str,
-                    currency_code: str,
                     financial_institution: str,
                     time_zone: ZoneInfo) -> int | None:
     account = ACCOUNTS_DB.read(account_id)
     if account is None:
         return None
-    if not _is_valid_account_currency(currency_code):
-        return None
     account["account_name"] = account_name
-    account["currency_code"] = currency_code
     account["financial_institution"] = financial_institution
     account["time_zone"] = time_zone
     ACCOUNTS_DB.update(account_id, account)
@@ -354,6 +346,47 @@ def _validate_transaction(
     return True
 
 
+def _validate_related_transaction(
+        main_account_id: int,
+        main_amount: Decimal,
+        main_category_id: int,
+        related_account_id: int | None,
+        related_amount: Decimal | None,
+        related_category_id: int | None) -> bool:
+    if main_account_id == related_account_id:
+        return False
+
+    main_category = CATEGORIES_DB.read(main_category_id)
+    related_category = CATEGORIES_DB.read(related_category_id)
+    main_statistics_group = main_category["statistics_group"]
+    related_statistics_group = related_category["statistics_group"]
+    if main_statistics_group != related_statistics_group:
+        return False
+    if not STATISTICS_GROUPS[main_statistics_group]["requires_related_transaction"]:
+        return False
+    if main_category["amount_sign"] == related_category["amount_sign"]:
+        return False
+
+    # Any configured category pairing must be reciprocal and match this transaction.
+    if (main_category["related_category_id"] is not None or
+            related_category["related_category_id"] is not None):
+        if (main_category["related_category_id"] != related_category_id or
+                related_category["related_category_id"] != main_category_id):
+            return False
+
+    statistics_group = STATISTICS_GROUPS[main_statistics_group]
+    main_currency = ACCOUNTS_DB.read(main_account_id)["currency_code"]
+    related_currency = ACCOUNTS_DB.read(related_account_id)["currency_code"]
+    if statistics_group["requires_related_currency"]:
+        if main_currency == related_currency:
+            return False
+    else:
+        if main_currency != related_currency or main_amount != related_amount:
+            return False
+
+    return True
+
+
 def _create_account_transaction(
         transaction_datetime: datetime,
         account_id: int,
@@ -395,35 +428,41 @@ def accounts_transactions_create(
     related_transaction_id = None
 
     if not ACCOUNTS_DB.exists(main_account_id):
-        return None, None
+        return None
     transaction_datetime = transaction_datetime.replace(tzinfo=ACCOUNTS_DB.read(main_account_id)["time_zone"],
                                                         fold=transaction_datetime_fold)
 
-    if _validate_transaction(transaction_datetime,
-                             main_account_id,
-                             main_amount,
-                             main_category_id):
-        main_category = CATEGORIES_DB.read(main_category_id)
-        if not STATISTICS_GROUPS[main_category["statistics_group"]]["requires_related_transaction"]:
-            main_transaction_id = _create_account_transaction(transaction_datetime,
-                                                              main_account_id,
-                                                              main_amount,
-                                                              main_category_id)
-        elif _validate_transaction(transaction_datetime,
-                                   related_account_id,
-                                   related_amount,
-                                   related_category_id):
-            related_category = CATEGORIES_DB.read(related_category_id)
-            if STATISTICS_GROUPS[related_category["statistics_group"]]["requires_related_transaction"]:
-                if main_category["amount_sign"] != related_category["amount_sign"] and main_account_id != related_account_id:
-                    main_transaction_id = _create_account_transaction(transaction_datetime,
-                                                                      main_account_id,
-                                                                      main_amount,
-                                                                      main_category_id)
-                    related_transaction_id = _create_account_transaction(transaction_datetime,
-                                                                         related_account_id,
-                                                                         related_amount,
-                                                                         related_category_id)
+    if not _validate_transaction(transaction_datetime,
+                                 main_account_id,
+                                 main_amount,
+                                 main_category_id):
+        return None
+
+    main_category = CATEGORIES_DB.read(main_category_id)
+    requires_related_transaction = STATISTICS_GROUPS[main_category["statistics_group"]]["requires_related_transaction"]
+    if requires_related_transaction:
+        if not _validate_transaction(transaction_datetime,
+                                     related_account_id,
+                                     related_amount,
+                                     related_category_id):
+            return None
+        if not _validate_related_transaction(main_account_id,
+                                             main_amount,
+                                             main_category_id,
+                                             related_account_id,
+                                             related_amount,
+                                             related_category_id):
+            return None
+
+    main_transaction_id = _create_account_transaction(transaction_datetime,
+                                                      main_account_id,
+                                                      main_amount,
+                                                      main_category_id)
+    if requires_related_transaction:
+        related_transaction_id = _create_account_transaction(transaction_datetime,
+                                                             related_account_id,
+                                                             related_amount,
+                                                             related_category_id)
 
     return {
         "main_transaction":

@@ -9,6 +9,11 @@ def aggregate_statistics_by_account_currency_and_period(
     end_datetime: datetime,
 ) -> dict[str, dict] | None:
 
+    if (
+        start_datetime.tzinfo is None or start_datetime.utcoffset() is None or
+        end_datetime.tzinfo is None or end_datetime.utcoffset() is None
+    ):
+        return None
     if start_datetime > end_datetime:
         return None
 
@@ -113,6 +118,9 @@ def aggregate_total_assets_statistics_in_reporting_currency_and_period(
     start_datetime: datetime,
     end_datetime: datetime,
 ) -> dict[str, dict] | None:
+    if reporting_currency not in wealth.REPORTING_CURRENCIES:
+        return None
+
     currency_statistics = aggregate_statistics_by_account_currency_and_period(start_datetime, end_datetime)
 
     if currency_statistics is None:
