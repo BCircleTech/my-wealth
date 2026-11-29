@@ -17,6 +17,11 @@ td {
   padding: 8px 12px;
 }
 
+td > div {
+    display: flex;
+    gap: 4px;
+}
+
 select {
     min-width: 80px;
 }
