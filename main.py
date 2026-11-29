@@ -7,6 +7,7 @@ from datetime import datetime
 from decimal import Decimal
 from flask import Flask, jsonify, request, render_template
 from flask.json.provider import DefaultJSONProvider
+from threading import Lock
 
 
 class CustomJSONProvider(DefaultJSONProvider):
@@ -26,6 +27,19 @@ class CustomJSONProvider(DefaultJSONProvider):
 
 app = Flask(__name__)
 app.json = CustomJSONProvider(app)
+API_REQUEST_LOCK = Lock()
+
+
+@app.before_request
+def lock_api_request():
+    if request.path.startswith("/api/"):
+        API_REQUEST_LOCK.acquire()
+
+
+@app.teardown_request
+def unlock_api_request(error=None):
+    if request.path.startswith("/api/"):
+        API_REQUEST_LOCK.release()
 
 
 @app.before_request
