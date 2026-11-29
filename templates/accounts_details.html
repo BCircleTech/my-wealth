@@ -64,6 +64,7 @@
             <th>类别</th>
             <th>金额</th>
             <th>余额</th>
+            <th>操作</th>
           </tr>
         </thead>
         <tbody id="transactions-list"></tbody>
@@ -124,6 +125,21 @@
       }
 
       /********************************************************/
+      async function deleteTransaction(accountId, transactionId) {
+        const deletedTransaction = await fetchJSONWithForm("/api/accounts/transactions/delete", "POST", {
+          account_id: accountId,
+          transaction_id: transactionId,
+        });
+
+        if (deletedTransaction === null) {
+          return;
+        }
+
+        alert(`删除成功[ID:${deletedTransaction.account_id}-${deletedTransaction.transaction_id}]`);
+        await populateTransactions(pageNum);
+      }
+
+      /********************************************************/
       async function populateAccountCurrency() {
         populateSelectOptions("account-currency", accountCurrencies);
       }
@@ -154,7 +170,7 @@
         document.getElementById("previous-page").disabled = pageNum <= 1;
         document.getElementById("next-page").disabled = pageNum >= totalPages;
 
-        const transactionHeaders = ["id", "transaction_datetime", "category_id", "transaction_amount", "balance_after_transaction"];
+        const transactionHeaders = ["id", "transaction_datetime", "category_id", "transaction_amount", "balance_after_transaction", "operation"];
         const transactionTextMaps = {
           transaction_datetime: (item, key) => formatDateTime(item[key], accountDetails.time_zone),
           category_id: (item, key) => {
@@ -166,6 +182,16 @@
           },
           transaction_amount: (item, key) => formatMoney(item[key]),
           balance_after_transaction: (item, key) => formatMoney(item[key]),
+          operation: (item, key) => {
+            const container = document.createElement("div");
+
+            const deleteButton = document.createElement("button");
+            deleteButton.onclick = () => deleteTransaction(Number(getQueryParam("account_id")), item.id);
+            deleteButton.textContent = "删除";
+            container.appendChild(deleteButton);
+
+            return container;
+          },
         };
         const transactionClassMaps = {
           transaction_amount: "text-align-right",
