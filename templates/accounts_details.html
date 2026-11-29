@@ -185,10 +185,12 @@
           operation: (item, key) => {
             const container = document.createElement("div");
 
-            const deleteButton = document.createElement("button");
-            deleteButton.onclick = () => deleteTransaction(Number(getQueryParam("account_id")), item.id);
-            deleteButton.textContent = "删除";
-            container.appendChild(deleteButton);
+            if (item.id !== 1) {
+              const deleteButton = document.createElement("button");
+              deleteButton.onclick = () => deleteTransaction(Number(getQueryParam("account_id")), item.id);
+              deleteButton.textContent = "删除";
+              container.appendChild(deleteButton);
+            }
 
             return container;
           },
