@@ -46,7 +46,7 @@
       /********************************************************/
       async function populateTotalAssetsHead() {
         const statisticsHeaders = Object.keys(statisticsGroups).flatMap((key) => amountSigns.map((amountSign) => `${key}${amountSign}`));
-        const totalAssetsHeaders = ["currency", "assets", ...statisticsHeaders];
+        const totalAssetsHeaders = ["currency", "assets", ...statisticsHeaders, "balance"];
 
         const data = Object.fromEntries(
           Object.entries(statisticsGroups).flatMap(([statisticsGroup, groupDetails]) =>
@@ -57,6 +57,7 @@
         const textMaps = {
           currency: (item, key) => "币种",
           assets: (item, key) => "总计",
+          balance: (item, key) => "结余",
         };
 
         populateTableHead("total-assets-head", data, totalAssetsHeaders, textMaps);
@@ -65,7 +66,7 @@
       /********************************************************/
       async function populateTotalAssetsBody() {
         const statisticsHeaders = Object.keys(statisticsGroups).flatMap((key) => amountSigns.map((amountSign) => `${key}${amountSign}`));
-        const totalAssetsHeaders = ["currency", "assets", ...statisticsHeaders];
+        const totalAssetsHeaders = ["currency", "assets", ...statisticsHeaders, "balance"];
 
         const textMaps = {
           currency: (item, key) => {
@@ -76,6 +77,11 @@
           assets: (item, key) => {
             const element = document.createElement("span");
             element.id = "total-assets";
+            return element;
+          },
+          balance: (item, key) => {
+            const element = document.createElement("span");
+            element.id = "total-balance";
             return element;
           },
           ...Object.fromEntries(
@@ -90,7 +96,7 @@
           ),
         };
 
-        const classMaps = Object.fromEntries([["assets", "text-align-right"], ...statisticsHeaders.map((key) => [key, "text-align-right"])]);
+        const classMaps = Object.fromEntries([["assets", "text-align-right"], ...statisticsHeaders.map((key) => [key, "text-align-right"]), ["balance", "text-align-right"]]);
 
         populateTableBody("total-assets-body", [{}], totalAssetsHeaders, textMaps, classMaps);
       }
@@ -98,7 +104,7 @@
       /********************************************************/
       async function populateAccountsSummaryHead() {
         const statisticsHeaders = Object.keys(statisticsGroups).flatMap((key) => amountSigns.map((amountSign) => `${key}${amountSign}`));
-        const accountsSummaryHeaders = ["currency", "assets", ...statisticsHeaders, "exchange_rate"];
+        const accountsSummaryHeaders = ["currency", "assets", ...statisticsHeaders, "exchange_rate", "balance"];
 
         const data = Object.fromEntries(
           Object.entries(statisticsGroups).flatMap(([statisticsGroup, groupDetails]) =>
@@ -114,6 +120,7 @@
             element.id = "exchange-rate";
             return element;
           },
+          balance: (item, key) => "结余",
         };
 
         populateTableHead("accounts-summary-head", data, accountsSummaryHeaders, textMaps);
@@ -130,11 +137,12 @@
         });
 
         const statisticsHeaders = Object.keys(statisticsGroups).flatMap((key) => amountSigns.map((amountSign) => `${key}${amountSign}`));
-        const accountsSummaryHeaders = ["currency", "assets", ...statisticsHeaders, "exchange_rate"];
+        const accountsSummaryHeaders = ["currency", "assets", ...statisticsHeaders, "exchange_rate", "balance"];
 
         const data = Object.entries(currencyStatistics).map(([currency, values]) => ({
           currency: currency,
           assets: values.end_balance,
+          balance: values.balance,
           ...Object.fromEntries(Object.keys(statisticsGroups).flatMap((statisticsGroup) => amountSigns.map((amountSign) => [`${statisticsGroup}${amountSign}`, values[statisticsGroup][amountSign]]))),
         }));
 
@@ -146,8 +154,9 @@
             element.id = `exchange-rate-${item.currency}`;
             return element;
           },
+          balance: (item, key) => formatMoney(item[key]),
         };
-        const classMaps = Object.fromEntries([["assets", "text-align-right"], ...statisticsHeaders.map((key) => [key, "text-align-right"]), ["exchange_rate", "text-align-right"]]);
+        const classMaps = Object.fromEntries([["assets", "text-align-right"], ...statisticsHeaders.map((key) => [key, "text-align-right"]), ["exchange_rate", "text-align-right"], ["balance", "text-align-right"]]);
 
         populateTableBody("accounts-summary-body", data, accountsSummaryHeaders, textMaps, classMaps);
       }
@@ -170,7 +179,7 @@
         });
 
         const statisticsHeaders = Object.keys(statisticsGroups).flatMap((key) => amountSigns.map((amountSign) => `${key}${amountSign}`));
-        const totalAssetsHeaders = ["currency", "assets", ...statisticsHeaders];
+        const totalAssetsHeaders = ["currency", "assets", ...statisticsHeaders, "balance"];
         totalAssetsHeaders
           .filter((value) => value !== "currency")
           .forEach((value) => {
@@ -186,6 +195,7 @@
 
         const totalAssetsData = {
           assets: totalAssetsStatistics.end_balance,
+          balance: totalAssetsStatistics.balance,
           ...Object.fromEntries(Object.keys(statisticsGroups).flatMap((key) => amountSigns.map((amountSign) => [`${key}${amountSign}`, totalAssetsStatistics[key][amountSign]]))),
         };
         for (const [key, value] of Object.entries(totalAssetsData)) {

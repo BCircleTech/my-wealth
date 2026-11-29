@@ -35,6 +35,7 @@ def aggregate_statistics_by_account_currency_and_period(
         currency: {
             "start_balance": Decimal("0"),
             "end_balance": Decimal("0"),
+            "balance": Decimal("0"),
             **{
                 statistics_group: {
                     amount_sign: Decimal("0")
@@ -87,6 +88,8 @@ def aggregate_statistics_by_account_currency_and_period(
                 ]
 
                 result[currency][statistics_group][amount_sign] += transaction_amount
+                if not wealth.STATISTICS_GROUPS[statistics_group]["requires_related_transaction"]:
+                    result[currency]["balance"] += transaction_amount
 
         # 累加账户余额
         result[currency]["start_balance"] += period_start_balance
@@ -109,6 +112,10 @@ def aggregate_statistics_by_account_currency_and_period(
                         rounding=ROUND_HALF_UP
                     )
                 )
+        value["balance"] = value["balance"].quantize(
+            Decimal("0.01"),
+            rounding=ROUND_HALF_UP
+        )
 
     return result
 
@@ -130,6 +137,7 @@ def aggregate_total_assets_statistics_in_reporting_currency_and_period(
     result = {
         "start_balance": Decimal("0"),
         "end_balance": Decimal("0"),
+        "balance": Decimal("0"),
         **{
             statistics_group: {
                 amount_sign: Decimal("0")
@@ -148,6 +156,7 @@ def aggregate_total_assets_statistics_in_reporting_currency_and_period(
         # 累加账户余额
         result["start_balance"] += currency_totals["start_balance"] * conversion_rate
         result["end_balance"] += currency_totals["end_balance"] * conversion_rate
+        result["balance"] += currency_totals["balance"] * conversion_rate
 
     result["start_balance"] = result["start_balance"].quantize(
         Decimal("0.01"),
@@ -155,6 +164,10 @@ def aggregate_total_assets_statistics_in_reporting_currency_and_period(
     )
     result["end_balance"] = result["end_balance"].quantize(
         Decimal('0.01'),
+        rounding=ROUND_HALF_UP
+    )
+    result["balance"] = result["balance"].quantize(
+        Decimal("0.01"),
         rounding=ROUND_HALF_UP
     )
     for statistics_group in wealth.STATISTICS_GROUPS:
