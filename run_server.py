@@ -1,5 +1,52 @@
-from waitress import serve
+import threading
+import webbrowser
+import pystray
+from PIL import Image
+from waitress import create_server
+from app_config import APP_CONFIG, APP_DIR
 from main import app
-from app_config import APP_CONFIG
 
-serve(app, host=APP_CONFIG["server_host"], port=APP_CONFIG["server_port"], threads=APP_CONFIG["server_threads"])
+
+def main():
+    # Keep the address fixed for this process, even if config.json changes later.
+    host = APP_CONFIG["server_host"]
+    port = APP_CONFIG["server_port"]
+    server_url = f"http://{host}:{port}"
+
+    server = create_server(
+        app,
+        host=host,
+        port=port,
+        threads=APP_CONFIG["server_threads"],
+    )
+    server_thread = threading.Thread(target=server.run, name="mywealth-server", daemon=True)
+    server_thread.start()
+
+    # The installer places this file beside the executable under {app}/static.
+    icon_path = APP_DIR / "static" / "favicon.png"
+    icon_image = Image.open(icon_path)
+
+    def open_browser(icon, menu_item):
+        webbrowser.open(server_url)
+
+    def exit_application(icon, menu_item):
+        icon.stop()
+
+    tray_icon = pystray.Icon(
+        "MyWealth",
+        icon_image,
+        "MyWealth",
+        menu=pystray.Menu(
+            pystray.MenuItem("打开", open_browser),
+            pystray.MenuItem("退出", exit_application),
+        ),
+    )
+
+    try:
+        tray_icon.run()
+    finally:
+        server.close()
+
+
+if __name__ == "__main__":
+    main()
