@@ -3,7 +3,7 @@ import webbrowser
 import pystray
 from PIL import Image
 from waitress import create_server
-from app_config import APP_CONFIG, APP_DIR, APP_VERSION
+from app_config import APP_CONFIG, APP_DIR, APP_VERSION, GITHUB_RELEASE_URL
 from main import app
 
 
@@ -12,7 +12,6 @@ def main():
     host = APP_CONFIG["server_host"]
     port = APP_CONFIG["server_port"]
     server_url = f"http://{host}:{port}"
-    github_release_url = "https://github.com/BCircleTech/my-wealth/releases"
 
     server = create_server(
         app,
@@ -34,7 +33,7 @@ def main():
         icon.stop()
 
     def open_github_release(icon, menu_item):
-        webbrowser.open(github_release_url)
+        webbrowser.open(GITHUB_RELEASE_URL)
 
     tray_icon = pystray.Icon(
         "MyWealth",

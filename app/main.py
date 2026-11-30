@@ -2,6 +2,7 @@ import wealth
 import analytics
 import exchange_rates
 import time_services
+from app_config import APP_VERSION, GITHUB_REPO_URL, GITHUB_RELEASE_URL, GITHUB_LICENSE_URL, GITHUB_ISSUES_URL
 from zoneinfo import ZoneInfo
 from datetime import datetime
 from decimal import Decimal
@@ -81,6 +82,19 @@ def transactions_page():
 
 
 # Options
+
+
+@app.get("/api/version")
+def api_version():
+    return jsonify(
+        success=True,
+        data={"app-version": APP_VERSION,
+              "github-repo-url": GITHUB_REPO_URL,
+              "github-release-url": GITHUB_RELEASE_URL,
+              "github-license-url": GITHUB_LICENSE_URL,
+              "github-issues-url": GITHUB_ISSUES_URL,
+              },
+    )
 
 
 @app.get("/api/options/page-size")

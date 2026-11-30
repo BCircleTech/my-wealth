@@ -19,3 +19,7 @@ with CONFIG_FILE.open(encoding="utf-8") as config_file:
     APP_CONFIG = json.load(config_file)
 
 APP_VERSION = VERSION_FILE.read_text(encoding="utf-8").strip()
+GITHUB_REPO_URL = "https://github.com/BCircleTech/my-wealth"
+GITHUB_RELEASE_URL = "https://github.com/BCircleTech/my-wealth/releases"
+GITHUB_LICENSE_URL = "https://github.com/BCircleTech/my-wealth/blob/main/LICENSE"
+GITHUB_ISSUES_URL = "https://github.com/BCircleTech/my-wealth/issues"
