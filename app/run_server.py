@@ -12,6 +12,7 @@ def main():
     host = APP_CONFIG["server_host"]
     port = APP_CONFIG["server_port"]
     server_url = f"http://{host}:{port}"
+    github_release_url = "https://github.com/BCircleTech/my-wealth/releases"
 
     server = create_server(
         app,
@@ -32,6 +33,9 @@ def main():
     def exit_application(icon, menu_item):
         icon.stop()
 
+    def open_github_release(icon, menu_item):
+        webbrowser.open(github_release_url)
+
     tray_icon = pystray.Icon(
         "MyWealth",
         icon_image,
@@ -39,7 +43,7 @@ def main():
         menu=pystray.Menu(
             pystray.MenuItem("打开", open_browser),
             pystray.MenuItem("退出", exit_application),
-            pystray.MenuItem(f"{APP_VERSION}", None, enabled=False),
+            pystray.MenuItem(f"{APP_VERSION}", open_github_release),
         ),
     )
 
