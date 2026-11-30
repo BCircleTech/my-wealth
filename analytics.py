@@ -52,7 +52,7 @@ def aggregate_statistics_by_account_currency_and_period(
         account_id = account_detail["id"]
         currency = account_detail["currency_code"]
 
-        transactions = wealth.accounts_transactions_read(account_id)["data"]
+        transactions = wealth.accounts_transactions_read(account_id, reverse=False)["data"]
 
         # 开户记录：第一条记录
         account_opening_balance = transactions[0]["balance_after_transaction"]
@@ -61,7 +61,7 @@ def aggregate_statistics_by_account_currency_and_period(
         period_start_balance = account_opening_balance
         period_end_balance = account_opening_balance
 
-        # 遍历账户交易记录（已经按时间升序排列）
+        # 遍历账户交易记录（按时间升序排列）
         for transaction in transactions:
             transaction_datetime = transaction["transaction_datetime"]
 

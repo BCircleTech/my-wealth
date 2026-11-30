@@ -294,10 +294,13 @@ def accounts_move_up(account_id: int) -> int | None:
 
 
 def accounts_transactions_read(account_id: int,
-                               page_num: int | None = None) -> dict | None:
+                               page_num: int | None = None,
+                               reverse: bool = False) -> dict | None:
     if not ACCOUNTS_DB.exists(account_id):
         return None
-    account_transactions = ACCOUNT_TRANSACTIONS_DBS[account_id].read_multiple(page_num, PAGE_SIZE, reverse=True)
+    account_transactions = ACCOUNT_TRANSACTIONS_DBS[account_id].read_multiple(
+        page_num, PAGE_SIZE, reverse=reverse
+    )
     account_transactions["account_id"] = account_id
     return account_transactions
 

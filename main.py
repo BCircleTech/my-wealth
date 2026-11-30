@@ -350,6 +350,7 @@ def api_accounts_transactions_read():
     account_transactions = wealth.accounts_transactions_read(
         account_id=request_data.get("account_id"),
         page_num=request_data.get("page_num", 1),
+        reverse=True,
     )
     if account_transactions is None:
         return jsonify(
