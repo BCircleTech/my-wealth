@@ -1,4 +1,7 @@
 {
+  "server_host": "127.0.0.1",
+  "server_port": 5000,
+  "server_threads": 5,
   "account_currencies": [
     "CNY",
     "AUD",

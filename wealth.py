@@ -1,12 +1,10 @@
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from decimal import Decimal
-from pathlib import Path
 from csv_database import create_csv_database, CsvDatabase
-from app_config import APP_CONFIG
+from app_config import APP_CONFIG, DATA_DIR
 
 # Path
-DATA_DIR = Path(__file__).resolve().parent / "data"
 ACCOUNTS_DIR = DATA_DIR / "accounts"
 ACCOUNTS_FILE = DATA_DIR / "accounts.csv"
 CATEGORIES_FILE = DATA_DIR / "categories.csv"

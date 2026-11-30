@@ -1,13 +1,11 @@
 import json
 import time_services
-from pathlib import Path
 from urllib.request import urlopen
 from datetime import datetime, timedelta
 from decimal import Decimal
-from app_config import APP_CONFIG
+from app_config import APP_CONFIG, DATA_DIR
 
 # Path
-DATA_DIR = Path(__file__).resolve().parent / "data"
 EXCHANGE_RATES_CACHE_FILE = DATA_DIR / "latest_exchange_rates.json"
 
 # URL
