@@ -31,6 +31,8 @@ ACCOUNT_TRANSACTION_COLUMNS = (
     "transaction_datetime-datetime",
     "category_id-int",
     "balance_after_transaction-money",
+    "related_account_id-int",
+    "related_transaction_id-int",
 )
 
 # Options
@@ -457,15 +459,28 @@ def accounts_transactions_create(
                                              related_category_id):
             return None
 
-    main_transaction_id = _create_account_transaction(transaction_datetime,
-                                                      main_account_id,
-                                                      main_amount,
-                                                      main_category_id)
     if requires_related_transaction:
+        main_transaction_id = _create_account_transaction(transaction_datetime,
+                                                          main_account_id,
+                                                          main_amount,
+                                                          main_category_id)
         related_transaction_id = _create_account_transaction(transaction_datetime,
                                                              related_account_id,
                                                              related_amount,
                                                              related_category_id)
+        main_transaction = ACCOUNT_TRANSACTIONS_DBS[main_account_id].read(main_transaction_id)
+        related_transaction = ACCOUNT_TRANSACTIONS_DBS[related_account_id].read(related_transaction_id)
+        main_transaction["related_account_id"] = related_account_id
+        main_transaction["related_transaction_id"] = related_transaction_id
+        related_transaction["related_account_id"] = main_account_id
+        related_transaction["related_transaction_id"] = main_transaction_id
+        ACCOUNT_TRANSACTIONS_DBS[main_account_id].update(main_transaction_id, main_transaction)
+        ACCOUNT_TRANSACTIONS_DBS[related_account_id].update(related_transaction_id, related_transaction)
+    else:
+        main_transaction_id = _create_account_transaction(transaction_datetime,
+                                                          main_account_id,
+                                                          main_amount,
+                                                          main_category_id)
 
     return {
         "main_transaction":
