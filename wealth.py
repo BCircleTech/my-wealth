@@ -290,6 +290,17 @@ def accounts_move_up(account_id: int) -> int | None:
 
     ACCOUNT_TRANSACTIONS_DBS[account_id] = CsvDatabase(account_transactions_file)
     ACCOUNT_TRANSACTIONS_DBS[account_id - 1] = CsvDatabase(previous_account_transactions_file)
+
+    for account_transactions_db in ACCOUNT_TRANSACTIONS_DBS.values():
+        transactions = account_transactions_db.read_multiple()["data"]
+        for transaction in transactions:
+            if transaction["related_account_id"] == account_id:
+                transaction["related_account_id"] = account_id - 1
+                account_transactions_db.update(transaction["id"], transaction)
+            elif transaction["related_account_id"] == account_id - 1:
+                transaction["related_account_id"] = account_id
+                account_transactions_db.update(transaction["id"], transaction)
+
     return account_id - 1
 
 # Account_transactions
@@ -319,13 +330,41 @@ def _update_account_transaction_balance(account_id: int) -> None:
             ACCOUNT_TRANSACTIONS_DBS[account_id].update(account_transaction["id"], account_transaction)
 
 
+def _shift_related_transaction_ids(account_id: int, first_transaction_id: int, shift: int) -> None:
+    for account_transactions_db in ACCOUNT_TRANSACTIONS_DBS.values():
+        transactions = account_transactions_db.read_multiple(
+            filters={"related_account_id": lambda value: value == account_id}
+        )["data"]
+        for transaction in transactions:
+            related_transaction_id = transaction["related_transaction_id"]
+            if related_transaction_id is not None and related_transaction_id >= first_transaction_id:
+                transaction["related_transaction_id"] = related_transaction_id + shift
+                account_transactions_db.update(transaction["id"], transaction)
+
+
 def accounts_transactions_delete(account_id: int,
                                  transaction_id: int) -> bool:
     if not ACCOUNTS_DB.exists(account_id):
         return None
-    if transaction_id == 1 or not ACCOUNT_TRANSACTIONS_DBS[account_id].delete(transaction_id):
+    if transaction_id == 1:
         return None
+    transaction = ACCOUNT_TRANSACTIONS_DBS[account_id].read(transaction_id)
+    if transaction is None:
+        return None
+
+    related_account_id = transaction["related_account_id"]
+    related_transaction_id = transaction["related_transaction_id"]
+
+    if not ACCOUNT_TRANSACTIONS_DBS[account_id].delete(transaction_id):
+        return None
+    _shift_related_transaction_ids(account_id, transaction_id + 1, -1)
     _update_account_transaction_balance(account_id)
+
+    if related_account_id is not None and related_transaction_id is not None:
+        ACCOUNT_TRANSACTIONS_DBS[related_account_id].delete(related_transaction_id)
+        _shift_related_transaction_ids(related_account_id, related_transaction_id + 1, -1)
+        _update_account_transaction_balance(related_account_id)
+
     return {
         "account_id": account_id,
         "transaction_id": transaction_id
@@ -416,6 +455,7 @@ def _create_account_transaction(
         transaction_id = account_transactions_db.create(transaction)
     else:
         transaction_id = account_transactions_db.insert(insert_id, transaction)
+        _shift_related_transaction_ids(account_id, insert_id, 1)
     _update_account_transaction_balance(account_id)
     return transaction_id
 
