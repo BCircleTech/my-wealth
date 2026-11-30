@@ -7,11 +7,15 @@ import sys
 # working directory.
 if getattr(sys, "frozen", False):
     APP_DIR = Path(sys.executable).resolve().parent
+    VERSION_FILE = APP_DIR / "VERSION"
 else:
     APP_DIR = Path(__file__).resolve().parent
+    VERSION_FILE = APP_DIR.parent / "VERSION"
 
 DATA_DIR = APP_DIR / "data"
 CONFIG_FILE = DATA_DIR / "config.json"
 
 with CONFIG_FILE.open(encoding="utf-8") as config_file:
     APP_CONFIG = json.load(config_file)
+
+APP_VERSION = VERSION_FILE.read_text(encoding="utf-8").strip()

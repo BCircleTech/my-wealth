@@ -29,7 +29,7 @@ async function fetchJSON(uri, method = "GET", data = null) {
 
     return result.data;
   } catch (error) {
-    alert(`请求失败：${error.message}`);
+    alert(`请求失败: ${error.message}`);
     throw error;
   }
 }

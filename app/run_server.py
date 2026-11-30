@@ -3,7 +3,7 @@ import webbrowser
 import pystray
 from PIL import Image
 from waitress import create_server
-from app_config import APP_CONFIG, APP_DIR
+from app_config import APP_CONFIG, APP_DIR, APP_VERSION
 from main import app
 
 
@@ -39,6 +39,7 @@ def main():
         menu=pystray.Menu(
             pystray.MenuItem("打开", open_browser),
             pystray.MenuItem("退出", exit_application),
+            pystray.MenuItem(f"{APP_VERSION}", None, enabled=False),
         ),
     )
 

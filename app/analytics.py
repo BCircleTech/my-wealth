@@ -54,7 +54,7 @@ def aggregate_statistics_by_account_currency_and_period(
 
         transactions = wealth.accounts_transactions_read(account_id, reverse=False)["data"]
 
-        # 开户记录：第一条记录
+        # 开户记录: 第一条记录
         account_opening_balance = transactions[0]["balance_after_transaction"]
 
         # 初始化账户的期初、期末余额
@@ -65,17 +65,17 @@ def aggregate_statistics_by_account_currency_and_period(
         for transaction in transactions:
             transaction_datetime = transaction["transaction_datetime"]
 
-            # 开始余额：
+            # 开始余额:
             # 严格小于开始时间的最后一条记录
             if transaction_datetime < start_datetime:
                 period_start_balance = transaction["balance_after_transaction"]
 
-            # 结束余额：
+            # 结束余额:
             # 小于或等于结束时间的最后一条记录
             if transaction_datetime <= end_datetime:
                 period_end_balance = transaction["balance_after_transaction"]
 
-            # 分类金额统计：闭区间
+            # 分类金额统计: 闭区间
             if start_datetime <= transaction_datetime <= end_datetime:
                 transaction_amount = transaction["transaction_amount"]
 
