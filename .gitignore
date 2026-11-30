@@ -219,12 +219,12 @@ marimo/_lsp/
 __marimo__/
 
 # Initialized wealth data
-/data/accounts.csv
-/data/categories.csv
-/data/transactions.csv
-/data/accounts/**/*.csv
-/data/latest_fxrates.json
-/data/latest_exchange_rates.json
+/app/data/accounts.csv
+/app/data/categories.csv
+/app/data/transactions.csv
+/app/data/accounts/**/*.csv
+/app/data/latest_fxrates.json
+/app/data/latest_exchange_rates.json
 
 # Streamlit
 .streamlit/secrets.toml
