@@ -1,48 +1,123 @@
 # MyWealth
 
-## Deploy on Windows
+**MyWealth** 是一款面向个人用户的多币种财富管理应用，提供个人金融账户、交易类别及交易记录的统一管理与统计分析功能。
 
-Run the deployment script from the project folder:
+本项目主要面向持有多种货币计价资产的个人用户，帮助用户记录和管理不同账户中的资金及交易活动，并通过汇率换算和统计分析，掌握个人财务状况。
 
-```powershell
-py deploy.py
+## 核心功能
+
+MyWealth 主要包含四个核心模块：
+
+- **账户管理**：创建和管理个人金融账户，包括账户名称、所属机构、计价货币及其他账户属性。
+- **交易类别管理**：自定义交易类别，并为类别配置相应的统计属性，用于组织和分类各类财务活动。
+- **交易管理**：录入、编辑和管理每一笔交易记录，实现个人收入、支出及其他资金变动的追踪。
+- **月度财务概览**：汇总展示当月个人资产状况、收入与支出情况，帮助用户快速了解当月财务状况及资金变化。
+
+## 使用说明
+
+## 项目版本
+
+当前版本：**2.0.0**
+
+版本号由项目根目录下的 [`VERSION`](VERSION) 文件统一管理。
+
+## 技术架构
+
+MyWealth 采用本地客户端-服务器架构：
+
+- **后端**：基于 Flask 构建本地应用服务，负责业务逻辑处理、数据管理及 API 接口。
+- **前端**：基于 HTML、CSS 和 JavaScript 构建用户交互界面，通过 HTTP API 与后端进行通信。
+- **数据存储**：使用本地 CSV 文件保存账户、交易类别及交易记录等数据。
+
+项目在架构设计上实现了前后端分离，前端与后端通过 API 进行交互。这种设计降低了前后端之间的耦合，使开发者能够在不修改后端业务逻辑的情况下，自行开发或替换前端界面。
+
+## 下载与安装
+
+Windows 安装程序可在 [GitHub Releases](https://github.com/BCircleTech/my-wealth/releases) 页面获取。
+
+每个正式发布版本均提供 Windows 安装程序，文件名为：
+
+```text
+MyWealth-Setup.exe
 ```
 
-The script copies the application files to `C:\Program Files\PersonalCentre`.
-Run PowerShell as an administrator if Windows requests permission. It preserves
-existing account and transaction data while updating the application files and
-wealth configuration. After copying the application files, `deploy.py` calls
-the migration function in `migration.py` directly. It applies each required
-adjacent-version migration to the deployment data and updates the deployment
-folder's `VERSION` file. `deploy.py` and `migration.py` are not copied to the
-deployment folder. Installations without a version file are treated as
-v1.0.6. When migrating v1.0.6 category data, deployment asks whether each
-category should be included in income and expense statistics; pressing Enter
-or answering `Y` includes it, while `N` excludes it. Starting the app with
-`py main.py` does not run migrations.
-Install the runtime dependencies in the Python environment used to run it:
+安装步骤：
 
-```powershell
-py -m pip install Flask pandas waitress
+1. 进入 [GitHub Releases](https://github.com/BCircleTech/my-wealth/releases) 页面。
+2. 下载目标版本对应的 `MyWealth-Setup.exe`。
+3. 双击运行安装程序，并按照安装向导完成安装。
+
+## 配置文件
+
+应用配置文件位于安装目录下：
+
+```text
+data/config.json
 ```
 
-The wealth overview retrieves the latest exchange rates from
-`cdn.moneyconvert.net`. Internet access is required for converted totals; if a
-rate lookup fails, the affected converted total and rate are shown as
-unavailable.
+该文件用于保存应用级配置参数。
 
-## Start automatically with Windows Task Scheduler
+## 开发与构建
 
-Create a task in Windows Task Scheduler and add an **At startup** trigger. In
-the **Action** tab, choose **Start a program** and fill in:
+### 环境要求
 
-| Field          | Value                                                                                   |
-| -------------- | --------------------------------------------------------------------------------------- |
-| Program/script | Full path to `waitress-serve.exe` in the Python environment where Waitress is installed |
-| Add arguments  | `--host=127.0.0.1 --port=80 --threads=1 main:app`                                       |
-| Start in       | `C:\Program Files\PersonalCentre`                                                       |
+- Windows
+- Python
+- Inno Setup（用于构建 Windows 安装程序）
 
-Use the full executable path rather than just `waitress-serve.exe`; find it with
-`where.exe waitress-serve` in the corresponding Python environment. Set the
-task to run under a Windows account that can write to the deployment folder,
-because the app stores account and transaction data there.
+### 安装依赖
+
+在 PowerShell 中执行以下命令，安装项目所需的 Python 依赖：
+
+```powershell
+python -m pip install --upgrade Flask Waitress pystray Pillow tzdata PyInstaller
+```
+
+### 运行项目
+
+在项目根目录下，通过 PowerShell 执行：
+
+```powershell
+python app\run_server.py
+```
+
+### 构建安装程序
+
+在项目根目录下执行：
+
+```powershell
+scripts\build_windows.ps1
+```
+
+构建脚本负责应用程序的打包流程，并通过 Inno Setup 生成最终的 Windows 安装程序。
+
+## 数据、网络与隐私
+
+MyWealth 采用本地数据存储方式，个人财务数据保存在用户本机。
+
+- **本地数据存储**：应用数据保存在 `data/` 目录中，账户、交易类别及交易记录以 CSV 文件形式存储。
+- **数据备份**：建议定期备份整个 `data/` 目录，以防止数据意外丢失。
+- **卸载行为**：卸载应用时会保留 `data/` 目录中的用户数据。手动删除或迁移应用目录之前，请务必自行备份。
+- **汇率服务**：应用通过 `cdn.moneyconvert.net` 获取汇率数据，并根据应用配置对汇率数据进行缓存。
+- **时间同步**：应用通过 `utctime.app` 获取 UTC 时间，用于时间同步。
+- **网络连接**：汇率查询和时间同步功能需要网络连接。相关服务不可用时，对应数据可能无法更新。
+- **本地服务**：应用默认监听地址为 `127.0.0.1`，仅接受本机回环接口的访问，不应直接暴露到公共网络。
+- **数据安全**：CSV 文件以普通本地文件形式存储。请妥善保护 Windows 用户账户及数据备份文件，避免将包含真实个人财务信息的数据提交到公开代码仓库。
+
+## 开源许可
+
+本项目基于 [MIT License](LICENSE) 开源。
+
+你可以根据 MIT License 的条款自由使用、复制、修改、合并、发布、分发、再许可及销售本项目的副本。
+
+在分发本项目或其衍生作品时，须保留原始版权声明及许可证声明。本软件按许可证条款提供，不附带任何明示或暗示的担保。
+
+## 反馈与贡献
+
+欢迎提交问题反馈、功能建议及代码贡献。
+
+- **问题反馈**：通过 [GitHub Issues](https://github.com/BCircleTech/my-wealth/issues) 报告软件缺陷或异常行为。
+- **功能建议**：通过 GitHub Issues 提出新功能需求或改进建议。
+- **代码贡献**：欢迎通过 Pull Request 参与项目开发与改进。
+
+提交 Issue 或 Pull Request 前，请确保提交内容不包含真实账户信息、交易记录、访问密钥或其他个人敏感信息。
