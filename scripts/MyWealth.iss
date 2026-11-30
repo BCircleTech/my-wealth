@@ -7,6 +7,8 @@
 #expr FileClose(VersionFileHandle)
 
 [Setup]
+; Resolve relative inputs and output paths from the project root.
+SourceDir=..
 AppId={{A0D06C78-0D81-4B29-9F59-74F0B67E20F1}
 AppName={#MyWealthName}
 AppVersion={#MyWealthVersion}
@@ -14,7 +16,7 @@ AppPublisher=MyWealth
 DefaultDirName={localappdata}\Programs\{#MyWealthName}
 DefaultGroupName={#MyWealthName}
 PrivilegesRequired=lowest
-OutputDir=..\installer-output
+OutputDir=installer-output
 OutputBaseFilename=MyWealth-Setup
 Compression=lzma2
 SolidCompression=yes
@@ -30,10 +32,10 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription:
 Name: "autostart"; Description: "Start MyWealth automatically when I sign in to Windows"; GroupDescription: "Optional startup settings:"; Flags: unchecked
 
 [Files]
-Source: "..\dist\MyWealth.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\app\static\favicon.png"; DestDir: "{app}\static"; Flags: ignoreversion
-Source: "..\app\data\config.json"; DestDir: "{app}\data"; Flags: onlyifdoesntexist uninsneveruninstall
-Source: "..\VERSION"; DestDir: "{app}\data"; Flags: onlyifdoesntexist uninsneveruninstall
+Source: "dist\MyWealth.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "app\static\favicon.png"; DestDir: "{app}\static"; Flags: ignoreversion
+Source: "app\data\config.json"; DestDir: "{app}\data"; Flags: onlyifdoesntexist uninsneveruninstall
+Source: "VERSION"; DestDir: "{app}\data"; Flags: onlyifdoesntexist uninsneveruninstall
 
 [Dirs]
 Name: "{app}\data"; Flags: uninsneveruninstall
