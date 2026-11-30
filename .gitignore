@@ -222,7 +222,7 @@ __marimo__/
 /app/data/accounts.csv
 /app/data/categories.csv
 /app/data/transactions.csv
-/app/data/accounts/**/*.csv
+/app/data/accounts/
 /app/data/latest_fxrates.json
 /app/data/latest_exchange_rates.json
 
