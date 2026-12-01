@@ -103,6 +103,7 @@ Invoke-Python @(
     "--onefile",
     "--noconsole",
     "--name", "MyWealth",
+    "--manifest", "scripts\windows-manifest.xml",
     "--add-data", "app\templates;templates",
     "--add-data", "app\static;static",
     "app\run_server.py"
