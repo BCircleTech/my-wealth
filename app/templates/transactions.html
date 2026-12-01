@@ -323,11 +323,11 @@
           transaction_amount: (item, key) => formatMoney(item[key]),
           category_id: (item, key) => {
             const category = categoryList.data.find((category) => category.id === item[key]);
-            return `${amountSignLabels[category.amount_sign]}-${category.category_name}`;
+            return `${category.category_name}`;
           },
           account_id: (item, key) => {
             const account = accountList.data.find((account) => account.id === item[key]);
-            return `${account.id}-${account.financial_institution}-${account.account_name}`;
+            return `${account.financial_institution}-${account.account_name}`;
           },
           operation: (item, key) => {
             const container = document.createElement("div");

@@ -198,7 +198,7 @@
             if (!category) {
               return "";
             }
-            return `${amountSignLabels[category.amount_sign]}-${category.category_name}`;
+            return `${category.category_name}`;
           },
           transaction_amount: (item, key) => formatMoney(item[key]),
           balance_after_transaction: (item, key) => formatMoney(item[key]),
