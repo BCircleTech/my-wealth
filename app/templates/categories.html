@@ -125,6 +125,7 @@
 
         alert(`创建成功[ID:${categoryId}]`);
         categoryList = await fetchJSONWithForm("/api/categories/read", "POST");
+        await populateNewCategoryRelatedCategory();
         await populateCategories(Math.ceil(categoryId / pageSize));
       }
 
@@ -249,7 +250,6 @@
         await populateCategories();
         await populateVersionInfo();
 
-        syncElementValue("new-category-form", "reset", populateNewCategoryRelatedCategory);
         syncElementValue("new-category-amount-sign", "change", populateNewCategoryRelatedCategory);
         syncElementValue("new-category-statistics-group", "change", populateNewCategoryRelatedCategory);
       }
