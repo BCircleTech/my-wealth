@@ -31,10 +31,14 @@ MyWealth-Setup.exe
 
 ## 使用说明
 
-启动 MyWealth 后，应用会在 Windows 通知区域运行。托盘图标使用项目中的 [app/static/favicon.png](app/static/favicon.png)；安装版对应的文件位于安装目录下的 `static/favicon.png`。右键单击图标可打开菜单：
+启动 MyWealth 后，应用会在 Windows 通知区域运行。托盘图标使用项目中的 `app/static/favicon.png`；安装版对应的文件位于安装目录下的 `static/favicon.png`：
+
+<img src="app/static/favicon.png" alt="MyWealth 托盘图标" width="32">
+
+右键单击图标可打开菜单：
 
 - **打开**：在默认浏览器中打开 MyWealth 页面。
-- **版本号**：单击当前版本号可打开 GitHub Releases 页面。
+- **版本号**：单击当前版本号可打开 [GitHub Releases](https://github.com/BCircleTech/my-wealth/releases) 页面。
 - **退出**：关闭应用及本机服务。
 
 ### 交易类别管理
@@ -166,7 +170,7 @@ scripts\build_windows.ps1
 欢迎提交问题反馈、功能建议及代码贡献。
 
 - **问题反馈**：通过 [GitHub Issues](https://github.com/BCircleTech/my-wealth/issues) 报告软件缺陷或异常行为。
-- **功能建议**：通过 GitHub Issues 提出新功能需求或改进建议。
-- **代码贡献**：欢迎通过 Pull Request 参与项目开发与改进。
+- **功能建议**：通过 [GitHub Issues](https://github.com/BCircleTech/my-wealth/issues) 提出新功能需求或改进建议。
+- **代码贡献**：欢迎通过 [Pull Request](https://github.com/BCircleTech/my-wealth/pulls) 参与项目开发与改进。
 
-提交 Issue 或 Pull Request 前，请确保提交内容不包含真实账户信息、交易记录、访问密钥或其他个人敏感信息。
+提交 [Issue](https://github.com/BCircleTech/my-wealth/issues) 或 [Pull Request](https://github.com/BCircleTech/my-wealth/pulls) 前，请确保提交内容不包含真实账户信息、交易记录、访问密钥或其他个人敏感信息。
