@@ -19,7 +19,7 @@
   "http_request_timeout_seconds": 5,
   "amount_sign_labels": {
     "-": "出账",
-    "+": "进账"
+    "+": "入账"
   },
   "statistics_groups": {
     "transfer": {
