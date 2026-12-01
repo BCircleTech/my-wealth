@@ -15,6 +15,33 @@ function Invoke-Python {
     }
 }
 
+function Get-InnoSetupVersion {
+    $isccDirectory = [System.IO.Path]::GetFullPath((Split-Path -Parent $script:IsccPath)).TrimEnd('\')
+    $uninstallRoots = @(
+        "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall",
+        "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall",
+        "HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"
+    )
+
+    foreach ($root in $uninstallRoots) {
+        foreach ($entry in Get-ChildItem -LiteralPath $root -ErrorAction SilentlyContinue) {
+            $application = Get-ItemProperty -LiteralPath $entry.PSPath -ErrorAction SilentlyContinue
+            if ($application.DisplayName -notlike "Inno Setup*" -or
+                [string]::IsNullOrWhiteSpace($application.DisplayVersion) -or
+                [string]::IsNullOrWhiteSpace($application.InstallLocation)) {
+                continue
+            }
+
+            $installDirectory = [System.IO.Path]::GetFullPath($application.InstallLocation).TrimEnd('\')
+            if ([string]::Equals($isccDirectory, $installDirectory, [System.StringComparison]::OrdinalIgnoreCase)) {
+                return $application.DisplayVersion
+            }
+        }
+    }
+
+    throw "Could not determine the Inno Setup version for '$script:IsccPath' from the Windows uninstall registry."
+}
+
 Write-Host "=== MyWealth Windows build ==="
 
 # The installer compiler must be available through PATH.
@@ -23,6 +50,8 @@ if (-not $isccCommand) {
     throw "ISCC.exe was not found. Install Inno Setup and add its directory to PATH."
 }
 $script:IsccPath = $isccCommand.Source
+$script:InnoSetupVersion = Get-InnoSetupVersion
+Write-Host "Using Inno Setup version: $script:InnoSetupVersion"
 
 # Prefer the Windows Python launcher so the script can use its default Python.
 $script:PythonCommand = $null
@@ -90,4 +119,11 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Host "Installer created: $(Join-Path $script:ProjectRoot 'installer-output\MyWealth-Setup.exe')"
+Write-Host "Writing build environment report..."
+Invoke-Python @(
+    (Join-Path $PSScriptRoot "write_build_environment.py"),
+    "--inno-setup-version", $script:InnoSetupVersion,
+    "--powershell-version", $PSVersionTable.PSVersion.ToString()
+)
+Write-Host "Build environment report created: $(Join-Path $script:ProjectRoot 'installer-output\BUILD-ENVIRONMENT.md')"
 Write-Host "=== MyWealth Windows build complete ==="

@@ -105,11 +105,19 @@ data/config.json
 
 ### 安装依赖
 
-在 PowerShell 中执行以下命令，安装项目所需的 Python 依赖：
+在 PowerShell 中执行以下命令，安装源码运行所需的 Python 依赖：
 
 ```powershell
-python -m pip install --upgrade Flask Waitress pystray Pillow tzdata PyInstaller
+python -m pip install --upgrade Flask Waitress pystray Pillow tzdata
 ```
+
+使用 `scripts\build_windows.ps1` 构建安装包时还需要 PyInstaller；构建脚本会自动安装它及上述运行依赖：
+
+```powershell
+python -m pip install --upgrade PyInstaller
+```
+
+`tzdata` 为 Windows 上的 `zoneinfo` 提供时区数据；PyInstaller 仅用于构建安装包。
 
 ### 运行项目
 
@@ -130,6 +138,7 @@ scripts\build_windows.ps1
 ```
 
 构建脚本负责应用程序的打包流程，并通过 Inno Setup 生成最终的 Windows 安装程序。
+构建成功后，还会在 `installer-output/BUILD-ENVIRONMENT.md` 中记录构建使用的 PowerShell、Python、Inno Setup 和第三方依赖版本、UTC 构建完成时间及操作系统信息。
 
 ## 数据、网络与隐私
 
