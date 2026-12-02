@@ -12,10 +12,6 @@ table {
     border-collapse: collapse;
 }
 
-.pagination-container {
-    text-align: center;
-}
-
 th,
 td {
     border: 1px solid black;
