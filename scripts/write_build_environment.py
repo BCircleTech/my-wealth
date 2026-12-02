@@ -45,7 +45,7 @@ def main() -> None:
     lines = [
         "# 构建环境",
         "",
-        "本项目的 Windows 安装包是在以下软件及依赖版本环境下构建完成的：",
+        "本项目的 Windows 安装包是在以下软件及依赖版本环境下构建完成的: ",
         "",
         "| 软件 / 依赖 | 版本 |",
         "|---|---:|",
@@ -56,10 +56,10 @@ def main() -> None:
             "",
             "## 构建信息",
             "",
-            f"- 应用版本：{app_version}",
+            f"- 应用版本: {app_version}",
             f"- 构建完成时间(UTC): {build_time}",
-            f"- 操作系统：{platform.system()} {platform.release()} ({platform.machine()})",
-            "- 构建产物：`MyWealth-Setup.exe`",
+            f"- 操作系统: {platform.system()} {platform.release()} ({platform.machine()})",
+            "- 构建产物: `MyWealth-Setup.exe`",
             "",
         ]
     )

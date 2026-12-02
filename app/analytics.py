@@ -61,7 +61,7 @@ def aggregate_statistics_by_account_currency_and_period(
         period_start_balance = account_opening_balance
         period_end_balance = account_opening_balance
 
-        # 遍历账户交易记录（按时间升序排列）
+        # 遍历账户交易记录(按时间升序排列)
         for transaction in transactions:
             transaction_datetime = transaction["transaction_datetime"]
 
