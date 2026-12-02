@@ -4,9 +4,7 @@
   "server_threads": 5,
   "account_currencies": [
     "CNY",
-    "AUD",
-    "JPY",
-    "KRW"
+    "AUD"
   ],
   "reporting_currencies": [
     "USD",

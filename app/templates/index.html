@@ -80,7 +80,11 @@
           balance: (item, key) => "结余",
         };
 
-        populateTableHead("total-assets-head", data, totalAssetsHeaders, textMaps);
+        const groupedHeaderText = () => {
+          return "本月资产总览";
+        };
+
+        populateTableHead("total-assets-head", data, totalAssetsHeaders, textMaps, {}, groupedHeaderText);
       }
 
       /********************************************************/
@@ -124,7 +128,7 @@
       /********************************************************/
       async function populateAccountsSummaryHead() {
         const statisticsHeaders = Object.keys(statisticsGroups).flatMap((key) => amountSigns.map((amountSign) => `${key}${amountSign}`));
-        const accountsSummaryHeaders = ["currency", "assets", ...statisticsHeaders, "exchange_rate", "balance"];
+        const accountsSummaryHeaders = ["currency", "assets", ...statisticsHeaders, "balance", "exchange_rate"];
 
         const data = Object.fromEntries(
           Object.entries(statisticsGroups).flatMap(([statisticsGroup, groupDetails]) =>
@@ -143,21 +147,37 @@
           balance: (item, key) => "结余",
         };
 
-        populateTableHead("accounts-summary-head", data, accountsSummaryHeaders, textMaps);
+        const groupedHeaderText = () => {
+          const fragment = document.createDocumentFragment();
+          const label = document.createElement("span");
+          label.textContent = "月度财务报告: ";
+          const input = document.createElement("input");
+          input.type = "month";
+          input.id = "statistics-month";
+          const now = new Date();
+          input.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+
+          fragment.appendChild(label);
+          fragment.appendChild(input);
+          return fragment;
+        };
+
+        populateTableHead("accounts-summary-head", data, accountsSummaryHeaders, textMaps, {}, groupedHeaderText);
       }
 
       /********************************************************/
-      async function populateAccountsSummaryBody() {
-        const nowDatetime = new Date();
-        const monthStartDatetime = new Date(Date.UTC(nowDatetime.getUTCFullYear(), nowDatetime.getUTCMonth(), 1, 0, 0, 0, 0));
+      async function populateAccountsSummaryBody(value) {
+        const [year, month] = value.split("-").map(Number);
+        const monthStartDatetime = new Date(year, month - 1, 1, 0, 0, 0, 0);
+        const monthEndDatetime = new Date(year, month, 0, 23, 59, 59, 999);
 
         const currencyStatistics = await fetchJSONWithForm("/api/analytics/statistics-by-account-currency-and-period", "POST", {
           start_datetime: monthStartDatetime.toISOString(),
-          end_datetime: nowDatetime.toISOString(),
+          end_datetime: monthEndDatetime.toISOString(),
         });
 
         const statisticsHeaders = Object.keys(statisticsGroups).flatMap((key) => amountSigns.map((amountSign) => `${key}${amountSign}`));
-        const accountsSummaryHeaders = ["currency", "assets", ...statisticsHeaders, "exchange_rate", "balance"];
+        const accountsSummaryHeaders = ["currency", "assets", ...statisticsHeaders, "balance", "exchange_rate"];
 
         const data = Object.entries(currencyStatistics).map(([currency, values]) => ({
           currency: currency,
@@ -172,6 +192,10 @@
           exchange_rate: (item, key) => {
             const element = document.createElement("span");
             element.id = `exchange-rate-${item.currency}`;
+            const existingElement = document.getElementById(element.id);
+            if (existingElement) {
+              element.textContent = existingElement.textContent;
+            }
             return element;
           },
           balance: (item, key) => formatMoney(item[key]),
@@ -197,7 +221,7 @@
           end_datetime: nowDatetime.toISOString(),
         });
 
-        document.getElementById("exchange-rate").textContent = `汇率/${value}`;
+        document.getElementById("exchange-rate").textContent = `实时汇率/${value}`;
 
         accountCurrencies.forEach((sourceCurrency) => {
           document.getElementById(`exchange-rate-${sourceCurrency}`).textContent = "...";
@@ -245,13 +269,13 @@
         reportingCurrencies = await fetchJSONWithForm("/api/options/reporting-currencies");
 
         await populateAccountsSummaryHead();
-        await populateAccountsSummaryBody();
         await populateTotalAssetsHead();
         await populateTotalAssetsBody();
         await populateVersionInfo();
 
         populateSelectOptions("statistics-currency", reportingCurrencies);
 
+        syncElementValue("statistics-month", "change", populateAccountsSummaryBody);
         syncElementValue("statistics-currency", "change", updateStatisticsCurrency);
       }
 

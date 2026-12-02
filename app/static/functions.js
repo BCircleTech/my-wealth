@@ -147,7 +147,7 @@ function populateTableBody(tbodyId, dataList, keys, textMaps = {}, classMaps = {
 /**
  * 根据数据对象和列 key 列表，生成并填充 thead。
  */
-function populateTableHead(theadId, data, keys, textMaps = {}, classMaps = {}) {
+function populateTableHead(theadId, data, keys, textMaps = {}, classMaps = {}, groupedHeaderText = null) {
   const thead = document.getElementById(theadId);
 
   if (!(thead instanceof HTMLTableSectionElement)) {
@@ -173,7 +173,25 @@ function populateTableHead(theadId, data, keys, textMaps = {}, classMaps = {}) {
     tr.appendChild(th);
   });
 
-  thead.replaceChildren(tr);
+  if (groupedHeaderText !== null) {
+    const groupedTr = document.createElement("tr");
+    const groupedTh = document.createElement("th");
+    groupedTh.colSpan = keys.length;
+
+    const value = groupedHeaderText?.() ?? "";
+
+    if (value instanceof Node) {
+      groupedTh.appendChild(value);
+    } else {
+      groupedTh.textContent = value;
+    }
+
+    groupedTr.appendChild(groupedTh);
+
+    thead.replaceChildren(groupedTr, tr);
+  } else {
+    thead.replaceChildren(tr);
+  }
 }
 
 function formatMoney(value, decimalPlaces = 2) {
