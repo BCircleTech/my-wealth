@@ -142,6 +142,7 @@ scripts\build_windows.ps1
 ```
 
 构建脚本负责应用程序的打包流程，并通过 Inno Setup 生成最终的 Windows 安装程序。
+打包时会使用 `app/static/favicon.png` 生成 Windows 可执行文件所需的 ICO 图标。
 构建成功后，还会在 `installer-output/BUILD-ENVIRONMENT.md` 中记录构建使用的 PowerShell、Python、Inno Setup 和第三方依赖版本、UTC 构建完成时间及操作系统信息。
 
 ## 数据、网络与隐私

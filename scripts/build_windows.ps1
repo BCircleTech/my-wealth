@@ -93,6 +93,14 @@ Invoke-Python @(
     "Flask", "Waitress", "pystray", "Pillow", "tzdata", "PyInstaller"
 )
 
+# PyInstaller needs an ICO file for the Windows executable icon.
+$script:IconPath = Join-Path $script:ProjectRoot "build\MyWealth.ico"
+Invoke-Python @(
+    (Join-Path $PSScriptRoot "prepare_icon.py"),
+    "--source", (Join-Path $script:ProjectRoot "app\static\favicon.png"),
+    "--destination", $script:IconPath
+)
+
 # Stage 1: package the application as a standalone, windowless executable.
 Write-Host ""
 Write-Host "=== Stage 1/2: package the executable ==="
@@ -103,6 +111,7 @@ Invoke-Python @(
     "--onefile",
     "--noconsole",
     "--name", "MyWealth",
+    "--icon", $script:IconPath,
     "--manifest", "scripts\windows-manifest.xml",
     "--add-data", "app\templates;templates",
     "--add-data", "app\static;static",
