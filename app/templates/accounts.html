@@ -36,10 +36,10 @@
           <tbody>
             <tr>
               <td>
-                <input id="new-account-name" type="text" pattern="[\p{L}\p{N}]*" title="不能包含特殊符号" required />
+                <input id="new-account-name" type="text" pattern="[\p{L}\p{N} ()\uFF08\uFF09_]*" title="不能包含特殊符号" required />
               </td>
               <td>
-                <input id="new-account-institution" type="text" pattern="[\p{L}\p{N}]*" title="不能包含特殊符号" required />
+                <input id="new-account-institution" type="text" pattern="[\p{L}\p{N} ()\uFF08\uFF09_]*" title="不能包含特殊符号" required />
               </td>
               <td>
                 <select id="new-account-currency" required></select>
