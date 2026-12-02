@@ -1,7 +1,51 @@
 import wealth
 import exchange_rates
-from datetime import datetime
+import time_services
+import calendar
+from datetime import datetime, timezone
 from decimal import Decimal, ROUND_HALF_UP
+
+
+def aggregate_statistics_by_account_currency_and_year(
+    year: int,
+) -> dict[str, dict] | None:
+    current_datetime = time_services.get_current_utc()
+    result = {
+        currency: {
+            **{f"{month}-month": None for month in range(1, 13)},
+            "balance": Decimal("0.00"),
+        }
+        for currency in wealth.ACCOUNT_CURRENCIES
+    }
+
+    for month in range(1, 13):
+        if (year, month) > (current_datetime.year, current_datetime.month):
+            continue
+
+        start_datetime = datetime(year, month, 1, tzinfo=timezone.utc)
+        end_datetime = datetime(
+            year,
+            month,
+            calendar.monthrange(year, month)[1],
+            23,
+            59,
+            59,
+            999999,
+            tzinfo=timezone.utc,
+        )
+        monthly_statistics = aggregate_statistics_by_account_currency_and_period(
+            start_datetime,
+            end_datetime,
+        )
+        if monthly_statistics is None:
+            return None
+
+        for currency in wealth.ACCOUNT_CURRENCIES:
+            monthly_balance = monthly_statistics[currency]["balance"]
+            result[currency][f"{month}-month"] = monthly_balance
+            result[currency]["balance"] += monthly_balance
+
+    return result
 
 
 def aggregate_statistics_by_account_currency_and_period(

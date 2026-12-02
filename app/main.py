@@ -465,6 +465,23 @@ def api_analytics_statistics_by_account_currency_and_period():
     )
 
 
+@app.post("/api/analytics/statistics-by-account-currency-and-year")
+def api_analytics_statistics_by_account_currency_and_year():
+    request_data = request.get_json()
+    result = analytics.aggregate_statistics_by_account_currency_and_year(
+        year=int(request_data.get("year"))
+    )
+    if result is None:
+        return jsonify(
+            success=False,
+        )
+
+    return jsonify(
+        success=True,
+        data=result,
+    )
+
+
 @app.post("/api/analytics/total-assets-statistics-in-reporting-currency-and-period")
 def api_analytics_total_assets_statistics_in_reporting_currency_and_period():
     request_data = request.get_json()

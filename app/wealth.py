@@ -1,8 +1,9 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 from decimal import Decimal
 from csv_database import create_csv_database, CsvDatabase
 from app_config import APP_CONFIG, DATA_DIR
+import time_services
 
 # Path
 ACCOUNTS_DIR = DATA_DIR / "accounts"
@@ -235,6 +236,19 @@ def accounts_details_read(account_id: int) -> dict:
     return ACCOUNTS_DB.read(account_id)
 
 
+def _local_datetime_in_time_zone(
+    local_datetime: datetime,
+    time_zone: ZoneInfo,
+    fold: bool,
+) -> datetime | None:
+    localized_datetime = local_datetime.replace(tzinfo=time_zone, fold=fold)
+    # A UTC round trip reveals local wall times skipped by a DST transition.
+    round_trip_datetime = localized_datetime.astimezone(timezone.utc).astimezone(time_zone)
+    if round_trip_datetime.replace(tzinfo=None) != local_datetime.replace(tzinfo=None):
+        return None
+    return localized_datetime
+
+
 def accounts_create(account_name: str,
                     currency_code: str,
                     financial_institution: str,
@@ -244,7 +258,14 @@ def accounts_create(account_name: str,
                     opening_balance: Decimal) -> int | None:
     if not currency_code in ACCOUNT_CURRENCIES:
         return None
-    opening_datetime = opening_datetime.replace(tzinfo=time_zone, fold=opening_datetime_fold)
+    opening_datetime = _local_datetime_in_time_zone(
+        opening_datetime,
+        time_zone,
+        opening_datetime_fold,
+    )
+    if opening_datetime is None or opening_datetime > time_services.get_current_utc():
+        return None
+
     account_id = ACCOUNTS_DB.create({
         "account_name": account_name,
         "currency_code": currency_code,
@@ -472,8 +493,13 @@ def accounts_transactions_create(
 
     if not ACCOUNTS_DB.exists(main_account_id):
         return None
-    transaction_datetime = transaction_datetime.replace(tzinfo=ACCOUNTS_DB.read(main_account_id)["time_zone"],
-                                                        fold=transaction_datetime_fold)
+    transaction_datetime = _local_datetime_in_time_zone(
+        transaction_datetime,
+        ACCOUNTS_DB.read(main_account_id)["time_zone"],
+        transaction_datetime_fold,
+    )
+    if transaction_datetime is None or transaction_datetime > time_services.get_current_utc():
+        return None
 
     if not _validate_transaction(transaction_datetime,
                                  main_account_id,

@@ -76,7 +76,15 @@ if (-not $script:PythonCommand -and (Get-Command python -ErrorAction SilentlyCon
 }
 
 if (-not $script:PythonCommand) {
-    throw "Python 3 was not found. Install Python 3 and make py or python available on PATH."
+    throw "Python 3.11 or newer was not found. Install a supported Python version and make py or python available on PATH."
+}
+
+$script:PythonVersion = & $script:PythonCommand @script:PythonPrefixArgs -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}')"
+if ($LASTEXITCODE -ne 0) {
+    throw "Could not determine the selected Python version."
+}
+if ([version]$script:PythonVersion -lt [version]"3.11") {
+    throw "Python 3.11 or newer is required. The selected interpreter is Python $script:PythonVersion."
 }
 
 Write-Host "Using Python: $script:PythonCommand"

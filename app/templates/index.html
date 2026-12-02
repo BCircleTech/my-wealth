@@ -31,8 +31,15 @@
 
     <div class="margin-bottom-1rem">
       <table>
-        <thead id="accounts-summary-head"></thead>
-        <tbody id="accounts-summary-body"></tbody>
+        <thead id="monthly-summary-head"></thead>
+        <tbody id="monthly-summary-body"></tbody>
+      </table>
+    </div>
+
+    <div class="margin-bottom-1rem">
+      <table>
+        <thead id="yearly-summary-head"></thead>
+        <tbody id="yearly-summary-body"></tbody>
       </table>
     </div>
 
@@ -81,7 +88,7 @@
         };
 
         const groupedHeaderText = () => {
-          return "本月资产总览";
+          return "本月资产总览 (UTC)";
         };
 
         populateTableHead("total-assets-head", data, totalAssetsHeaders, textMaps, {}, groupedHeaderText);
@@ -126,7 +133,7 @@
       }
 
       /********************************************************/
-      async function populateAccountsSummaryHead() {
+      async function populateMonthlySummaryHead() {
         const statisticsHeaders = Object.keys(statisticsGroups).flatMap((key) => amountSigns.map((amountSign) => `${key}${amountSign}`));
         const accountsSummaryHeaders = ["currency", "assets", ...statisticsHeaders, "balance", "exchange_rate"];
 
@@ -150,26 +157,26 @@
         const groupedHeaderText = () => {
           const fragment = document.createDocumentFragment();
           const label = document.createElement("span");
-          label.textContent = "月度财务报告: ";
+          label.textContent = "月度财务报告 (UTC): ";
           const input = document.createElement("input");
           input.type = "month";
           input.id = "statistics-month";
           const now = new Date();
-          input.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+          input.value = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
 
           fragment.appendChild(label);
           fragment.appendChild(input);
           return fragment;
         };
 
-        populateTableHead("accounts-summary-head", data, accountsSummaryHeaders, textMaps, {}, groupedHeaderText);
+        populateTableHead("monthly-summary-head", data, accountsSummaryHeaders, textMaps, {}, groupedHeaderText);
       }
 
       /********************************************************/
-      async function populateAccountsSummaryBody(value) {
+      async function populateMonthlySummaryBody(value) {
         const [year, month] = value.split("-").map(Number);
-        const monthStartDatetime = new Date(year, month - 1, 1, 0, 0, 0, 0);
-        const monthEndDatetime = new Date(year, month, 0, 23, 59, 59, 999);
+        const monthStartDatetime = new Date(Date.UTC(year, month - 1, 1, 0, 0, 0, 0));
+        const monthEndDatetime = new Date(Date.UTC(year, month, 0, 23, 59, 59, 999));
 
         const currencyStatistics = await fetchJSONWithForm("/api/analytics/statistics-by-account-currency-and-period", "POST", {
           start_datetime: monthStartDatetime.toISOString(),
@@ -207,7 +214,69 @@
           ["balance", "text-align-right"],
         ]);
 
-        populateTableBody("accounts-summary-body", data, accountsSummaryHeaders, textMaps, classMaps);
+        populateTableBody("monthly-summary-body", data, accountsSummaryHeaders, textMaps, classMaps);
+      }
+
+      /********************************************************/
+      async function populateYearlySummaryHead() {
+        const statisticsHeaders = Array.from({ length: 12 }, (_, i) => `${i + 1}-month`);
+        const accountsSummaryHeaders = ["currency", ...statisticsHeaders, "balance"];
+
+        const data = Object.fromEntries(statisticsHeaders.map((month, i) => [month, `${i + 1}月`]));
+
+        const textMaps = {
+          currency: (item, key) => "币种",
+          balance: (item, key) => "结余",
+        };
+
+        const groupedHeaderText = () => {
+          const fragment = document.createDocumentFragment();
+
+          const label = document.createElement("span");
+          label.textContent = "年度财务报告 (UTC): ";
+
+          const select = document.createElement("select");
+          select.id = "statistics-year";
+
+          const currentYear = new Date().getUTCFullYear();
+
+          for (let year = 2000; year < 2100; year++) {
+            const option = document.createElement("option");
+            option.value = year;
+            option.textContent = `${year}年`;
+            option.selected = year === currentYear;
+            select.appendChild(option);
+          }
+
+          fragment.appendChild(label);
+          fragment.appendChild(select);
+
+          return fragment;
+        };
+
+        populateTableHead("yearly-summary-head", data, accountsSummaryHeaders, textMaps, {}, groupedHeaderText);
+      }
+
+      /********************************************************/
+      async function populateYearlySummaryBody(value) {
+        const currencyStatistics = await fetchJSONWithForm("/api/analytics/statistics-by-account-currency-and-year", "POST", {
+          year: Number(value),
+        });
+        const statisticsHeaders = Array.from({ length: 12 }, (_, i) => `${i + 1}-month`);
+        const accountsSummaryHeaders = ["currency", ...statisticsHeaders, "balance"];
+
+        const data = Object.entries(currencyStatistics).map(([currency, values]) => ({
+          currency: currency,
+          ...values,
+        }));
+
+        const textMaps = {
+          ...Object.fromEntries(statisticsHeaders.map((key) => [key, (item, key) => formatMoney(item[key])])),
+          balance: (item, key) => formatMoney(item[key]),
+        };
+        const classMaps = Object.fromEntries([...statisticsHeaders.map((key) => [key, "text-align-right"]), ["balance", "text-align-right"]]);
+
+        populateTableBody("yearly-summary-body", data, accountsSummaryHeaders, textMaps, classMaps);
       }
 
       /********************************************************/
@@ -268,14 +337,16 @@
         accountCurrencies = await fetchJSONWithForm("/api/options/account-currencies");
         reportingCurrencies = await fetchJSONWithForm("/api/options/reporting-currencies");
 
-        await populateAccountsSummaryHead();
+        await populateMonthlySummaryHead();
+        await populateYearlySummaryHead();
         await populateTotalAssetsHead();
         await populateTotalAssetsBody();
         await populateVersionInfo();
 
         populateSelectOptions("statistics-currency", reportingCurrencies);
 
-        syncElementValue("statistics-month", "change", populateAccountsSummaryBody);
+        syncElementValue("statistics-month", "change", populateMonthlySummaryBody);
+        syncElementValue("statistics-year", "change", populateYearlySummaryBody);
         syncElementValue("statistics-currency", "change", updateStatisticsCurrency);
       }
 
