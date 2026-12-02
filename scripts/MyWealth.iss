@@ -12,7 +12,14 @@ SourceDir=..
 AppId={{A0D06C78-0D81-4B29-9F59-74F0B67E20F1}
 AppName={#MyWealthName}
 AppVersion={#MyWealthVersion}
-AppPublisher=MyWealth
+AppPublisher=BCircleTech
+AppCopyright=Copyright (c) 2026 BCircleTech
+VersionInfoCompany=BCircleTech
+VersionInfoCopyright=Copyright (c) 2026 BCircleTech
+VersionInfoVersion={#MyWealthVersion}.0
+VersionInfoTextVersion={#MyWealthVersion}
+VersionInfoProductVersion={#MyWealthVersion}
+LicenseFile=LICENSE
 DefaultDirName={localappdata}\Programs\{#MyWealthName}
 DefaultGroupName={#MyWealthName}
 PrivilegesRequired=lowest
@@ -34,6 +41,7 @@ Name: "autostart"; Description: "Start MyWealth automatically when I sign in to 
 [Files]
 Source: "dist\MyWealth.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "VERSION"; DestDir: "{app}"; Flags: ignoreversion
+Source: "LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "app\static\favicon.png"; DestDir: "{app}\static"; Flags: ignoreversion
 Source: "app\data\config.json"; DestDir: "{app}\data"; Flags: onlyifdoesntexist uninsneveruninstall
 Source: "VERSION"; DestDir: "{app}\data"; Flags: onlyifdoesntexist uninsneveruninstall
