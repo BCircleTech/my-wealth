@@ -23,7 +23,11 @@ td > div {
 }
 
 select {
-    min-width: 80px;
+    min-width: 5rem;
+}
+
+input[type="number"] {
+    width: 8rem;
 }
 
 .margin-bottom-1rem {
