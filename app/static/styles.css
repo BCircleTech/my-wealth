@@ -8,13 +8,18 @@ nav ol {
 }
 
 table {
-  border-collapse: collapse;
+    margin: 0 auto;
+    border-collapse: collapse;
+}
+
+.pagination-container {
+    text-align: center;
 }
 
 th,
 td {
-  border: 1px solid black;
-  padding: 8px 12px;
+    border: 1px solid black;
+    padding: 8px 12px;
 }
 
 td > div {
@@ -28,6 +33,10 @@ select {
 
 input[type="number"] {
     width: 8rem;
+}
+
+.margin-top-2rem {
+    margin-top: 2rem;
 }
 
 .margin-bottom-1rem {

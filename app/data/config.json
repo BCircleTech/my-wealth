@@ -11,7 +11,7 @@
     "AUD",
     "CNY"
   ],
-  "page_size": 20,
+  "page_size": 10,
   "exchange_rate_cache_max_age_minutes": 10,
   "utc_time_sync_interval_minutes": 10,
   "http_request_timeout_seconds": 5,
