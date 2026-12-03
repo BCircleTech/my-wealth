@@ -43,11 +43,6 @@ def unlock_api_request(error=None):
         API_REQUEST_LOCK.release()
 
 
-@app.before_request
-def start_utc_time_sync():
-    time_services.start_utc_sync()
-
-
 # Web
 
 

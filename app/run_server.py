@@ -4,7 +4,9 @@ import pystray
 from PIL import Image
 from waitress import create_server
 from app_config import APP_CONFIG, APP_DIR, APP_VERSION, GITHUB_RELEASE_URL
-from main import app
+import flask_service
+import ai_agent
+import time_services
 
 
 def main():
@@ -14,13 +16,18 @@ def main():
     server_url = f"http://{host}:{port}"
 
     server = create_server(
-        app,
+        flask_service.app,
         host=host,
         port=port,
         threads=APP_CONFIG["server_threads"],
     )
     server_thread = threading.Thread(target=server.run, name="mywealth-server", daemon=True)
     server_thread.start()
+
+    # ai agent
+    ai_agent.start_ai_agent()
+    # time service
+    time_services.start_utc_sync()
 
     # The installer places this file beside the executable under {app}/static.
     icon_path = APP_DIR / "static" / "favicon.png"
@@ -50,6 +57,8 @@ def main():
         tray_icon.run()
     finally:
         server.close()
+        ai_agent.stop_ai_agent()
+        time_services.stop_utc_sync()
 
 
 if __name__ == "__main__":

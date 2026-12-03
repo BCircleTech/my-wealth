@@ -14,9 +14,13 @@ else:
 
 DATA_DIR = APP_DIR / "data"
 CONFIG_FILE = DATA_DIR / "config.json"
+AI_AGENT_FILE = DATA_DIR / "ai_agent.json"
 
 with CONFIG_FILE.open(encoding="utf-8") as config_file:
     APP_CONFIG = json.load(config_file)
+
+with AI_AGENT_FILE.open(encoding="utf-8") as ai_agent_file:
+    AI_AGENT_CONFIG = json.load(ai_agent_file)
 
 APP_VERSION = VERSION_FILE.read_text(encoding="utf-8").strip()
 GITHUB_REPO_URL = "https://github.com/BCircleTech/my-wealth"

@@ -48,5 +48,11 @@
       "-": "支出",
       "+": "收入"
     }
+  },
+  "litellm": {
+    "provider": "",
+    "api_key": "",
+    "model": "",
+    "timeout": 60
   }
 }
