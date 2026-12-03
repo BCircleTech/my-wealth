@@ -6,7 +6,6 @@ from app_config import APP_CONFIG, AI_AGENT_CONFIG
 
 
 _agent_task_queue = queue.Queue()
-_agent_result_queue = queue.Queue()
 _agent_lock = threading.Lock()
 _agent_thread = None
 
@@ -56,45 +55,22 @@ def _agent_worker():
             best_message = response.choices[0].message
 
             if best_message.role != "assistant":
-                raise RuntimeError("Unexpected response role")
+                raise RuntimeError("返回数据不正常")
 
-            result = {
-                "task": task,
-                "success": True,
-                "data": best_message.content,
-                "error": None
-            }
+            # 接收AI调用结果
+            print(best_message.content)
 
         except Exception as error:
             print(f"AI Agent 执行异常: {error}")
 
-            result = {
-                "task": task,
-                "success": False,
-                "data": None,
-                "error": str(error)
-            }
-
         finally:
             _agent_task_queue.task_done()
-
-        _agent_result_queue.put(result)
 
     print("AI Agent 线程已停止...")
 
 
 def submit_task(task):
-    if not isinstance(task, str):
-        raise TypeError("task must be a str")
-
     _agent_task_queue.put(task)
-
-
-def get_result():
-    try:
-        return _agent_result_queue.get_nowait()
-    except queue.Empty:
-        return None
 
 
 def start_ai_agent():

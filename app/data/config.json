@@ -50,7 +50,6 @@
     }
   },
   "litellm": {
-    "provider": "",
     "api_key": "",
     "model": "",
     "timeout": 60

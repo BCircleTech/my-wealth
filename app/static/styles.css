@@ -46,3 +46,24 @@ input[type="number"] {
 .text-align-center {
     text-align: center;
 }
+
+.chat-field-width {
+    width: 60rem;
+    min-width: 60rem;
+    max-width: 60rem;
+    box-sizing: border-box;
+}
+
+.chat-field-task-height {
+    height: 5rem;
+    min-height: 5rem;
+    max-height: 5rem;
+    box-sizing: border-box;
+}
+
+.chat-field-history-height {
+    height: 25rem;
+    min-height: 25rem;
+    max-height: 25rem;
+    box-sizing: border-box;
+}

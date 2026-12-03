@@ -2,6 +2,7 @@ import wealth
 import analytics
 import exchange_rates
 import time_services
+import ai_agent
 from app_config import APP_VERSION, GITHUB_REPO_URL, GITHUB_RELEASE_URL, GITHUB_LICENSE_URL, GITHUB_ISSUES_URL
 from zoneinfo import ZoneInfo
 from datetime import datetime
@@ -502,6 +503,21 @@ def api_analytics_total_assets_statistics_in_reporting_currency_and_period():
     return jsonify(
         success=True,
         data=result,
+    )
+
+# AI agent
+
+
+@app.post("/api/ai-agent/submit-task")
+def api_ai_agent_submit_task():
+    request_data = request.get_json()
+    ai_agent.submit_task(
+        task=request_data.get("task")
+    )
+
+    return jsonify(
+        success=True,
+        data=None,
     )
 
 
