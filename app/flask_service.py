@@ -76,6 +76,11 @@ def transactions_page():
     return render_template("transactions.html")
 
 
+@app.get("/ai-agent")
+def ai_agent_page():
+    return render_template("ai_agent.html")
+
+
 # Options
 
 
