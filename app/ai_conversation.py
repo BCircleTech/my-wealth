@@ -14,7 +14,7 @@ CONVERSATION_COLUMNS = (
 )
 CONVERSATION_LINE_COLUMNS = (
     "role-string",
-    "content-string",
+    "content-base64",
 )
 
 # Initialize data

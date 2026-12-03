@@ -1,3 +1,4 @@
+import base64
 import csv
 from pathlib import Path
 from decimal import Decimal, ROUND_HALF_UP
@@ -27,6 +28,11 @@ FIELD_TYPES = {
         'normalize': lambda v: None if v is None else str(v),
         'serialize': lambda v: None if v is None else str(v),
         'deserialize': lambda v: None if v == '' else str(v),
+    },
+    'base64': {
+        'normalize': lambda v: None if v is None else str(v),
+        'serialize': lambda v: None if v is None else base64.b64encode(v.encode('utf-8')).decode('ascii'),
+        'deserialize': lambda v: None if v == '' else base64.b64decode(v, validate=True).decode('utf-8'),
     },
     'datetime': {
         'normalize': lambda v: None if (
