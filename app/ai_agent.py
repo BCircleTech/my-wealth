@@ -3,6 +3,7 @@ import threading
 import queue
 from litellm import completion
 from app_config import APP_CONFIG, AI_AGENT_CONFIG
+import ai_conversation
 
 
 _agent_task_queue = queue.Queue()
@@ -10,55 +11,57 @@ _agent_lock = threading.Lock()
 _agent_thread = None
 
 
-_ai_api_key = APP_CONFIG["litellm"].get("api_key")
-_ai_model = APP_CONFIG["litellm"].get("model")
-_ai_timeout = APP_CONFIG["litellm"].get("timeout")
+_AI_API_KEY = APP_CONFIG["litellm"].get("api_key")
+_AI_MODEL = APP_CONFIG["litellm"].get("model")
+_AI_TIMEOUT = APP_CONFIG["litellm"].get("timeout")
 
-_ai_system_prompt = AI_AGENT_CONFIG["system_prompt"]
+_AI_SYSTEM_PROMPT = AI_AGENT_CONFIG["system_prompt"]
 
 
 def _agent_worker():
     print("AI Agent 线程已开启...")
 
     while True:
-        task = _agent_task_queue.get()
+        conversation_task = _agent_task_queue.get()
 
         try:
-            if task is None:
+            if conversation_task is None:
                 break
 
             # AI Agent main loop.
             print("收到任务")
-            if (_ai_api_key is None or _ai_api_key == "" or
-                    _ai_model is None or _ai_model == "" or
-                    _ai_timeout is None):
+            if (_AI_API_KEY is None or _AI_API_KEY == "" or
+                    _AI_MODEL is None or _AI_MODEL == "" or
+                    _AI_TIMEOUT is None):
                 raise RuntimeError("未正确配置AI模型")
 
-            messages = [
-                {
-                    "role": "system",
-                    "content": _ai_system_prompt
-                },
-                {
-                    "role": "user",
-                    "content": task
-                },
-            ]
+            conversation_id = (
+                ai_conversation.create_conversation(_AI_SYSTEM_PROMPT)
+                if conversation_task["conversation_id"] is None
+                else conversation_task["conversation_id"]
+            )
+
+            messages = ai_conversation.add_user_message(
+                conversation_id,
+                conversation_task["content"],
+            )
+            if messages is None:
+                raise RuntimeError("对话不存在")
 
             response = completion(
-                api_key=_ai_api_key,
-                model=_ai_model,
+                api_key=_AI_API_KEY,
+                model=_AI_MODEL,
                 messages=messages,
-                timeout=_ai_timeout
+                timeout=_AI_TIMEOUT
             )
 
             best_message = response.choices[0].message
 
-            if best_message.role != "assistant":
+            if best_message.role != "assistant" or best_message.content is None:
                 raise RuntimeError("返回数据不正常")
 
             # 接收AI调用结果
-            print(best_message.content)
+            ai_conversation.add_assistant_message(conversation_id, best_message.content)
 
         except Exception as error:
             print(f"AI Agent 执行异常: {error}")
@@ -69,8 +72,12 @@ def _agent_worker():
     print("AI Agent 线程已停止...")
 
 
-def submit_task(task):
-    _agent_task_queue.put(task)
+def submit_message(conversation_id, content):
+    _agent_task_queue.put({"conversation_id": conversation_id, "content": content})
+
+
+def read_conversation_list():
+    return ai_conversation.read_conversation_list()
 
 
 def start_ai_agent():

@@ -98,7 +98,7 @@ if ($LASTEXITCODE -ne 0) {
 
 Invoke-Python @(
     "-m", "pip", "install", "--upgrade",
-    "Flask", "Waitress", "pystray", "Pillow", "tzdata", "PyInstaller"
+    "Flask", "Waitress", "pystray", "Pillow", "tzdata", "litellm", "PyInstaller"
 )
 
 # PyInstaller needs an ICO file for the Windows executable icon.

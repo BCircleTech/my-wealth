@@ -22,13 +22,16 @@
       <textarea id="chat-history" class="chat-field-width chat-field-history-height" readonly></textarea>
     </div>
 
-    <div class="margin-bottom-1rem text-align-center">
-      <textarea id="chat-task" class="chat-field-width chat-field-task-height"></textarea>
-    </div>
+    <form id="conversation-form">
+      <div class="margin-bottom-1rem text-align-center">
+        <textarea id="conversation-content" class="chat-field-width chat-field-task-height"></textarea>
+      </div>
 
-    <div class="margin-bottom-1rem text-align-center">
-      <button type="button" class="chat-field-width" onclick="submitTask()">提交</button>
-    </div>
+      <div class="margin-bottom-1rem text-align-center">
+        <select id="conversation-id"></select>
+        <button type="button" class="chat-field-width" onclick="submitConversationMessage()">提交</button>
+      </div>
+    </form>
 
     <div class="margin-bottom-1rem margin-top-2rem">
       <footer>
@@ -52,10 +55,33 @@
 
     <script>
       /********************************************************/
-      async function submitTask() {
-        await fetchJSONWithForm("/api/ai-agent/submit-task", "POST", {
-          task: document.getElementById("chat-task").value.trim(),
-        });
+      async function submitConversationMessage() {
+        await fetchJSONWithForm(
+          "/api/ai-agent/conversations/submit-message",
+          "POST",
+          {
+            conversation_id: document.getElementById("conversation-id").value === ""
+              ? null
+              : Number(document.getElementById("conversation-id").value),
+            content: document.getElementById("conversation-content").value.trim(),
+          },
+          "conversation-form",
+        );
+      }
+
+      /********************************************************/
+      async function populateConversationSelect() {
+        const conversations = await fetchJSONWithForm("/api/ai-agent/conversations/read", "POST");
+        const conversationIds = ["", ...conversations.map((conversation) => conversation.id)];
+        const conversationLabels = Object.fromEntries(
+          conversations.map((conversation) => [
+            conversation.id,
+            `${conversation.id}-${conversation.title ?? ""}`,
+          ]),
+        );
+        conversationLabels[""] = "新建对话";
+
+        populateSelectOptions("conversation-id", conversationIds, conversationLabels);
       }
 
       /********************************************************/
@@ -70,6 +96,7 @@
       /********************************************************/
       async function initializePage() {
         await populateVersionInfo();
+        await populateConversationSelect();
       }
 
       /********************************************************/

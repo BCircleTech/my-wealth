@@ -508,16 +508,26 @@ def api_analytics_total_assets_statistics_in_reporting_currency_and_period():
 # AI agent
 
 
-@app.post("/api/ai-agent/submit-task")
-def api_ai_agent_submit_task():
+@app.post("/api/ai-agent/conversations/submit-message")
+def api_ai_agent_submit_message():
     request_data = request.get_json()
-    ai_agent.submit_task(
-        task=request_data.get("task")
+    ai_agent.submit_message(
+        conversation_id=request_data.get("conversation_id"),
+        content=request_data.get("content")
     )
 
     return jsonify(
         success=True,
         data=None,
+    )
+
+
+@app.post("/api/ai-agent/conversations/read")
+def api_ai_agent_read_conversations():
+    conversations = ai_agent.read_conversation_list()
+    return jsonify(
+        success=True,
+        data=conversations,
     )
 
 
