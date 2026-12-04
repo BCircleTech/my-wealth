@@ -67,3 +67,17 @@ input[type="number"] {
     max-height: 25rem;
     box-sizing: border-box;
 }
+
+.settings-field-width {
+    width: 30rem;
+    min-width: 30rem;
+    max-width: 30rem;
+    box-sizing: border-box;
+}
+
+.prompt-field-height {
+    height: 20rem;
+    min-height: 20rem;
+    max-height: 20rem;
+    box-sizing: border-box;
+}

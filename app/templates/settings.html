@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>设置</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+    <link rel="icon" href="/static/favicon.png" type="image/png" />
+    <script src="/static/functions.js" defer></script>
+  </head>
+
+  <body>
+    <nav>
+      <ol>
+        <li><a href="/">MyWealth</a></li>
+        <li>/</li>
+        <li>设置</li>
+      </ol>
+    </nav>
+
+    <div class="margin-bottom-1rem">
+      <table>
+        <thead>
+          <tr>
+            <th>设置项</th>
+            <th>值</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>账户币种</td>
+            <td>
+              <input id="account-currency" type="text" class="settings-field-width" />
+            </td>
+            <td>
+              <button type="button" onclick="updateAccountCurrency()">修改</button>
+            </td>
+          </tr>
+          <tr>
+            <td>统计币种</td>
+            <td>
+              <input id="statistics-currency" type="text" class="settings-field-width" />
+            </td>
+            <td>
+              <button type="button" onclick="updateStatisticsCurrency()">修改</button>
+            </td>
+          </tr>
+          <tr>
+            <td>AI助手模型</td>
+            <td>
+              <input id="ai-agent-model" type="text" class="settings-field-width" />
+            </td>
+            <td>
+              <button type="button" onclick="updateAIAgentModel()">修改</button>
+            </td>
+          </tr>
+          <tr>
+            <td>AI助手密钥</td>
+            <td>
+              <input id="ai-agent-api-key" type="text" class="settings-field-width" />
+            </td>
+            <td>
+              <button type="button" onclick="updateAIAgentAPIKey()">修改</button>
+            </td>
+          </tr>
+          <tr>
+            <td>AI助手提示词</td>
+            <td>
+              <textarea id="ai-agent-prompt" class="settings-field-width prompt-field-height"></textarea>
+            </td>
+            <td>
+              <button type="button" onclick="updateAIAgentPrompt()">修改</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="margin-bottom-1rem margin-top-2rem">
+      <footer>
+        <span id="app-version"></span>
+        <span>&middot;</span>
+        <span>&copy; 2026 BCircleTech</span>
+        <span>&middot;</span>
+        <span>
+          <a id="license-link" href="" target="_blank">MIT License</a>
+        </span>
+        <span>&middot;</span>
+        <span>
+          <a id="repo-link" href="" target="_blank">GitHub</a>
+        </span>
+        <span>&middot;</span>
+        <span>
+          <a id="issues-link" href="" target="_blank">Report an Issue</a>
+        </span>
+      </footer>
+    </div>
+
+    <script>
+      /********************************************************/
+      async function updateAccountCurrency() {}
+
+      /********************************************************/
+      async function updateStatisticsCurrency() {}
+
+      /********************************************************/
+      async function updateAIAgentModel() {}
+
+      /********************************************************/
+      async function updateAIAgentAPIKey() {}
+
+      /********************************************************/
+      async function updateAIAgentPrompt() {}
+
+      /********************************************************/
+      async function populateVersionInfo() {
+        const versionInfo = await fetchJSONWithForm("/api/version");
+        document.getElementById("app-version").textContent = `MyWealth v${versionInfo["app-version"]}`;
+        document.getElementById("license-link").href = versionInfo["github-license-url"];
+        document.getElementById("repo-link").href = versionInfo["github-repo-url"];
+        document.getElementById("issues-link").href = versionInfo["github-issues-url"];
+      }
+
+      /********************************************************/
+      async function initializePage() {
+        await populateVersionInfo();
+      }
+
+      /********************************************************/
+      document.addEventListener("DOMContentLoaded", initializePage);
+    </script>
+  </body>
+</html>

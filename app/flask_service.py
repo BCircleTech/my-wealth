@@ -91,6 +91,11 @@ def ai_agent_page():
     return render_template("ai_agent.html")
 
 
+@app.get("/settings")
+def settings_page():
+    return render_template("settings.html")
+
+
 # Options
 
 
