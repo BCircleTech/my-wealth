@@ -3,6 +3,7 @@ import analytics
 import exchange_rates
 import time_services
 import ai_agent
+import app_config
 from app_config import APP_VERSION, GITHUB_REPO_URL, GITHUB_RELEASE_URL, GITHUB_LICENSE_URL, GITHUB_ISSUES_URL
 from zoneinfo import ZoneInfo
 from datetime import datetime
@@ -184,6 +185,73 @@ def api_options_ai_roles():
         success=True,
         data=ai_agent.ai_roles(),
     )
+
+
+# Settings
+
+
+@app.post("/api/options/account-currencies")
+def api_settings_account_currencies_write():
+    request_data = request.get_json()
+    account_currencies = request_data.get("account_currencies")
+    app_config.set_account_currencies(account_currencies)
+    return jsonify(success=True, data=account_currencies)
+
+
+@app.post("/api/options/reporting-currencies")
+def api_settings_reporting_currencies_write():
+    request_data = request.get_json()
+    reporting_currencies = request_data.get("reporting_currencies")
+    app_config.set_reporting_currencies(reporting_currencies)
+    return jsonify(success=True, data=reporting_currencies)
+
+
+@app.get("/api/settings/ai-agent/api-key")
+def api_settings_ai_agent_api_key_read():
+    return jsonify(
+        success=True,
+        data=app_config.AI_AGENT_CONFIG["litellm"]["api_key"],
+    )
+
+
+@app.post("/api/settings/ai-agent/api-key")
+def api_settings_ai_agent_api_key_write():
+    request_data = request.get_json()
+    api_key = request_data.get("api_key")
+    app_config.set_api_key(api_key)
+    return jsonify(success=True, data=api_key)
+
+
+@app.get("/api/settings/ai-agent/model")
+def api_settings_ai_agent_model_read():
+    return jsonify(
+        success=True,
+        data=app_config.AI_AGENT_CONFIG["litellm"]["model"],
+    )
+
+
+@app.post("/api/settings/ai-agent/model")
+def api_settings_ai_agent_model_write():
+    request_data = request.get_json()
+    model = request_data.get("model")
+    app_config.set_model(model)
+    return jsonify(success=True, data=model)
+
+
+@app.get("/api/settings/ai-agent/system-prompt")
+def api_settings_ai_agent_system_prompt_read():
+    return jsonify(
+        success=True,
+        data=app_config.AI_AGENT_CONFIG["system_prompt"],
+    )
+
+
+@app.post("/api/settings/ai-agent/system-prompt")
+def api_settings_ai_agent_system_prompt_write():
+    request_data = request.get_json()
+    system_prompt = request_data.get("system_prompt")
+    app_config.set_system_prompt(system_prompt)
+    return jsonify(success=True, data=system_prompt.strip())
 
 
 # API routes.

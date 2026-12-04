@@ -99,19 +99,92 @@
 
     <script>
       /********************************************************/
-      async function updateAccountCurrency() {}
+      async function updateAccountCurrency() {
+        const accountCurrencyInput = document.getElementById("account-currency");
+        const accountCurrencies = accountCurrencyInput.value
+          .split(",")
+          .map((currency) => currency.trim())
+          .filter((currency) => currency !== "");
+        await fetchJSONWithForm("/api/options/account-currencies", "POST", {
+          account_currencies: accountCurrencies,
+        });
+        alert("修改成功");
+        await populateAccountCurrency();
+      }
 
       /********************************************************/
-      async function updateStatisticsCurrency() {}
+      async function updateStatisticsCurrency() {
+        const reportingCurrencyInput = document.getElementById("statistics-currency");
+        const reportingCurrencies = reportingCurrencyInput.value
+          .split(",")
+          .map((currency) => currency.trim())
+          .filter((currency) => currency !== "");
+        await fetchJSONWithForm("/api/options/reporting-currencies", "POST", {
+          reporting_currencies: reportingCurrencies,
+        });
+        alert("修改成功");
+        await populateStatisticsCurrency();
+      }
 
       /********************************************************/
-      async function updateAIAgentModel() {}
+      async function updateAIAgentModel() {
+        const modelInput = document.getElementById("ai-agent-model");
+        await fetchJSONWithForm("/api/settings/ai-agent/model", "POST", {
+          model: modelInput.value,
+        });
+        alert("修改成功");
+        await populateAIAgentModel();
+      }
 
       /********************************************************/
-      async function updateAIAgentAPIKey() {}
+      async function updateAIAgentAPIKey() {
+        const apiKeyInput = document.getElementById("ai-agent-api-key");
+        await fetchJSONWithForm("/api/settings/ai-agent/api-key", "POST", {
+          api_key: apiKeyInput.value,
+        });
+        alert("修改成功");
+        await populateAIAgentAPIKey();
+      }
 
       /********************************************************/
-      async function updateAIAgentPrompt() {}
+      async function updateAIAgentPrompt() {
+        const promptInput = document.getElementById("ai-agent-prompt");
+        await fetchJSONWithForm("/api/settings/ai-agent/system-prompt", "POST", {
+          system_prompt: promptInput.value,
+        });
+        alert("修改成功");
+        await populateAIAgentPrompt();
+      }
+
+      /********************************************************/
+      async function populateAccountCurrency() {
+        const accountCurrencies = await fetchJSONWithForm("/api/options/account-currencies");
+        document.getElementById("account-currency").value = accountCurrencies.join(",");
+      }
+
+      /********************************************************/
+      async function populateStatisticsCurrency() {
+        const reportingCurrencies = await fetchJSONWithForm("/api/options/reporting-currencies");
+        document.getElementById("statistics-currency").value = reportingCurrencies.join(",");
+      }
+
+      /********************************************************/
+      async function populateAIAgentModel() {
+        const model = await fetchJSONWithForm("/api/settings/ai-agent/model");
+        document.getElementById("ai-agent-model").value = model;
+      }
+
+      /********************************************************/
+      async function populateAIAgentAPIKey() {
+        const apiKey = await fetchJSONWithForm("/api/settings/ai-agent/api-key");
+        document.getElementById("ai-agent-api-key").value = apiKey;
+      }
+
+      /********************************************************/
+      async function populateAIAgentPrompt() {
+        const systemPrompt = await fetchJSONWithForm("/api/settings/ai-agent/system-prompt");
+        document.getElementById("ai-agent-prompt").value = systemPrompt;
+      }
 
       /********************************************************/
       async function populateVersionInfo() {
@@ -124,6 +197,11 @@
 
       /********************************************************/
       async function initializePage() {
+        await populateAccountCurrency();
+        await populateStatisticsCurrency();
+        await populateAIAgentModel();
+        await populateAIAgentAPIKey();
+        await populateAIAgentPrompt();
         await populateVersionInfo();
       }
 
