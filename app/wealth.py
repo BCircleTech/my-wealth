@@ -82,11 +82,11 @@ if not CATEGORIES_FILE.exists():
     create_csv_database(CATEGORIES_FILE, CATEGORY_COLUMNS)
 
 # CSV databases
-ACCOUNTS_DB = CsvDatabase(ACCOUNTS_FILE)
-CATEGORIES_DB = CsvDatabase(CATEGORIES_FILE)
-ACCOUNT_TRANSACTIONS_DBS = {}
-for account_id in [account["id"] for account in ACCOUNTS_DB.read_multiple()["data"]]:
-    ACCOUNT_TRANSACTIONS_DBS[account_id] = CsvDatabase(ACCOUNTS_DIR / f"{account_id}.csv")
+_accounts_db = CsvDatabase(ACCOUNTS_FILE)
+_categories_db = CsvDatabase(CATEGORIES_FILE)
+_account_transactions_dbs = {}
+for account_id in [account["id"] for account in _accounts_db.read_multiple()["data"]]:
+    _account_transactions_dbs[account_id] = CsvDatabase(ACCOUNTS_DIR / f"{account_id}.csv")
 
 # API
 
@@ -94,11 +94,11 @@ for account_id in [account["id"] for account in ACCOUNTS_DB.read_multiple()["dat
 
 
 def categories_read(page_num: int | None = None) -> dict:
-    return CATEGORIES_DB.read_multiple(page_num, PAGE_SIZE)
+    return _categories_db.read_multiple(page_num, PAGE_SIZE)
 
 
 def categories_details_read(category_id: int) -> dict:
-    return CATEGORIES_DB.read(category_id)
+    return _categories_db.read(category_id)
 
 
 def _validate_category(
@@ -109,9 +109,9 @@ def _validate_category(
         return False
     if related_category_id is None:
         return True
-    if not CATEGORIES_DB.exists(related_category_id):
+    if not _categories_db.exists(related_category_id):
         return False
-    related_category = CATEGORIES_DB.read(related_category_id)
+    related_category = _categories_db.read(related_category_id)
     if statistics_group != related_category["statistics_group"]:
         return False
     if not STATISTICS_GROUPS[statistics_group]["requires_related_transaction"]:
@@ -128,7 +128,7 @@ def categories_create(category_name: str,
     if not _validate_category(amount_sign, statistics_group, related_category_id):
         return None
 
-    category_id = CATEGORIES_DB.create({
+    category_id = _categories_db.create({
         "category_name": category_name,
         "amount_sign": amount_sign,
         "statistics_group": statistics_group,
@@ -142,7 +142,7 @@ def categories_update(category_id: int,
                       category_name: str,
                       statistics_group: str,
                       related_category_id: int | None) -> int | None:
-    category = CATEGORIES_DB.read(category_id)
+    category = _categories_db.read(category_id)
     if category is None:
         return None
     if related_category_id == category_id:
@@ -151,14 +151,14 @@ def categories_update(category_id: int,
         return None
     category["category_name"] = category_name
     category["statistics_group"] = statistics_group
-    CATEGORIES_DB.update(category_id, category)
+    _categories_db.update(category_id, category)
     _set_category_relation(category_id, related_category_id)
     return category_id
 
 
 def _set_category_relation(category_id: int,
                            related_category_id: int | None) -> None:
-    category = CATEGORIES_DB.read(category_id)
+    category = _categories_db.read(category_id)
     main_previous_related_category_id = category["related_category_id"]
 
     if main_previous_related_category_id == related_category_id:
@@ -170,7 +170,7 @@ def _set_category_relation(category_id: int,
     if related_category_id is None:
         return
 
-    related_category = CATEGORIES_DB.read(related_category_id)
+    related_category = _categories_db.read(related_category_id)
     target_previous_related_category_id = related_category["related_category_id"]
     if target_previous_related_category_id is not None:
         _disconnect_category_relation(related_category_id, target_previous_related_category_id)
@@ -179,38 +179,38 @@ def _set_category_relation(category_id: int,
 
 
 def _connect_category_relation(category_id: int, related_category_id: int) -> None:
-    category = CATEGORIES_DB.read(category_id)
+    category = _categories_db.read(category_id)
     category["related_category_id"] = related_category_id
-    CATEGORIES_DB.update(category_id, category)
+    _categories_db.update(category_id, category)
 
-    related_category = CATEGORIES_DB.read(related_category_id)
+    related_category = _categories_db.read(related_category_id)
     related_category["related_category_id"] = category_id
-    CATEGORIES_DB.update(related_category_id, related_category)
+    _categories_db.update(related_category_id, related_category)
 
 
 def _disconnect_category_relation(category_id: int, related_category_id: int) -> None:
-    category = CATEGORIES_DB.read(category_id)
+    category = _categories_db.read(category_id)
     category["related_category_id"] = None
-    CATEGORIES_DB.update(category_id, category)
+    _categories_db.update(category_id, category)
 
-    related_category = CATEGORIES_DB.read(related_category_id)
+    related_category = _categories_db.read(related_category_id)
     related_category["related_category_id"] = None
-    CATEGORIES_DB.update(related_category_id, related_category)
+    _categories_db.update(related_category_id, related_category)
 
 
 def categories_move_up(category_id: int) -> int | None:
-    if not CATEGORIES_DB.move_up(category_id):
+    if not _categories_db.move_up(category_id):
         return None
 
-    for category in CATEGORIES_DB.read_multiple()["data"]:
+    for category in _categories_db.read_multiple()["data"]:
         if category["related_category_id"] == category_id:
             category["related_category_id"] = category_id - 1
         elif category["related_category_id"] == category_id - 1:
             category["related_category_id"] = category_id
-        CATEGORIES_DB.update(category["id"], category)
+        _categories_db.update(category["id"], category)
 
-    for account in ACCOUNTS_DB.read_multiple()["data"]:
-        account_transactions_db = ACCOUNT_TRANSACTIONS_DBS[account["id"]]
+    for account in _accounts_db.read_multiple()["data"]:
+        account_transactions_db = _account_transactions_dbs[account["id"]]
         account_transactions = account_transactions_db.read_multiple(
             filters={
                 "category_id": lambda value: value == category_id or value == category_id - 1
@@ -225,15 +225,15 @@ def categories_move_up(category_id: int) -> int | None:
 
 
 def accounts_read(page_num: int | None = None) -> dict:
-    accounts = ACCOUNTS_DB.read_multiple(page_num, PAGE_SIZE)
+    accounts = _accounts_db.read_multiple(page_num, PAGE_SIZE)
     for account in accounts["data"]:
-        account_transactions = ACCOUNT_TRANSACTIONS_DBS[account["id"]]
+        account_transactions = _account_transactions_dbs[account["id"]]
         account["current_balance"] = account_transactions.read(len(account_transactions))["balance_after_transaction"]
     return accounts
 
 
 def accounts_details_read(account_id: int) -> dict:
-    return ACCOUNTS_DB.read(account_id)
+    return _accounts_db.read(account_id)
 
 
 def _local_datetime_in_time_zone(
@@ -266,15 +266,15 @@ def accounts_create(account_name: str,
     if opening_datetime is None or opening_datetime > time_services.get_current_utc():
         return None
 
-    account_id = ACCOUNTS_DB.create({
+    account_id = _accounts_db.create({
         "account_name": account_name,
         "currency_code": currency_code,
         "financial_institution": financial_institution,
         "time_zone": time_zone,
     })
     create_csv_database(ACCOUNTS_DIR / f"{account_id}.csv", ACCOUNT_TRANSACTION_COLUMNS)
-    ACCOUNT_TRANSACTIONS_DBS[account_id] = CsvDatabase(ACCOUNTS_DIR / f"{account_id}.csv")
-    ACCOUNT_TRANSACTIONS_DBS[account_id].create({
+    _account_transactions_dbs[account_id] = CsvDatabase(ACCOUNTS_DIR / f"{account_id}.csv")
+    _account_transactions_dbs[account_id].create({
         "transaction_datetime": opening_datetime,
         "balance_after_transaction": opening_balance,
     })
@@ -285,18 +285,18 @@ def accounts_update(account_id: int,
                     account_name: str,
                     financial_institution: str,
                     time_zone: ZoneInfo) -> int | None:
-    account = ACCOUNTS_DB.read(account_id)
+    account = _accounts_db.read(account_id)
     if account is None:
         return None
     account["account_name"] = account_name
     account["financial_institution"] = financial_institution
     account["time_zone"] = time_zone
-    ACCOUNTS_DB.update(account_id, account)
+    _accounts_db.update(account_id, account)
     return account_id
 
 
 def accounts_move_up(account_id: int) -> int | None:
-    if not ACCOUNTS_DB.move_up(account_id):
+    if not _accounts_db.move_up(account_id):
         return None
 
     account_transactions_file = ACCOUNTS_DIR / f"{account_id}.csv"
@@ -307,10 +307,10 @@ def accounts_move_up(account_id: int) -> int | None:
     previous_account_transactions_file.replace(account_transactions_file)
     temporary_transactions_file.replace(previous_account_transactions_file)
 
-    ACCOUNT_TRANSACTIONS_DBS[account_id] = CsvDatabase(account_transactions_file)
-    ACCOUNT_TRANSACTIONS_DBS[account_id - 1] = CsvDatabase(previous_account_transactions_file)
+    _account_transactions_dbs[account_id] = CsvDatabase(account_transactions_file)
+    _account_transactions_dbs[account_id - 1] = CsvDatabase(previous_account_transactions_file)
 
-    for account_transactions_db in ACCOUNT_TRANSACTIONS_DBS.values():
+    for account_transactions_db in _account_transactions_dbs.values():
         transactions = account_transactions_db.read_multiple()["data"]
         for transaction in transactions:
             if transaction["related_account_id"] == account_id:
@@ -328,9 +328,9 @@ def accounts_move_up(account_id: int) -> int | None:
 def accounts_transactions_read(account_id: int,
                                page_num: int | None = None,
                                reverse: bool = False) -> dict | None:
-    if not ACCOUNTS_DB.exists(account_id):
+    if not _accounts_db.exists(account_id):
         return None
-    account_transactions = ACCOUNT_TRANSACTIONS_DBS[account_id].read_multiple(
+    account_transactions = _account_transactions_dbs[account_id].read_multiple(
         page_num, PAGE_SIZE, reverse=reverse
     )
     account_transactions["account_id"] = account_id
@@ -338,7 +338,7 @@ def accounts_transactions_read(account_id: int,
 
 
 def _update_account_transaction_balance(account_id: int) -> None:
-    account_transactions = ACCOUNT_TRANSACTIONS_DBS[account_id].read_multiple()["data"]
+    account_transactions = _account_transactions_dbs[account_id].read_multiple()["data"]
     balance = None
     for account_transaction in account_transactions:
         if account_transaction["id"] == 1:
@@ -346,11 +346,11 @@ def _update_account_transaction_balance(account_id: int) -> None:
         else:
             balance += account_transaction["transaction_amount"]
             account_transaction["balance_after_transaction"] = balance
-            ACCOUNT_TRANSACTIONS_DBS[account_id].update(account_transaction["id"], account_transaction)
+            _account_transactions_dbs[account_id].update(account_transaction["id"], account_transaction)
 
 
 def _shift_related_transaction_ids(account_id: int, first_transaction_id: int, shift: int) -> None:
-    for account_transactions_db in ACCOUNT_TRANSACTIONS_DBS.values():
+    for account_transactions_db in _account_transactions_dbs.values():
         transactions = account_transactions_db.read_multiple(
             filters={"related_account_id": lambda value: value == account_id}
         )["data"]
@@ -363,24 +363,24 @@ def _shift_related_transaction_ids(account_id: int, first_transaction_id: int, s
 
 def accounts_transactions_delete(account_id: int,
                                  transaction_id: int) -> bool:
-    if not ACCOUNTS_DB.exists(account_id):
+    if not _accounts_db.exists(account_id):
         return None
     if transaction_id == 1:
         return None
-    transaction = ACCOUNT_TRANSACTIONS_DBS[account_id].read(transaction_id)
+    transaction = _account_transactions_dbs[account_id].read(transaction_id)
     if transaction is None:
         return None
 
     related_account_id = transaction["related_account_id"]
     related_transaction_id = transaction["related_transaction_id"]
 
-    if not ACCOUNT_TRANSACTIONS_DBS[account_id].delete(transaction_id):
+    if not _account_transactions_dbs[account_id].delete(transaction_id):
         return None
     _shift_related_transaction_ids(account_id, transaction_id + 1, -1)
     _update_account_transaction_balance(account_id)
 
     if related_account_id is not None and related_transaction_id is not None:
-        ACCOUNT_TRANSACTIONS_DBS[related_account_id].delete(related_transaction_id)
+        _account_transactions_dbs[related_account_id].delete(related_transaction_id)
         _shift_related_transaction_ids(related_account_id, related_transaction_id + 1, -1)
         _update_account_transaction_balance(related_account_id)
 
@@ -397,13 +397,13 @@ def _validate_transaction(
         category_id: int | None) -> bool:
     if account_id is None or amount is None or category_id is None:
         return False
-    if not ACCOUNTS_DB.exists(account_id) or not CATEGORIES_DB.exists(category_id):
+    if not _accounts_db.exists(account_id) or not _categories_db.exists(category_id):
         return False
     if amount <= Decimal("0"):
         return False
     if transaction_datetime.tzinfo is None or transaction_datetime.utcoffset() is None:
         return False
-    opening_datetime = ACCOUNT_TRANSACTIONS_DBS[account_id].read(1)["transaction_datetime"]
+    opening_datetime = _account_transactions_dbs[account_id].read(1)["transaction_datetime"]
     if transaction_datetime <= opening_datetime:
         return False
     return True
@@ -419,8 +419,8 @@ def _validate_related_transaction(
     if main_account_id == related_account_id:
         return False
 
-    main_category = CATEGORIES_DB.read(main_category_id)
-    related_category = CATEGORIES_DB.read(related_category_id)
+    main_category = _categories_db.read(main_category_id)
+    related_category = _categories_db.read(related_category_id)
     main_statistics_group = main_category["statistics_group"]
     related_statistics_group = related_category["statistics_group"]
     if main_statistics_group != related_statistics_group:
@@ -438,8 +438,8 @@ def _validate_related_transaction(
             return False
 
     statistics_group = STATISTICS_GROUPS[main_statistics_group]
-    main_currency = ACCOUNTS_DB.read(main_account_id)["currency_code"]
-    related_currency = ACCOUNTS_DB.read(related_account_id)["currency_code"]
+    main_currency = _accounts_db.read(main_account_id)["currency_code"]
+    related_currency = _accounts_db.read(related_account_id)["currency_code"]
     if statistics_group["requires_related_currency"]:
         if main_currency == related_currency:
             return False
@@ -455,10 +455,10 @@ def _create_account_transaction(
         account_id: int,
         amount: Decimal,
         category_id: int) -> int:
-    category = CATEGORIES_DB.read(category_id)
+    category = _categories_db.read(category_id)
     categorized_amount = amount if category["amount_sign"] == AMOUNT_SIGN_POSITIVE else -amount
 
-    account_transactions_db = ACCOUNT_TRANSACTIONS_DBS[account_id]
+    account_transactions_db = _account_transactions_dbs[account_id]
     insert_id = None
     for account_transaction in account_transactions_db.read_multiple()["data"]:
         if account_transaction["transaction_datetime"] > transaction_datetime:
@@ -491,11 +491,11 @@ def accounts_transactions_create(
     main_transaction_id = None
     related_transaction_id = None
 
-    if not ACCOUNTS_DB.exists(main_account_id):
+    if not _accounts_db.exists(main_account_id):
         return None
     transaction_datetime = _local_datetime_in_time_zone(
         transaction_datetime,
-        ACCOUNTS_DB.read(main_account_id)["time_zone"],
+        _accounts_db.read(main_account_id)["time_zone"],
         transaction_datetime_fold,
     )
     if transaction_datetime is None or transaction_datetime > time_services.get_current_utc():
@@ -507,7 +507,7 @@ def accounts_transactions_create(
                                  main_category_id):
         return None
 
-    main_category = CATEGORIES_DB.read(main_category_id)
+    main_category = _categories_db.read(main_category_id)
     requires_related_transaction = STATISTICS_GROUPS[main_category["statistics_group"]]["requires_related_transaction"]
     if requires_related_transaction:
         if not _validate_transaction(transaction_datetime,
@@ -532,14 +532,14 @@ def accounts_transactions_create(
                                                              related_account_id,
                                                              related_amount,
                                                              related_category_id)
-        main_transaction = ACCOUNT_TRANSACTIONS_DBS[main_account_id].read(main_transaction_id)
-        related_transaction = ACCOUNT_TRANSACTIONS_DBS[related_account_id].read(related_transaction_id)
+        main_transaction = _account_transactions_dbs[main_account_id].read(main_transaction_id)
+        related_transaction = _account_transactions_dbs[related_account_id].read(related_transaction_id)
         main_transaction["related_account_id"] = related_account_id
         main_transaction["related_transaction_id"] = related_transaction_id
         related_transaction["related_account_id"] = main_account_id
         related_transaction["related_transaction_id"] = main_transaction_id
-        ACCOUNT_TRANSACTIONS_DBS[main_account_id].update(main_transaction_id, main_transaction)
-        ACCOUNT_TRANSACTIONS_DBS[related_account_id].update(related_transaction_id, related_transaction)
+        _account_transactions_dbs[main_account_id].update(main_transaction_id, main_transaction)
+        _account_transactions_dbs[related_account_id].update(related_transaction_id, related_transaction)
     else:
         main_transaction_id = _create_account_transaction(transaction_datetime,
                                                           main_account_id,
@@ -562,14 +562,14 @@ def accounts_transactions_create(
 
 def accounts_transactions_read_all(page_num: int | None = None) -> dict:
     all_account_transactions = []
-    for account_id in ACCOUNT_TRANSACTIONS_DBS:
+    for account_id in _account_transactions_dbs:
         all_account_transactions.extend([
             {
                 **{k: v for k, v in transaction.items() if k != "id"},
                 "account_id": account_id,
                 "transaction_id": transaction["id"]
             }
-            for transaction in ACCOUNT_TRANSACTIONS_DBS[account_id].read_multiple()["data"]
+            for transaction in _account_transactions_dbs[account_id].read_multiple()["data"]
             if transaction["id"] != 1
         ])
 

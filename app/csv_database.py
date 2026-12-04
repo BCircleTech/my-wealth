@@ -16,7 +16,7 @@ def _synchronized(method):
     return wrapper
 
 
-_CREATE_DATABASE_LOCK = Lock()
+_create_database_lock = Lock()
 
 FIELD_TYPES = {
     'int': {
@@ -66,7 +66,7 @@ FIELD_TYPES = {
 
 
 def create_csv_database(path: Path, headers: tuple[str, ...]) -> bool:
-    with _CREATE_DATABASE_LOCK:
+    with _create_database_lock:
         headers_with_record_id = ['id-int']
         field_names = ['id']
         for column_definition in headers:
