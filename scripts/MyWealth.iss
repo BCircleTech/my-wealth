@@ -43,8 +43,8 @@ Source: "dist\MyWealth.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "VERSION"; DestDir: "{app}"; Flags: ignoreversion
 Source: "LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "app\static\favicon.png"; DestDir: "{app}\static"; Flags: ignoreversion
-Source: "app\data\config.json"; DestDir: "{app}\data"; Flags: onlyifdoesntexist uninsneveruninstall
-Source: "app\data\ai_agent.json"; DestDir: "{app}\data"; Flags: onlyifdoesntexist uninsneveruninstall
+Source: "app\data\config.default.json"; DestDir: "{app}\data"; Flags: ignoreversion uninsneveruninstall
+Source: "app\data\ai_agent.default.json"; DestDir: "{app}\data"; Flags: ignoreversion uninsneveruninstall
 Source: "VERSION"; DestDir: "{app}\data"; Flags: onlyifdoesntexist uninsneveruninstall
 
 [Dirs]
