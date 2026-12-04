@@ -9,6 +9,8 @@ import ai_conversation
 _agent_task_queue = queue.Queue()
 _agent_lock = threading.Lock()
 _agent_thread = None
+_agent_event_subscribers = set()
+_agent_event_subscribers_lock = threading.Lock()
 
 
 _AI_API_KEY = APP_CONFIG["litellm"].get("api_key")
@@ -49,6 +51,12 @@ def _agent_worker():
             if messages is None:
                 raise RuntimeError("对话不存在")
 
+            _publish_event({
+                "role": ai_conversation.CONVERSATION_ROLE_USER,
+                "conversation_id": conversation_id,
+                "content": conversation_task["content"],
+            })
+
             response = completion(
                 api_key=_AI_API_KEY,
                 model=_AI_MODEL,
@@ -67,6 +75,12 @@ def _agent_worker():
                 conversation_id,
                 best_message.content)
 
+            _publish_event({
+                "role": ai_conversation.CONVERSATION_ROLE_ASSISTANT,
+                "conversation_id": conversation_id,
+                "content": best_message.content,
+            })
+
         except Exception as error:
             print(f"AI Agent 执行异常: {error}")
 
@@ -74,6 +88,26 @@ def _agent_worker():
             _agent_task_queue.task_done()
 
     print("AI Agent 线程已停止...")
+
+
+def _publish_event(event):
+    with _agent_event_subscribers_lock:
+        subscribers = tuple(_agent_event_subscribers)
+
+    for event_queue in subscribers:
+        event_queue.put(event)
+
+
+def subscribe_to_events():
+    event_queue = queue.Queue()
+    with _agent_event_subscribers_lock:
+        _agent_event_subscribers.add(event_queue)
+    return event_queue
+
+
+def unsubscribe_from_events(event_queue):
+    with _agent_event_subscribers_lock:
+        _agent_event_subscribers.discard(event_queue)
 
 
 def submit_message(conversation_id, content):

@@ -7,9 +7,11 @@ from app_config import APP_VERSION, GITHUB_REPO_URL, GITHUB_RELEASE_URL, GITHUB_
 from zoneinfo import ZoneInfo
 from datetime import datetime
 from decimal import Decimal
-from flask import Flask, jsonify, request, render_template
+from flask import Flask, jsonify, request, render_template, Response
 from flask.json.provider import DefaultJSONProvider
 from threading import Lock
+import json
+from queue import Empty
 
 
 class CustomJSONProvider(DefaultJSONProvider):
@@ -544,6 +546,41 @@ def api_ai_agent_read_conversation_history():
     return jsonify(
         success=True,
         data=conversation_lines,
+    )
+
+
+@app.get("/api/ai-agent/conversations/event")
+def api_ai_agent_conversations_event():
+    def generate():
+        event_queue = ai_agent.subscribe_to_events()
+        print(f"AI事件已订阅{event_queue}")
+        try:
+            yield ": connected\n\n"
+
+            while True:
+                try:
+                    event = event_queue.get(timeout=15)
+
+                    event_data = json.dumps(
+                        event,
+                        ensure_ascii=False,
+                    )
+
+                    yield f"data: {event_data}\n\n"
+
+                except Empty:
+                    yield ": keep-alive\n\n"
+        finally:
+            print(f"AI事件已退订{event_queue}")
+            ai_agent.unsubscribe_from_events(event_queue)
+
+    return Response(
+        generate(),
+        mimetype="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+        }
     )
 
 

@@ -22,16 +22,14 @@
       <textarea id="chat-history" class="chat-field-width chat-field-history-height" readonly></textarea>
     </div>
 
-    <form id="conversation-form">
-      <div class="margin-bottom-1rem text-align-center">
-        <textarea id="conversation-content" class="chat-field-width chat-field-task-height"></textarea>
-      </div>
+    <div class="margin-bottom-1rem text-align-center">
+      <textarea id="conversation-content" class="chat-field-width chat-field-task-height"></textarea>
+    </div>
 
-      <div class="margin-bottom-1rem text-align-center">
-        <select id="conversation-id"></select>
-        <button type="button" onclick="submitConversationMessage()">提交</button>
-      </div>
-    </form>
+    <div class="margin-bottom-1rem text-align-center">
+      <select id="conversation-id"></select>
+      <button type="button" onclick="submitConversationMessage()">提交</button>
+    </div>
 
     <div class="margin-bottom-1rem margin-top-2rem">
       <footer>
@@ -56,15 +54,11 @@
     <script>
       /********************************************************/
       async function submitConversationMessage() {
-        await fetchJSONWithForm(
-          "/api/ai-agent/conversations/submit-message",
-          "POST",
-          {
-            conversation_id: document.getElementById("conversation-id").value === "" ? null : Number(document.getElementById("conversation-id").value),
-            content: document.getElementById("conversation-content").value.trim(),
-          },
-          "conversation-form",
-        );
+        await fetchJSONWithForm("/api/ai-agent/conversations/submit-message", "POST", {
+          conversation_id: document.getElementById("conversation-id").value === "" ? null : Number(document.getElementById("conversation-id").value),
+          content: document.getElementById("conversation-content").value.trim(),
+        });
+        await populateConversationSelect();
       }
 
       /********************************************************/
@@ -89,8 +83,23 @@
 
         chatHistory.value = conversationLines
           .filter((line) => line.role === "user" || line.role === "assistant")
-          .map((line) => `${line.role === "assistant" ? "[AI]" : "[我]"}:${line.content}`)
+          .map((line) => `${line.role === "assistant" ? "[AI]" : "[我]"}: ${line.content}`)
           .join("\n\n");
+      }
+
+      /********************************************************/
+      function handleConversationEvent(event) {
+        const message = JSON.parse(event.data);
+        const conversationSelect = document.getElementById("conversation-id");
+        const conversationId = String(message.conversation_id);
+
+        conversationSelect.value = conversationId;
+
+        const speaker = message.role === "assistant" ? "[AI]" : "[我]";
+        const chatHistory = document.getElementById("chat-history");
+        const formattedMessage = `${speaker}: ${message.content}`;
+        chatHistory.value = chatHistory.value === "" ? formattedMessage : `${chatHistory.value}\n\n${formattedMessage}`;
+        chatHistory.scrollTop = chatHistory.scrollHeight;
       }
 
       /********************************************************/
@@ -108,6 +117,9 @@
         await populateConversationSelect();
 
         syncElementValue("conversation-id", "change", populateConversationHistory);
+
+        const conversationEventSource = new EventSource("/api/ai-agent/conversations/event");
+        conversationEventSource.addEventListener("message", handleConversationEvent);
       }
 
       /********************************************************/

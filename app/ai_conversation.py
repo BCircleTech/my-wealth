@@ -56,7 +56,8 @@ def read_conversation_list():
 def read_conversation_history(conversation_id: int):
     if not CONVERSATIONS_DB.exists(conversation_id):
         return None
-    return CONVERSATION_LINES_DBS[conversation_id].read_multiple()["data"]
+    filters = {"role": lambda v: v == CONVERSATION_ROLE_USER or v == CONVERSATION_ROLE_ASSISTANT}
+    return CONVERSATION_LINES_DBS[conversation_id].read_multiple(filters=filters)["data"]
 
 
 def add_message(
