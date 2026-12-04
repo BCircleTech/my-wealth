@@ -12,12 +12,17 @@ _agent_thread = None
 _agent_event_subscribers = set()
 _agent_event_subscribers_lock = threading.Lock()
 
-
+# Read config
 _AI_API_KEY = APP_CONFIG["litellm"].get("api_key")
 _AI_MODEL = APP_CONFIG["litellm"].get("model")
 _AI_TIMEOUT = APP_CONFIG["litellm"].get("timeout")
 
 _AI_SYSTEM_PROMPT = AI_AGENT_CONFIG["system_prompt"]
+_AI_ROLES = AI_AGENT_CONFIG["roles"]
+
+
+def ai_roles() -> dict:
+    return _AI_ROLES
 
 
 def _agent_worker():
@@ -29,6 +34,7 @@ def _agent_worker():
         try:
             if conversation_task is None:
                 break
+            conversation_id = None
 
             # AI Agent main loop.
             print("收到任务")
@@ -82,6 +88,12 @@ def _agent_worker():
             })
 
         except Exception as error:
+            if conversation_id is not None:
+                _publish_event({
+                    "role": "agent",
+                    "conversation_id": conversation_id,
+                    "content": f"错误: {error}",
+                })
             print(f"AI Agent 执行异常: {error}")
 
         finally:

@@ -26,22 +26,22 @@ if not CONVERSATIONS_FILE.exists():
     create_csv_database(CONVERSATIONS_FILE, CONVERSATION_COLUMNS)
 
 
-CONVERSATIONS_DB = CsvDatabase(CONVERSATIONS_FILE)
-CONVERSATION_LINES_DBS = {}
-for conversation_id in [conversation["id"] for conversation in CONVERSATIONS_DB.read_multiple()["data"]]:
-    CONVERSATION_LINES_DBS[conversation_id] = CsvDatabase(CONVERSATIONS_DIR / f"{conversation_id}.csv")
+_conversations_db = CsvDatabase(CONVERSATIONS_FILE)
+_conversation_lines_dbs = {}
+for conversation_id in [conversation["id"] for conversation in _conversations_db.read_multiple()["data"]]:
+    _conversation_lines_dbs[conversation_id] = CsvDatabase(CONVERSATIONS_DIR / f"{conversation_id}.csv")
 
 
 def create_conversation(system_prompt: str) -> int:
     # 创建新对话，返回对话 ID
 
-    conversation_id = CONVERSATIONS_DB.create({
+    conversation_id = _conversations_db.create({
         "title": "",
         "datetime": time_services.get_current_utc()
     })
     create_csv_database(CONVERSATIONS_DIR / f"{conversation_id}.csv", CONVERSATION_LINE_COLUMNS)
-    CONVERSATION_LINES_DBS[conversation_id] = CsvDatabase(CONVERSATIONS_DIR / f"{conversation_id}.csv")
-    CONVERSATION_LINES_DBS[conversation_id].create({
+    _conversation_lines_dbs[conversation_id] = CsvDatabase(CONVERSATIONS_DIR / f"{conversation_id}.csv")
+    _conversation_lines_dbs[conversation_id].create({
         "role": "system",
         "content": system_prompt,
     })
@@ -50,14 +50,14 @@ def create_conversation(system_prompt: str) -> int:
 
 
 def read_conversation_list():
-    return CONVERSATIONS_DB.read_multiple()["data"]
+    return _conversations_db.read_multiple()["data"]
 
 
 def read_conversation_history(conversation_id: int):
-    if not CONVERSATIONS_DB.exists(conversation_id):
+    if not _conversations_db.exists(conversation_id):
         return None
     filters = {"role": lambda v: v == CONVERSATION_ROLE_USER or v == CONVERSATION_ROLE_ASSISTANT}
-    return CONVERSATION_LINES_DBS[conversation_id].read_multiple(filters=filters)["data"]
+    return _conversation_lines_dbs[conversation_id].read_multiple(filters=filters)["data"]
 
 
 def add_message(
@@ -66,15 +66,15 @@ def add_message(
     content: str,
 ) -> list[dict[str, str]] | None:
 
-    if not CONVERSATIONS_DB.exists(conversation_id):
+    if not _conversations_db.exists(conversation_id):
         return None
 
-    CONVERSATION_LINES_DBS[conversation_id].create({
+    _conversation_lines_dbs[conversation_id].create({
         "role": role,
         "content": content,
     })
 
-    conversation_lines = CONVERSATION_LINES_DBS[conversation_id].read_multiple()["data"]
+    conversation_lines = _conversation_lines_dbs[conversation_id].read_multiple()["data"]
 
     messages = [
         {

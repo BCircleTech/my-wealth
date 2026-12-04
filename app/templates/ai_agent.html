@@ -52,6 +52,8 @@
     </div>
 
     <script>
+      let aiRoles;
+
       /********************************************************/
       async function submitConversationMessage() {
         await fetchJSONWithForm("/api/ai-agent/conversations/submit-message", "POST", {
@@ -59,14 +61,7 @@
           content: document.getElementById("conversation-content").value.trim(),
         });
 
-        const conversationSelect = document.getElementById("conversation-id");
-        const conversationId = conversationSelect.value;
         document.getElementById("conversation-content").value = "";
-        await populateConversationSelect();
-
-        if (Array.from(conversationSelect.options).some((option) => option.value === conversationId)) {
-          conversationSelect.value = conversationId;
-        }
       }
 
       /********************************************************/
@@ -91,21 +86,24 @@
 
         chatHistory.value = conversationLines
           .filter((line) => line.role === "user" || line.role === "assistant")
-          .map((line) => `${line.role === "assistant" ? "[AI]" : "[我]"}: ${line.content}`)
+          .map((line) => `[${aiRoles[line.role]}]: ${line.content}`)
           .join("\n\n");
       }
 
       /********************************************************/
-      function handleConversationEvent(event) {
+      async function handleConversationEvent(event) {
         const message = JSON.parse(event.data);
         const conversationSelect = document.getElementById("conversation-id");
         const conversationId = String(message.conversation_id);
 
+        if (!Array.from(conversationSelect.options).some((option) => option.value === conversationId)) {
+          await populateConversationSelect();
+        }
+
         conversationSelect.value = conversationId;
 
-        const speaker = message.role === "assistant" ? "[AI]" : "[我]";
         const chatHistory = document.getElementById("chat-history");
-        const formattedMessage = `${speaker}: ${message.content}`;
+        const formattedMessage = `[${aiRoles[message.role]}]: ${message.content}`;
         chatHistory.value = chatHistory.value === "" ? formattedMessage : `${chatHistory.value}\n\n${formattedMessage}`;
         chatHistory.scrollTop = chatHistory.scrollHeight;
       }
@@ -121,6 +119,8 @@
 
       /********************************************************/
       async function initializePage() {
+        aiRoles = await fetchJSONWithForm("/api/options/ai-roles");
+
         await populateVersionInfo();
         await populateConversationSelect();
 

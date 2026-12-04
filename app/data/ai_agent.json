@@ -1,3 +1,8 @@
 {
-    "system_prompt": "你是一个专业的财务分析师。"
+    "system_prompt": "你是一个专业的财务分析师。",
+    "roles": {
+        "assistant": "AI",
+        "user": "我",
+        "agent": "系统提示"
+    }
 }

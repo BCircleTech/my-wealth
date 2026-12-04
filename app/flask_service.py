@@ -31,19 +31,19 @@ class CustomJSONProvider(DefaultJSONProvider):
 
 app = Flask(__name__)
 app.json = CustomJSONProvider(app)
-API_REQUEST_LOCK = Lock()
+_api_request_lock = Lock()
 
 
 @app.before_request
 def lock_api_request():
     if request.path.startswith("/api/"):
-        API_REQUEST_LOCK.acquire()
+        _api_request_lock.acquire()
 
 
 @app.teardown_request
 def unlock_api_request(error=None):
     if request.path.startswith("/api/"):
-        API_REQUEST_LOCK.release()
+        _api_request_lock.release()
 
 
 # Web
@@ -163,6 +163,14 @@ def api_options_exchange_rate():
     return jsonify(
         success=True,
         data=exchange_rates.get_exchange_rate(source_currency, target_currency)
+    )
+
+
+@app.get("/api/options/ai-roles")
+def api_options_ai_roles():
+    return jsonify(
+        success=True,
+        data=ai_agent.ai_roles(),
     )
 
 
