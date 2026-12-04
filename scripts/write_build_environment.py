@@ -15,6 +15,7 @@ DEPENDENCIES = (
     ("Waitress", "Waitress"),
     ("Pillow", "Pillow"),
     ("tzdata", "tzdata"),
+    ("LiteLLM", "litellm"),
 )
 
 
