@@ -28,7 +28,7 @@
 
     <div class="margin-bottom-1rem text-align-center">
       <select id="conversation-id"></select>
-      <button type="button" onclick="submitConversationMessage()">提交</button>
+      <button id="submit-message" type="button" onclick="submitConversationMessage()">提交</button>
     </div>
 
     <div class="margin-bottom-1rem margin-top-2rem">
@@ -58,7 +58,15 @@
           conversation_id: document.getElementById("conversation-id").value === "" ? null : Number(document.getElementById("conversation-id").value),
           content: document.getElementById("conversation-content").value.trim(),
         });
+
+        const conversationSelect = document.getElementById("conversation-id");
+        const conversationId = conversationSelect.value;
+        document.getElementById("conversation-content").value = "";
         await populateConversationSelect();
+
+        if (Array.from(conversationSelect.options).some((option) => option.value === conversationId)) {
+          conversationSelect.value = conversationId;
+        }
       }
 
       /********************************************************/
@@ -117,6 +125,7 @@
         await populateConversationSelect();
 
         syncElementValue("conversation-id", "change", populateConversationHistory);
+        bindEnterKeyToClick("conversation-content", "submit-message");
 
         const conversationEventSource = new EventSource("/api/ai-agent/conversations/event");
         conversationEventSource.addEventListener("message", handleConversationEvent);

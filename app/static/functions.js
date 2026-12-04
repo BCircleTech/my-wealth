@@ -63,6 +63,28 @@ function syncElementValue(elementId, eventName, callback) {
 }
 
 /**
+ * 按下指定元素上的回车键时，触发另一个元素的 click 事件。
+ */
+function bindEnterKeyToClick(sourceElementId, targetElementId) {
+  const sourceElement = document.getElementById(sourceElementId);
+  if (!sourceElement || typeof sourceElement.addEventListener !== "function") {
+    throw new Error(`Event target "${sourceElementId}" not found.`);
+  }
+
+  const targetElement = document.getElementById(targetElementId);
+  if (!targetElement || typeof targetElement.click !== "function") {
+    throw new Error(`Clickable target "${targetElementId}" not found.`);
+  }
+
+  sourceElement.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.altKey && !event.ctrlKey && !event.shiftKey) {
+      event.preventDefault();
+      targetElement.click();
+    }
+  });
+}
+
+/**
  * 请求 JSON 数据，并在指定时验证、重置表单。
  */
 async function fetchJSONWithForm(uri, method = "GET", data = null, formId = null) {
