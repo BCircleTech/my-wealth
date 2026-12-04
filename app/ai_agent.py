@@ -1,6 +1,5 @@
-
-import threading
 import queue
+import threading
 from litellm import completion
 from app_config import APP_CONFIG, AI_AGENT_CONFIG
 import ai_conversation
@@ -70,21 +69,21 @@ def _agent_worker():
                 timeout=_AI_TIMEOUT
             )
 
-            best_message = response.choices[0].message
+            assistant_message = response.choices[0].message
 
-            if best_message.role != "assistant" or best_message.content is None:
+            if assistant_message.role != "assistant" or assistant_message.content is None:
                 raise RuntimeError("返回数据不正常")
 
             # 接收AI调用结果
             ai_conversation.add_message(
                 ai_conversation.CONVERSATION_ROLE_ASSISTANT,
                 conversation_id,
-                best_message.content)
+                assistant_message.content)
 
             _publish_event({
                 "role": ai_conversation.CONVERSATION_ROLE_ASSISTANT,
                 "conversation_id": conversation_id,
-                "content": best_message.content,
+                "content": assistant_message.content,
             })
 
         except Exception as error:

@@ -34,15 +34,22 @@ app.json = CustomJSONProvider(app)
 _api_request_lock = Lock()
 
 
+def _requires_api_request_lock():
+    return (
+        request.path.startswith("/api/")
+        and request.path != "/api/ai-agent/conversations/event"
+    )
+
+
 @app.before_request
 def lock_api_request():
-    if request.path.startswith("/api/"):
+    if _requires_api_request_lock():
         _api_request_lock.acquire()
 
 
 @app.teardown_request
 def unlock_api_request(error=None):
-    if request.path.startswith("/api/"):
+    if _requires_api_request_lock():
         _api_request_lock.release()
 
 
