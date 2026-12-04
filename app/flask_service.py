@@ -528,10 +528,14 @@ def api_analytics_total_assets_statistics_in_reporting_currency_and_period():
 @app.post("/api/ai-agent/conversations/submit-message")
 def api_ai_agent_submit_message():
     request_data = request.get_json()
-    ai_agent.submit_message(
+    success = ai_agent.submit_message(
         conversation_id=request_data.get("conversation_id"),
         content=request_data.get("content")
     )
+    if not success:
+        return jsonify(
+            success=False,
+        )
 
     return jsonify(
         success=True,

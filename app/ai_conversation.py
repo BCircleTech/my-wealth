@@ -1,11 +1,14 @@
 from csv_database import create_csv_database, CsvDatabase
-from app_config import DATA_DIR
+from app_config import DATA_DIR, AI_AGENT_CONFIG
 import time_services
 
 # Path
 CONVERSATIONS_DIR = DATA_DIR / "conversations"
 CONVERSATIONS_FILE = DATA_DIR / "conversations.csv"
 
+
+# Read config
+_CONVERSATION_TITLE_LENGTH = AI_AGENT_CONFIG["conversation_title_length"]
 
 # CSV headers
 CONVERSATION_COLUMNS = (
@@ -32,11 +35,25 @@ for conversation_id in [conversation["id"] for conversation in _conversations_db
     _conversation_lines_dbs[conversation_id] = CsvDatabase(CONVERSATIONS_DIR / f"{conversation_id}.csv")
 
 
-def create_conversation(system_prompt: str) -> int:
+def _conversation_title(first_message: str) -> str:
+    title = next(
+        (line.strip() for line in first_message.splitlines() if line.strip()),
+        "",
+    )
+    title_length = max(0, _CONVERSATION_TITLE_LENGTH)
+
+    if len(title) <= title_length:
+        return title
+    if title_length <= 3:
+        return title[:title_length]
+    return f"{title[:title_length - 3]}..."
+
+
+def create_conversation(system_prompt: str, first_message: str) -> int:
     # 创建新对话，返回对话 ID
 
     conversation_id = _conversations_db.create({
-        "title": "",
+        "title": _conversation_title(first_message),
         "datetime": time_services.get_current_utc()
     })
     create_csv_database(CONVERSATIONS_DIR / f"{conversation_id}.csv", CONVERSATION_LINE_COLUMNS)

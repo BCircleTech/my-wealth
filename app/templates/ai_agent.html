@@ -56,9 +56,14 @@
 
       /********************************************************/
       async function submitConversationMessage() {
+        const content = document.getElementById("conversation-content").value.trim();
+        if (content === "") {
+          return;
+        }
+
         await fetchJSONWithForm("/api/ai-agent/conversations/submit-message", "POST", {
           conversation_id: document.getElementById("conversation-id").value === "" ? null : Number(document.getElementById("conversation-id").value),
-          content: document.getElementById("conversation-content").value.trim(),
+          content,
         });
 
         document.getElementById("conversation-content").value = "";

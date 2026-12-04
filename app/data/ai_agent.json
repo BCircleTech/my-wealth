@@ -4,5 +4,6 @@
         "assistant": "AI",
         "user": "我",
         "agent": "系统提示"
-    }
+    },
+    "conversation_title_length": 10
 }

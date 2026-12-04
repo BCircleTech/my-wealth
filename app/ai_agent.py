@@ -20,8 +20,48 @@ _AI_SYSTEM_PROMPT = AI_AGENT_CONFIG["system_prompt"]
 _AI_ROLES = AI_AGENT_CONFIG["roles"]
 
 
-def ai_roles() -> dict:
+def ai_roles() -> dict[str, str]:
     return _AI_ROLES
+
+
+def _process_conversation_task(conversation_id: int, content: str) -> None:
+    messages = ai_conversation.add_message(
+        ai_conversation.CONVERSATION_ROLE_USER,
+        conversation_id,
+        content,
+    )
+    if messages is None:
+        raise RuntimeError("对话不存在")
+
+    _publish_event({
+        "role": ai_conversation.CONVERSATION_ROLE_USER,
+        "conversation_id": conversation_id,
+        "content": content,
+    })
+
+    response = completion(
+        api_key=_AI_API_KEY,
+        model=_AI_MODEL,
+        messages=messages,
+        timeout=_AI_TIMEOUT
+    )
+
+    assistant_message = response.choices[0].message
+
+    if assistant_message.role != "assistant" or assistant_message.content is None:
+        raise RuntimeError("返回数据不正常")
+
+    # 接收AI调用结果
+    ai_conversation.add_message(
+        ai_conversation.CONVERSATION_ROLE_ASSISTANT,
+        conversation_id,
+        assistant_message.content)
+
+    _publish_event({
+        "role": ai_conversation.CONVERSATION_ROLE_ASSISTANT,
+        "conversation_id": conversation_id,
+        "content": assistant_message.content,
+    })
 
 
 def _agent_worker():
@@ -29,11 +69,14 @@ def _agent_worker():
 
     while True:
         conversation_task = _agent_task_queue.get()
+        conversation_id = None
 
         try:
             if conversation_task is None:
                 break
-            conversation_id = None
+            if (conversation_task["content"] is None or
+                    conversation_task["content"] == ""):
+                continue
 
             # AI Agent main loop.
             print("收到任务")
@@ -43,48 +86,17 @@ def _agent_worker():
                 raise RuntimeError("未正确配置AI模型")
 
             conversation_id = (
-                ai_conversation.create_conversation(_AI_SYSTEM_PROMPT)
+                ai_conversation.create_conversation(_AI_SYSTEM_PROMPT,
+                                                    conversation_task["content"])
                 if conversation_task["conversation_id"] is None
                 else conversation_task["conversation_id"]
             )
+            conversation_task["conversation_id"] = conversation_id
 
-            messages = ai_conversation.add_message(
-                ai_conversation.CONVERSATION_ROLE_USER,
+            _process_conversation_task(
                 conversation_id,
                 conversation_task["content"],
             )
-            if messages is None:
-                raise RuntimeError("对话不存在")
-
-            _publish_event({
-                "role": ai_conversation.CONVERSATION_ROLE_USER,
-                "conversation_id": conversation_id,
-                "content": conversation_task["content"],
-            })
-
-            response = completion(
-                api_key=_AI_API_KEY,
-                model=_AI_MODEL,
-                messages=messages,
-                timeout=_AI_TIMEOUT
-            )
-
-            assistant_message = response.choices[0].message
-
-            if assistant_message.role != "assistant" or assistant_message.content is None:
-                raise RuntimeError("返回数据不正常")
-
-            # 接收AI调用结果
-            ai_conversation.add_message(
-                ai_conversation.CONVERSATION_ROLE_ASSISTANT,
-                conversation_id,
-                assistant_message.content)
-
-            _publish_event({
-                "role": ai_conversation.CONVERSATION_ROLE_ASSISTANT,
-                "conversation_id": conversation_id,
-                "content": assistant_message.content,
-            })
 
         except Exception as error:
             if conversation_id is not None:
@@ -121,8 +133,16 @@ def unsubscribe_from_events(event_queue):
         _agent_event_subscribers.discard(event_queue)
 
 
-def submit_message(conversation_id, content):
+def submit_message(conversation_id: int | None, content: str) -> bool:
+    if not isinstance(content, str):
+        return False
+
+    content = content.strip()
+    if not content:
+        return False
+
     _agent_task_queue.put({"conversation_id": conversation_id, "content": content})
+    return True
 
 
 def read_conversation_list():
