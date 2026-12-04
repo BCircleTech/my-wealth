@@ -3,13 +3,10 @@
   "server_port": 80,
   "server_threads": 5,
   "account_currencies": [
-    "CNY",
-    "AUD"
+    "CNY"
   ],
   "reporting_currencies": [
-    "USD",
-    "AUD",
-    "CNY"
+    "USD"
   ],
   "page_size": 10,
   "exchange_rate_cache_max_age_minutes": 10,
