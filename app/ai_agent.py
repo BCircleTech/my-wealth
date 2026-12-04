@@ -41,7 +41,8 @@ def _agent_worker():
                 else conversation_task["conversation_id"]
             )
 
-            messages = ai_conversation.add_user_message(
+            messages = ai_conversation.add_message(
+                ai_conversation.CONVERSATION_ROLE_USER,
                 conversation_id,
                 conversation_task["content"],
             )
@@ -61,7 +62,10 @@ def _agent_worker():
                 raise RuntimeError("返回数据不正常")
 
             # 接收AI调用结果
-            ai_conversation.add_assistant_message(conversation_id, best_message.content)
+            ai_conversation.add_message(
+                ai_conversation.CONVERSATION_ROLE_ASSISTANT,
+                conversation_id,
+                best_message.content)
 
         except Exception as error:
             print(f"AI Agent 执行异常: {error}")
@@ -78,6 +82,10 @@ def submit_message(conversation_id, content):
 
 def read_conversation_list():
     return ai_conversation.read_conversation_list()
+
+
+def read_conversation_history(conversation_id: int):
+    return ai_conversation.read_conversation_history(conversation_id)
 
 
 def start_ai_agent():

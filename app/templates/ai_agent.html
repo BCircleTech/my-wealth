@@ -78,6 +78,22 @@
       }
 
       /********************************************************/
+      async function populateConversationHistory(conversationId) {
+        const chatHistory = document.getElementById("chat-history");
+        if (conversationId === "") {
+          chatHistory.value = "";
+          return;
+        }
+
+        const conversationLines = await fetchJSONWithForm("/api/ai-agent/conversations/history/read", "POST", { conversation_id: Number(conversationId) });
+
+        chatHistory.value = conversationLines
+          .filter((line) => line.role === "user" || line.role === "assistant")
+          .map((line) => `${line.role === "assistant" ? "[AI]" : "[我]"}:${line.content}`)
+          .join("\n\n");
+      }
+
+      /********************************************************/
       async function populateVersionInfo() {
         const versionInfo = await fetchJSONWithForm("/api/version");
         document.getElementById("app-version").textContent = `MyWealth v${versionInfo["app-version"]}`;
@@ -90,6 +106,8 @@
       async function initializePage() {
         await populateVersionInfo();
         await populateConversationSelect();
+
+        syncElementValue("conversation-id", "change", populateConversationHistory);
       }
 
       /********************************************************/

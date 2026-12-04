@@ -531,5 +531,21 @@ def api_ai_agent_read_conversations():
     )
 
 
+@app.post("/api/ai-agent/conversations/history/read")
+def api_ai_agent_read_conversation_history():
+    request_data = request.get_json()
+    conversation_lines = ai_agent.read_conversation_history(
+        conversation_id=request_data.get("conversation_id")
+    )
+    if conversation_lines is None:
+        return jsonify(
+            success=False,
+        )
+    return jsonify(
+        success=True,
+        data=conversation_lines,
+    )
+
+
 if __name__ == "__main__":
     app.run(debug=True)
