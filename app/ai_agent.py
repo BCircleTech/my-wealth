@@ -1,7 +1,7 @@
 import queue
 import threading
 from litellm import completion
-from app_config import APP_CONFIG, AI_AGENT_CONFIG
+from app_config import AI_AGENT_CONFIG
 import ai_conversation
 
 
@@ -12,10 +12,9 @@ _agent_event_subscribers = set()
 _agent_event_subscribers_lock = threading.Lock()
 
 # Read config
-_AI_API_KEY = APP_CONFIG["litellm"].get("api_key")
-_AI_MODEL = APP_CONFIG["litellm"].get("model")
-_AI_TIMEOUT = APP_CONFIG["litellm"].get("timeout")
-
+_AI_API_KEY = AI_AGENT_CONFIG["litellm"].get("api_key")
+_AI_MODEL = AI_AGENT_CONFIG["litellm"].get("model")
+_AI_TIMEOUT = AI_AGENT_CONFIG["litellm"].get("timeout")
 _AI_SYSTEM_PROMPT = AI_AGENT_CONFIG["system_prompt"]
 _AI_ROLES = AI_AGENT_CONFIG["roles"]
 
