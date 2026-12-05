@@ -57,4 +57,5 @@ Name: "{autodesktop}\{#MyWealthName}"; Filename: "{app}\MyWealth.exe"; WorkingDi
 Name: "{userstartup}\{#MyWealthName}"; Filename: "{app}\MyWealth.exe"; WorkingDir: "{app}"; Tasks: autostart
 
 [Run]
+Filename: "{app}\Migrate.exe"; Description: "Initialize or migrate MyWealth data"; WorkingDir: "{app}"; Flags: waituntilterminated
 Filename: "{app}\MyWealth.exe"; Description: "Launch {#MyWealthName} now"; WorkingDir: "{app}"; Flags: postinstall nowait skipifsilent

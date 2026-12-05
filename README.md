@@ -166,7 +166,7 @@ data/config.json
 
 AI 助手配置文件为 `data/ai_agent.json`，从源码运行时位于 `app/data/ai_agent.json`。可在应用的“设置”页面配置模型标识、API 密钥和系统提示词。API 密钥保存在本机配置文件中，该文件不加密；请勿公开分享包含密钥的配置文件或备份。
 
-Windows 安装包会在 `data/` 中附带 `config.default.json` 和 `ai_agent.default.json` 默认配置模板。应用运行时使用同目录下的 `config.json` 和 `ai_agent.json`；安装包不会直接把模板重命名为运行时配置。若需要基于新模板初始化或迁移配置，可运行安装目录中的 `Migrate.exe`。迁移时保留已有配置中受支持的账户币种、统计币种、模型标识、API 密钥和系统提示词，并将它们合并到对应的最新默认模板中。
+Windows 安装包会在安装向导结束前自动运行 `Migrate.exe`，并等待迁移完成后才进入安装完成页面。该程序使用 `data/` 中的 `config.default.json` 和 `ai_agent.default.json` 初始化或迁移运行时配置 `config.json` 和 `ai_agent.json`；迁移时保留已有配置中受支持的账户币种、统计币种、模型标识、API 密钥和系统提示词，并将它们合并到对应的最新默认模板中。之后如需重新初始化或迁移配置，也可手动运行安装目录中的 `Migrate.exe`。
 
 ## 开发与构建
 
