@@ -129,6 +129,9 @@ Invoke-Python @(
     "--manifest", "scripts\windows-manifest.xml",
     "--add-data", "app\templates;templates",
     "--add-data", "app\static;static",
+    "--collect-data", "litellm",
+    "--collect-submodules", "litellm.rust_bridge.host",
+    "--collect-submodules", "tiktoken_ext",
     "app\run_server.py"
 )
 Write-Host "Executable created: $(Join-Path $script:ProjectRoot 'dist\MyWealth.exe')"
