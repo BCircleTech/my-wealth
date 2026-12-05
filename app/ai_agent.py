@@ -1,7 +1,7 @@
 import queue
 import threading
 from litellm import completion
-from app_config import AI_AGENT_CONFIG
+from json_config import ai_agent_json
 import ai_conversation
 
 
@@ -11,19 +11,11 @@ _agent_thread = None
 _agent_event_subscribers = set()
 _agent_event_subscribers_lock = threading.Lock()
 
-# Read config
-_AI_API_KEY = AI_AGENT_CONFIG["litellm"].get("api_key")
-_AI_MODEL = AI_AGENT_CONFIG["litellm"].get("model")
-_AI_TIMEOUT = AI_AGENT_CONFIG["litellm"].get("timeout")
-_AI_SYSTEM_PROMPT = AI_AGENT_CONFIG["system_prompt"]
-_AI_ROLES = AI_AGENT_CONFIG["roles"]
-
-
-def ai_roles() -> dict[str, str]:
-    return _AI_ROLES
-
-
 def _process_conversation_task(conversation_id: int, content: str) -> None:
+    api_key = ai_agent_json.get("litellm/api_key")
+    model = ai_agent_json.get("litellm/model")
+    timeout = ai_agent_json.get("litellm/timeout")
+
     messages = ai_conversation.add_message(
         ai_conversation.CONVERSATION_ROLE_USER,
         conversation_id,
@@ -39,10 +31,10 @@ def _process_conversation_task(conversation_id: int, content: str) -> None:
     })
 
     response = completion(
-        api_key=_AI_API_KEY,
-        model=_AI_MODEL,
+        api_key=api_key,
+        model=model,
         messages=messages,
-        timeout=_AI_TIMEOUT
+        timeout=timeout
     )
 
     assistant_message = response.choices[0].message
@@ -79,13 +71,20 @@ def _agent_worker():
 
             # AI Agent main loop.
             print("收到任务")
-            if (_AI_API_KEY is None or _AI_API_KEY == "" or
-                    _AI_MODEL is None or _AI_MODEL == "" or
-                    _AI_TIMEOUT is None):
+            api_key = ai_agent_json.get("litellm/api_key")
+            model = ai_agent_json.get("litellm/model")
+            timeout = ai_agent_json.get("litellm/timeout")
+            system_prompt = ai_agent_json.get(
+                "system_prompt",
+                asBase64=True,
+            )
+            if (api_key is None or api_key == "" or
+                    model is None or model == "" or
+                    timeout is None):
                 raise RuntimeError("未正确配置AI模型")
 
             conversation_id = (
-                ai_conversation.create_conversation(_AI_SYSTEM_PROMPT,
+                ai_conversation.create_conversation(system_prompt,
                                                     conversation_task["content"])
                 if conversation_task["conversation_id"] is None
                 else conversation_task["conversation_id"]

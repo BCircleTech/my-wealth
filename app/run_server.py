@@ -3,7 +3,7 @@ import webbrowser
 import pystray
 from PIL import Image
 from waitress import create_server
-from app_config import APP_CONFIG, APP_DIR, APP_VERSION, GITHUB_RELEASE_URL
+from json_config import config_json, APP_DIR, APP_VERSION, GITHUB_RELEASE_URL
 import flask_service
 import ai_agent
 import time_services
@@ -11,15 +11,15 @@ import time_services
 
 def main():
     # Keep the address fixed for this process, even if config.json changes later.
-    host = APP_CONFIG["server_host"]
-    port = APP_CONFIG["server_port"]
+    host = config_json.get("server_host")
+    port = config_json.get("server_port")
     server_url = f"http://{host}:{port}"
 
     server = create_server(
         flask_service.app,
         host=host,
         port=port,
-        threads=APP_CONFIG["server_threads"],
+        threads=config_json.get("server_threads"),
     )
     server_thread = threading.Thread(target=server.run, name="mywealth-server", daemon=True)
     server_thread.start()

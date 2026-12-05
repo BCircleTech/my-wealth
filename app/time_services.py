@@ -1,19 +1,13 @@
 import json
 import threading
 import time
-from app_config import APP_CONFIG
+from json_config import config_json
 from urllib.request import urlopen
 from datetime import datetime, timedelta, timezone
 from zoneinfo import available_timezones
 
 # URL
 CURRENT_UTC_URL = "https://utctime.app/api/now"
-
-# Config
-REQUEST_TIMEOUT_SECONDS = APP_CONFIG["http_request_timeout_seconds"]
-UTC_SYNC_INTERVAL_SECONDS = max(
-    1, int(APP_CONFIG["utc_time_sync_interval_minutes"] * 60)
-)
 
 _offset_lock = threading.Lock()
 _sync_lock = threading.Lock()
@@ -32,7 +26,7 @@ def get_current_utc():
 def _sync_utc_offset():
     local_before = datetime.now(timezone.utc)
     monotonic_before = time.monotonic()
-    with urlopen(CURRENT_UTC_URL, timeout=REQUEST_TIMEOUT_SECONDS) as response:
+    with urlopen(CURRENT_UTC_URL, timeout=config_json.get("http_request_timeout_seconds")) as response:
         online_utc = datetime.fromisoformat(
             json.load(response)["utc_iso"].replace("Z", "+00:00")
         )
@@ -58,7 +52,10 @@ def _utc_sync_worker():
             # Keep the last known offset if the online time service is unavailable.
             print(f"时间同步异常: {error}")
 
-        if _sync_stop_event.wait(UTC_SYNC_INTERVAL_SECONDS):
+        utc_sync_interval_seconds = max(
+            1, int(config_json.get("utc_time_sync_interval_minutes") * 60),
+        )
+        if _sync_stop_event.wait(utc_sync_interval_seconds):
             break
 
     print("时间同步线程已停止...")

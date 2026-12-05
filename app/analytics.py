@@ -1,6 +1,7 @@
 import wealth
 import exchange_rates
 import time_services
+from json_config import config_json
 import calendar
 from datetime import datetime, timezone
 from decimal import Decimal, ROUND_HALF_UP
@@ -10,12 +11,13 @@ def aggregate_statistics_by_account_currency_and_year(
     year: int,
 ) -> dict[str, dict] | None:
     current_datetime = time_services.get_current_utc()
+    account_currencies = config_json.get("account_currencies")
     result = {
         currency: {
             **{f"{month}-month": None for month in range(1, 13)},
             "balance": Decimal("0.00"),
         }
-        for currency in wealth.ACCOUNT_CURRENCIES
+        for currency in account_currencies
     }
 
     for month in range(1, 13):
@@ -40,7 +42,7 @@ def aggregate_statistics_by_account_currency_and_year(
         if monthly_statistics is None:
             return None
 
-        for currency in wealth.ACCOUNT_CURRENCIES:
+        for currency in account_currencies:
             monthly_balance = monthly_statistics[currency]["balance"]
             result[currency][f"{month}-month"] = monthly_balance
             result[currency]["balance"] += monthly_balance
@@ -60,6 +62,8 @@ def aggregate_statistics_by_account_currency_and_period(
         return None
     if start_datetime > end_datetime:
         return None
+
+    statistics_groups = config_json.get("statistics_groups")
 
     # 读取基础数据
     categories = wealth.categories_read()["data"]
@@ -85,10 +89,10 @@ def aggregate_statistics_by_account_currency_and_period(
                     amount_sign: Decimal("0")
                     for amount_sign in wealth.AMOUNT_SIGNS
                 }
-                for statistics_group in wealth.STATISTICS_GROUPS
+                for statistics_group in statistics_groups
             },
         }
-        for currency in wealth.ACCOUNT_CURRENCIES
+        for currency in config_json.get("account_currencies")
     }
 
     # 遍历所有账户
@@ -132,7 +136,7 @@ def aggregate_statistics_by_account_currency_and_period(
                 ]
 
                 result[currency][statistics_group][amount_sign] += transaction_amount
-                if not wealth.STATISTICS_GROUPS[statistics_group]["requires_related_transaction"]:
+                if not statistics_groups[statistics_group]["requires_related_transaction"]:
                     result[currency]["balance"] += transaction_amount
 
         # 累加账户余额
@@ -148,7 +152,7 @@ def aggregate_statistics_by_account_currency_and_period(
             Decimal("0.01"),
             rounding=ROUND_HALF_UP
         )
-        for statistics_group in wealth.STATISTICS_GROUPS:
+        for statistics_group in statistics_groups:
             for amount_sign in wealth.AMOUNT_SIGNS:
                 value[statistics_group][amount_sign] = (
                     value[statistics_group][amount_sign].quantize(
@@ -169,7 +173,9 @@ def aggregate_total_assets_statistics_in_reporting_currency_and_period(
     start_datetime: datetime,
     end_datetime: datetime,
 ) -> dict[str, dict] | None:
-    if reporting_currency not in wealth.REPORTING_CURRENCIES:
+    statistics_groups = config_json.get("statistics_groups")
+
+    if reporting_currency not in config_json.get("reporting_currencies"):
         return None
 
     currency_statistics = aggregate_statistics_by_account_currency_and_period(start_datetime, end_datetime)
@@ -187,13 +193,13 @@ def aggregate_total_assets_statistics_in_reporting_currency_and_period(
                 amount_sign: Decimal("0")
                 for amount_sign in wealth.AMOUNT_SIGNS
             }
-            for statistics_group in wealth.STATISTICS_GROUPS
+            for statistics_group in statistics_groups
         },
     }
 
     for source_currency, currency_totals in currency_statistics.items():
         conversion_rate = exchange_rates.get_exchange_rate(source_currency, reporting_currency)
-        for statistics_group in wealth.STATISTICS_GROUPS:
+        for statistics_group in statistics_groups:
             for amount_sign in wealth.AMOUNT_SIGNS:
                 result[statistics_group][amount_sign] += currency_totals[statistics_group][amount_sign] * conversion_rate
 
@@ -214,7 +220,7 @@ def aggregate_total_assets_statistics_in_reporting_currency_and_period(
         Decimal("0.01"),
         rounding=ROUND_HALF_UP
     )
-    for statistics_group in wealth.STATISTICS_GROUPS:
+    for statistics_group in statistics_groups:
         for amount_sign in wealth.AMOUNT_SIGNS:
             result[statistics_group][amount_sign] = (
                 result[statistics_group][amount_sign].quantize(

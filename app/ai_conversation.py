@@ -1,5 +1,5 @@
 from csv_database import create_csv_database, CsvDatabase
-from app_config import DATA_DIR, AI_AGENT_CONFIG
+from json_config import ai_agent_json, DATA_DIR
 import time_services
 
 # Path
@@ -8,8 +8,6 @@ CONVERSATIONS_FILE = DATA_DIR / "conversations.csv"
 
 
 # Read config
-_CONVERSATION_TITLE_LENGTH = AI_AGENT_CONFIG["conversation_title_length"]
-
 # CSV headers
 CONVERSATION_COLUMNS = (
     "title-string",
@@ -40,7 +38,10 @@ def _conversation_title(first_message: str) -> str:
         (line.strip() for line in first_message.splitlines() if line.strip()),
         "",
     )
-    title_length = max(0, _CONVERSATION_TITLE_LENGTH)
+    title_length = max(
+        0,
+        ai_agent_json.get("conversation_title_length"),
+    )
 
     if len(title) <= title_length:
         return title

@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 from decimal import Decimal
 from csv_database import create_csv_database, CsvDatabase
-from app_config import APP_CONFIG, DATA_DIR
+from json_config import config_json, DATA_DIR
 import time_services
 
 # Path
@@ -42,36 +42,9 @@ AMOUNT_SIGNS = (
     AMOUNT_SIGN_POSITIVE,
 )
 
-# Read config
-PAGE_SIZE = APP_CONFIG["page_size"]
-ACCOUNT_CURRENCIES = APP_CONFIG["account_currencies"]
-REPORTING_CURRENCIES = APP_CONFIG["reporting_currencies"]
-STATISTICS_GROUPS = APP_CONFIG["statistics_groups"]
-AMOUNT_SIGN_LABELS = APP_CONFIG["amount_sign_labels"]
-
 
 def amount_signs() -> tuple[str, ...]:
     return AMOUNT_SIGNS
-
-
-def amount_sign_labels() -> dict[str, str]:
-    return AMOUNT_SIGN_LABELS
-
-
-def statistics_groups() -> dict:
-    return STATISTICS_GROUPS
-
-
-def account_currencies() -> list[str]:
-    return ACCOUNT_CURRENCIES
-
-
-def reporting_currencies() -> list[str]:
-    return REPORTING_CURRENCIES
-
-
-def page_size() -> int:
-    return PAGE_SIZE
 
 
 # Initialize data
@@ -94,7 +67,10 @@ for account_id in [account["id"] for account in _accounts_db.read_multiple()["da
 
 
 def categories_read(page_num: int | None = None) -> dict:
-    return _categories_db.read_multiple(page_num, PAGE_SIZE)
+    return _categories_db.read_multiple(
+        page_num,
+        config_json.get("page_size"),
+    )
 
 
 def categories_details_read(category_id: int) -> dict:
@@ -105,7 +81,8 @@ def _validate_category(
         amount_sign: str,
         statistics_group: str,
         related_category_id: int | None) -> bool:
-    if amount_sign not in AMOUNT_SIGNS or statistics_group not in STATISTICS_GROUPS:
+    statistics_groups = config_json.get("statistics_groups")
+    if amount_sign not in AMOUNT_SIGNS or statistics_group not in statistics_groups:
         return False
     if related_category_id is None:
         return True
@@ -114,7 +91,7 @@ def _validate_category(
     related_category = _categories_db.read(related_category_id)
     if statistics_group != related_category["statistics_group"]:
         return False
-    if not STATISTICS_GROUPS[statistics_group]["requires_related_transaction"]:
+    if not statistics_groups[statistics_group]["requires_related_transaction"]:
         return False
     if amount_sign == related_category["amount_sign"]:
         return False
@@ -225,7 +202,10 @@ def categories_move_up(category_id: int) -> int | None:
 
 
 def accounts_read(page_num: int | None = None) -> dict:
-    accounts = _accounts_db.read_multiple(page_num, PAGE_SIZE)
+    accounts = _accounts_db.read_multiple(
+        page_num,
+        config_json.get("page_size"),
+    )
     for account in accounts["data"]:
         account_transactions = _account_transactions_dbs[account["id"]]
         account["current_balance"] = account_transactions.read(len(account_transactions))["balance_after_transaction"]
@@ -256,7 +236,7 @@ def accounts_create(account_name: str,
                     opening_datetime: datetime,
                     opening_datetime_fold: bool,
                     opening_balance: Decimal) -> int | None:
-    if not currency_code in ACCOUNT_CURRENCIES:
+    if currency_code not in config_json.get("account_currencies"):
         return None
     opening_datetime = _local_datetime_in_time_zone(
         opening_datetime,
@@ -331,7 +311,9 @@ def accounts_transactions_read(account_id: int,
     if not _accounts_db.exists(account_id):
         return None
     account_transactions = _account_transactions_dbs[account_id].read_multiple(
-        page_num, PAGE_SIZE, reverse=reverse
+        page_num,
+        config_json.get("page_size"),
+        reverse=reverse,
     )
     account_transactions["account_id"] = account_id
     return account_transactions
@@ -423,9 +405,10 @@ def _validate_related_transaction(
     related_category = _categories_db.read(related_category_id)
     main_statistics_group = main_category["statistics_group"]
     related_statistics_group = related_category["statistics_group"]
+    statistics_groups = config_json.get("statistics_groups")
     if main_statistics_group != related_statistics_group:
         return False
-    if not STATISTICS_GROUPS[main_statistics_group]["requires_related_transaction"]:
+    if not statistics_groups[main_statistics_group]["requires_related_transaction"]:
         return False
     if main_category["amount_sign"] == related_category["amount_sign"]:
         return False
@@ -437,10 +420,9 @@ def _validate_related_transaction(
                 related_category["related_category_id"] != main_category_id):
             return False
 
-    statistics_group = STATISTICS_GROUPS[main_statistics_group]
     main_currency = _accounts_db.read(main_account_id)["currency_code"]
     related_currency = _accounts_db.read(related_account_id)["currency_code"]
-    if statistics_group["requires_related_currency"]:
+    if statistics_groups[main_statistics_group]["requires_related_currency"]:
         if main_currency == related_currency:
             return False
     else:
@@ -508,7 +490,9 @@ def accounts_transactions_create(
         return None
 
     main_category = _categories_db.read(main_category_id)
-    requires_related_transaction = STATISTICS_GROUPS[main_category["statistics_group"]]["requires_related_transaction"]
+    requires_related_transaction = config_json.get(
+        "statistics_groups"
+    )[main_category["statistics_group"]]["requires_related_transaction"]
     if requires_related_transaction:
         if not _validate_transaction(transaction_datetime,
                                      related_account_id,
@@ -587,7 +571,7 @@ def accounts_transactions_read_all(page_num: int | None = None) -> dict:
             'data': all_account_transactions
         }
 
-    page_size = max(PAGE_SIZE, 1)
+    page_size = max(config_json.get("page_size"), 1)
     total_pages = (len(all_account_transactions) + page_size - 1) // page_size
     page_num = min(max(page_num, 1), max(total_pages, 1))
 

@@ -3,8 +3,15 @@ import analytics
 import exchange_rates
 import time_services
 import ai_agent
-import app_config
-from app_config import APP_VERSION, GITHUB_REPO_URL, GITHUB_RELEASE_URL, GITHUB_LICENSE_URL, GITHUB_ISSUES_URL
+from json_config import (
+    config_json,
+    ai_agent_json,
+    APP_VERSION,
+    GITHUB_REPO_URL,
+    GITHUB_RELEASE_URL,
+    GITHUB_LICENSE_URL,
+    GITHUB_ISSUES_URL,
+)
 from zoneinfo import ZoneInfo
 from datetime import datetime
 from decimal import Decimal
@@ -117,7 +124,7 @@ def api_version():
 def api_options_page_size():
     return jsonify(
         success=True,
-        data=wealth.page_size(),
+        data=config_json.get("page_size"),
     )
 
 
@@ -133,7 +140,7 @@ def api_options_amount_signs():
 def api_options_amount_sign_labels():
     return jsonify(
         success=True,
-        data=wealth.amount_sign_labels(),
+        data=config_json.get("amount_sign_labels"),
     )
 
 
@@ -141,7 +148,7 @@ def api_options_amount_sign_labels():
 def api_options_statistics_groups():
     return jsonify(
         success=True,
-        data=wealth.statistics_groups(),
+        data=config_json.get("statistics_groups"),
     )
 
 
@@ -149,7 +156,7 @@ def api_options_statistics_groups():
 def api_options_account_currencies():
     return jsonify(
         success=True,
-        data=wealth.account_currencies(),
+        data=config_json.get("account_currencies"),
     )
 
 
@@ -157,7 +164,7 @@ def api_options_account_currencies():
 def api_options_reporting_currencies():
     return jsonify(
         success=True,
-        data=wealth.reporting_currencies(),
+        data=config_json.get("reporting_currencies"),
     )
 
 
@@ -183,7 +190,34 @@ def api_options_exchange_rate():
 def api_options_ai_roles():
     return jsonify(
         success=True,
-        data=ai_agent.ai_roles(),
+        data=ai_agent_json.get("roles"),
+    )
+
+
+@app.get("/api/settings/ai-agent/api-key")
+def api_settings_ai_agent_api_key_read():
+    return jsonify(
+        success=True,
+        data=ai_agent_json.get("litellm/api_key"),
+    )
+
+
+@app.get("/api/settings/ai-agent/model")
+def api_settings_ai_agent_model_read():
+    return jsonify(
+        success=True,
+        data=ai_agent_json.get("litellm/model"),
+    )
+
+
+@app.get("/api/settings/ai-agent/system-prompt")
+def api_settings_ai_agent_system_prompt_read():
+    return jsonify(
+        success=True,
+        data=ai_agent_json.get(
+            "system_prompt",
+            asBase64=True,
+        ),
     )
 
 
@@ -194,7 +228,10 @@ def api_options_ai_roles():
 def api_settings_account_currencies_write():
     request_data = request.get_json()
     account_currencies = request_data.get("account_currencies")
-    app_config.set_account_currencies(account_currencies)
+    config_json.set(
+        "account_currencies",
+        account_currencies,
+    )
     return jsonify(success=True, data=account_currencies)
 
 
@@ -202,55 +239,38 @@ def api_settings_account_currencies_write():
 def api_settings_reporting_currencies_write():
     request_data = request.get_json()
     reporting_currencies = request_data.get("reporting_currencies")
-    app_config.set_reporting_currencies(reporting_currencies)
-    return jsonify(success=True, data=reporting_currencies)
-
-
-@app.get("/api/settings/ai-agent/api-key")
-def api_settings_ai_agent_api_key_read():
-    return jsonify(
-        success=True,
-        data=app_config.AI_AGENT_CONFIG["litellm"]["api_key"],
+    config_json.set(
+        "reporting_currencies",
+        reporting_currencies,
     )
+    return jsonify(success=True, data=reporting_currencies)
 
 
 @app.post("/api/settings/ai-agent/api-key")
 def api_settings_ai_agent_api_key_write():
     request_data = request.get_json()
     api_key = request_data.get("api_key")
-    app_config.set_api_key(api_key)
+    ai_agent_json.set("litellm/api_key", api_key)
     return jsonify(success=True, data=api_key)
-
-
-@app.get("/api/settings/ai-agent/model")
-def api_settings_ai_agent_model_read():
-    return jsonify(
-        success=True,
-        data=app_config.AI_AGENT_CONFIG["litellm"]["model"],
-    )
 
 
 @app.post("/api/settings/ai-agent/model")
 def api_settings_ai_agent_model_write():
     request_data = request.get_json()
     model = request_data.get("model")
-    app_config.set_model(model)
+    ai_agent_json.set("litellm/model", model)
     return jsonify(success=True, data=model)
-
-
-@app.get("/api/settings/ai-agent/system-prompt")
-def api_settings_ai_agent_system_prompt_read():
-    return jsonify(
-        success=True,
-        data=app_config.AI_AGENT_CONFIG["system_prompt"],
-    )
 
 
 @app.post("/api/settings/ai-agent/system-prompt")
 def api_settings_ai_agent_system_prompt_write():
     request_data = request.get_json()
     system_prompt = request_data.get("system_prompt")
-    app_config.set_system_prompt(system_prompt)
+    ai_agent_json.set(
+        "system_prompt",
+        system_prompt.strip(),
+        asBase64=True,
+    )
     return jsonify(success=True, data=system_prompt.strip())
 
 
