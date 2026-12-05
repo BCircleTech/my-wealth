@@ -105,12 +105,15 @@
           await populateConversationSelect();
         }
 
-        conversationSelect.value = conversationId;
-
-        const chatHistory = document.getElementById("chat-history");
-        const formattedMessage = `[${aiRoles[message.role]}]: ${message.content}`;
-        chatHistory.value = chatHistory.value === "" ? formattedMessage : `${chatHistory.value}\n\n${formattedMessage}`;
-        chatHistory.scrollTop = chatHistory.scrollHeight;
+        if (conversationSelect.value !== conversationId) {
+          conversationSelect.value = conversationId;
+          await populateConversationHistory(conversationId);
+        } else {
+          const chatHistory = document.getElementById("chat-history");
+          const formattedMessage = `[${aiRoles[message.role]}]: ${message.content}`;
+          chatHistory.value = chatHistory.value === "" ? formattedMessage : `${chatHistory.value}\n\n${formattedMessage}`;
+          chatHistory.scrollTop = chatHistory.scrollHeight;
+        }
       }
 
       /********************************************************/
