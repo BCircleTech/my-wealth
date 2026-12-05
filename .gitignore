@@ -229,6 +229,7 @@ __marimo__/
 /app/data/conversations/
 /app/data/latest_fxrates.json
 /app/data/latest_exchange_rates.json
+/app/data/VERSION
 
 # Streamlit
 .streamlit/secrets.toml

@@ -40,6 +40,7 @@ Name: "autostart"; Description: "Start MyWealth automatically when I sign in to 
 
 [Files]
 Source: "dist\MyWealth.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "dist\Migrate.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "VERSION"; DestDir: "{app}"; Flags: ignoreversion
 Source: "LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "app\static\favicon.png"; DestDir: "{app}\static"; Flags: ignoreversion

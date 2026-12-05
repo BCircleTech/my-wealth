@@ -101,17 +101,23 @@ Invoke-Python @(
     "Flask", "Waitress", "pystray", "Pillow", "tzdata", "litellm", "PyInstaller"
 )
 
-# PyInstaller needs an ICO file for the Windows executable icon.
-$script:IconPath = Join-Path $script:ProjectRoot "build\MyWealth.ico"
+# PyInstaller needs ICO files for the Windows executable icons.
+$script:MyWealthIconPath = Join-Path $script:ProjectRoot "build\MyWealth.ico"
 Invoke-Python @(
     (Join-Path $PSScriptRoot "prepare_icon.py"),
-    "--source", (Join-Path $script:ProjectRoot "app\static\favicon.png"),
-    "--destination", $script:IconPath
+    "--source", (Join-Path $PSScriptRoot "app_icon.png"),
+    "--destination", $script:MyWealthIconPath
+)
+$script:MigrateIconPath = Join-Path $script:ProjectRoot "build\migrate.ico"
+Invoke-Python @(
+    (Join-Path $PSScriptRoot "prepare_icon.py"),
+    "--source", (Join-Path $PSScriptRoot "migrate_icon.png"),
+    "--destination", $script:MigrateIconPath
 )
 
 # Stage 1: package the application as a standalone, windowless executable.
 Write-Host ""
-Write-Host "=== Stage 1/2: package the executable ==="
+Write-Host "=== Stage 1/2: package the executables ==="
 Invoke-Python @(
     "-m", "PyInstaller",
     "--clean",
@@ -119,13 +125,23 @@ Invoke-Python @(
     "--onefile",
     "--noconsole",
     "--name", "MyWealth",
-    "--icon", $script:IconPath,
+    "--icon", $script:MyWealthIconPath,
     "--manifest", "scripts\windows-manifest.xml",
     "--add-data", "app\templates;templates",
     "--add-data", "app\static;static",
     "app\run_server.py"
 )
 Write-Host "Executable created: $(Join-Path $script:ProjectRoot 'dist\MyWealth.exe')"
+
+Invoke-Python @(
+    "-m", "PyInstaller",
+    "--noconfirm",
+    "--onefile",
+    "--name", "Migrate",
+    "--icon", $script:MigrateIconPath,
+    "app\migrate.py"
+)
+Write-Host "Migration executable created: $(Join-Path $script:ProjectRoot 'dist\Migrate.exe')"
 
 # Stage 2: compile the installer using ISCC.exe from PATH.
 Write-Host ""
