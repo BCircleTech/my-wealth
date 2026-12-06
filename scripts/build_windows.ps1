@@ -5,6 +5,7 @@
 
 $script:ProjectRoot = Split-Path -Parent $PSScriptRoot
 Set-Location -LiteralPath $script:ProjectRoot
+$script:AppVersion = (Get-Content -LiteralPath (Join-Path $script:ProjectRoot "VERSION") -Raw).Trim()
 
 function Invoke-Python {
     param([string[]]$PythonArgs)
@@ -155,7 +156,7 @@ if ($LASTEXITCODE -ne 0) {
     throw "Inno Setup failed with exit code $LASTEXITCODE"
 }
 
-Write-Host "Installer created: $(Join-Path $script:ProjectRoot 'installer-output\MyWealth-Setup.exe')"
+Write-Host "Installer created: $(Join-Path $script:ProjectRoot "installer-output\MyWealth-Setup-$script:AppVersion.exe")"
 Write-Host "Writing build environment report..."
 Invoke-Python @(
     (Join-Path $PSScriptRoot "write_build_environment.py"),

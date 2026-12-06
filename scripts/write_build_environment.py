@@ -60,7 +60,7 @@ def main() -> None:
             f"- 应用版本: {app_version}",
             f"- 构建完成时间(UTC): {build_time}",
             f"- 操作系统: {platform.system()} {platform.release()} ({platform.machine()})",
-            "- 构建产物: `MyWealth-Setup.exe`",
+            f"- 构建产物: `MyWealth-Setup-{app_version}.exe`",
             "",
         ]
     )
