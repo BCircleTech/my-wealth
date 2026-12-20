@@ -142,7 +142,7 @@ MyWealth-Setup-<版本号>.exe
 
 ## 项目版本
 
-当前版本：**2.1.0**
+当前版本：**2.1.1**
 
 版本号由项目根目录下的 [`VERSION`](VERSION) 文件统一管理。
 
@@ -211,7 +211,7 @@ scripts\build_windows.ps1
 ```
 
 构建脚本负责应用程序的打包流程，并通过 Inno Setup 生成最终的 Windows 安装程序。
-安装包文件名会包含项目根目录 `VERSION` 文件中的版本号，例如 `MyWealth-Setup-2.1.0.exe`。
+安装包文件名会包含项目根目录 `VERSION` 文件中的版本号，例如 `MyWealth-Setup-2.1.1.exe`。
 安装目录中会包含主程序 `MyWealth.exe` 和独立的迁移程序 `Migrate.exe`。主程序和迁移程序的图标分别使用 `scripts/app_icon.png` 和 `scripts/migrate_icon.png` 生成。迁移程序可用于以默认模板初始化或升级本地配置，并复制当前应用版本号到 `data/VERSION`。
 构建成功后，还会在 `installer-output/BUILD-ENVIRONMENT.md` 中记录构建使用的 PowerShell、Python、Inno Setup 和第三方依赖版本、UTC 构建完成时间及操作系统信息。
 
