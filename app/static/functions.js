@@ -216,7 +216,7 @@ function populateTableHead(theadId, data, keys, textMaps = {}, classMaps = {}, g
   }
 }
 
-function formatMoney(value, decimalPlaces = 2) {
+function formatMoney(value, decimalPlaces = 4) {
   if (value !== null) {
     return new Intl.NumberFormat("en-US", {
       minimumFractionDigits: decimalPlaces,

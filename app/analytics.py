@@ -15,7 +15,7 @@ def aggregate_statistics_by_account_currency_and_year(
     result = {
         currency: {
             **{f"{month}-month": None for month in range(1, 13)},
-            "balance": Decimal("0.00"),
+            "balance": Decimal("0.0000"),
         }
         for currency in account_currencies
     }
@@ -145,23 +145,23 @@ def aggregate_statistics_by_account_currency_and_period(
 
     for value in result.values():
         value["start_balance"] = value["start_balance"].quantize(
-            Decimal("0.01"),
+            Decimal("0.0001"),
             rounding=ROUND_HALF_UP
         )
         value["end_balance"] = value["end_balance"].quantize(
-            Decimal("0.01"),
+            Decimal("0.0001"),
             rounding=ROUND_HALF_UP
         )
         for statistics_group in statistics_groups:
             for amount_sign in wealth.AMOUNT_SIGNS:
                 value[statistics_group][amount_sign] = (
                     value[statistics_group][amount_sign].quantize(
-                        Decimal("0.01"),
+                        Decimal("0.0001"),
                         rounding=ROUND_HALF_UP
                     )
                 )
         value["balance"] = value["balance"].quantize(
-            Decimal("0.01"),
+            Decimal("0.0001"),
             rounding=ROUND_HALF_UP
         )
 
@@ -209,22 +209,22 @@ def aggregate_total_assets_statistics_in_reporting_currency_and_period(
         result["balance"] += currency_totals["balance"] * conversion_rate
 
     result["start_balance"] = result["start_balance"].quantize(
-        Decimal("0.01"),
+        Decimal("0.0001"),
         rounding=ROUND_HALF_UP
     )
     result["end_balance"] = result["end_balance"].quantize(
-        Decimal('0.01'),
+        Decimal('0.0001'),
         rounding=ROUND_HALF_UP
     )
     result["balance"] = result["balance"].quantize(
-        Decimal("0.01"),
+        Decimal("0.0001"),
         rounding=ROUND_HALF_UP
     )
     for statistics_group in statistics_groups:
         for amount_sign in wealth.AMOUNT_SIGNS:
             result[statistics_group][amount_sign] = (
                 result[statistics_group][amount_sign].quantize(
-                    Decimal('0.01'),
+                    Decimal('0.0001'),
                     rounding=ROUND_HALF_UP
                 )
             )

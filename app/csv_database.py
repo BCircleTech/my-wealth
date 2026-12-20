@@ -48,12 +48,15 @@ FIELD_TYPES = {
     'money': {
         'normalize': lambda v: None if not isinstance(v, Decimal) else (
             v.quantize(
-                Decimal('0.01'),
+                Decimal('0.0001'),
                 rounding=ROUND_HALF_UP
             )
         ),
         'serialize': lambda v: None if v is None else str(v),
-        'deserialize': lambda v: None if v == '' else Decimal(v),
+        'deserialize': lambda v: None if v == '' else Decimal(v).quantize(
+            Decimal('0.0001'),
+            rounding=ROUND_HALF_UP
+        ),
     },
     'timezone': {
         'normalize': lambda v: None if not isinstance(v, ZoneInfo) else v,
